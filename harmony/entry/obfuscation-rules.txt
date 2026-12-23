@@ -1,0 +1,2 @@
+# Keep the Web shell readable in debug probe builds.
+-disable-obfuscation

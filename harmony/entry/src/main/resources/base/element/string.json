@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Legatum HarmonyOS capability probe"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Opens the local ArkWeb probe"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Legatum Probe"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+html, body {
+  margin: 0;
+  padding: 16px;
+  background: #1b1814;
+  color: #f3ead8;
+  font: 18px/1.4 sans-serif;
+}
+h1 { font-size: 28px; }
+code { color: #e2c48a; }
+li.pass { color: #9ad18a; }
+li.fail { color: #e08a7a; }
+li.pending { color: #c8b89a; }
+pre {
+  white-space: pre-wrap;
+  background: #2a241c;
+  padding: 12px;
+}

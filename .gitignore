@@ -55,3 +55,13 @@ tools/art/.cache/
 
 # The iPhone app's native engine, built from crates/native by tools/release/ios-engine.sh.
 mobile/ios/App/LegatumEngine/LegatumEngineC.xcframework/
+
+# HarmonyOS / DevEco: local build output and signing materials. Never commit.
+.hvigor/
+oh_modules/
+*.p7b
+*.cer
+harmony/local.properties
+harmony/**/build/
+harmony/.idea/
+harmony/build-profile.local.json5

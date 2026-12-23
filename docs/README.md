@@ -1,7 +1,21 @@
 # Documentation
 
+Документы форка HarmonyOS. Статус на 2026-12-24: этапы 1+ разрешены; собран неподписанный probe-HAP, на планшет он не ставился, игра на HarmonyOS не запускалась. Планшет `QXS-W00` / HarmonyOS 7.0.0.130 / API 26 подтверждён. Локальный `master` совпадает с `upstream/master` на `e80b3f09`; GitHub `origin/master` ещё `5199a511`. Корневой [ARCHITECTURE.md](../ARCHITECTURE.md) описывает движок игры. Цели форка и статус — в корневом [README.md](../README.md).
+
 | Read | For |
 | --- | --- |
+| [../plan.md](../plan.md) | Утверждённый план порта и to-do по этапам 0–8. |
+| [AUDIT.md](AUDIT.md) | Состояние форка, git, crates, WASM, UI, сохранения, сеть, лицензии, среда Windows. |
+| [UPSTREAM-COMPARISON.md](UPSTREAM-COMPARISON.md) | Отличие от `samcorcos/legatum` и как сравнивать дальше. |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Предлагаемая оболочка ArkWeb + WASM со сменяемым движком. |
+| [HARMONYOS-PORTING.md](HARMONYOS-PORTING.md) | HAP, локальный origin, подпись, hdc, native fallback, Secure Shield. |
+| [OFFLINE-MODE.md](OFFLINE-MODE.md) | Что должно работать без интернета и какие сетевые флаги выключить. |
+| [RUSSIAN-LOCALIZATION.md](RUSSIAN-LOCALIZATION.md) | План i18n; отдельный этап, не условие первого запуска. |
+| [UPSTREAM-SYNC.md](UPSTREAM-SYNC.md) | Ветки, запрет автослияния, будущие скрипты. |
+| [SAVES-COMPATIBILITY.md](SAVES-COMPATIBILITY.md) | `RULES_VERSION` 166, отказ старых сейвов, обновление HAP. |
+| [BUILD-AND-TESTING.md](BUILD-AND-TESTING.md) | Конвейер сборки, hdc, критерии готовности, измерения. |
+| [ROADMAP.md](ROADMAP.md) | Этапы после разрешения на реализацию. |
+| [KNOWN-ISSUES.md](KNOWN-ISSUES.md) | Риски и открытые вопросы. |
 | [../.claude/skills/legatum-rules/references/index.md](../.claude/skills/legatum-rules/references/index.md) | How the game works, verified against the code: orders, turn resolution, what is available when, and the systems that do not exist. Start here before proposing a mechanic. |
 | [../ARCHITECTURE.md](../ARCHITECTURE.md) | Crate graph, turn pipeline, determinism, clients, saves, AI layers. |
 | [engineering-notes.md](engineering-notes.md) | Dated engine, determinism, AI measurement, testing, and UI boundary lessons from development. |

@@ -1,0 +1,8 @@
+{
+  "modelVersion": "6.1.1",
+  "description": "Legatum HarmonyOS shell: capability probe, then the packaged web build.",
+  "dependencies": {
+  },
+  "devDependencies": {
+  }
+}

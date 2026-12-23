@@ -2,6 +2,12 @@
   <img src="docs/media/banner.jpg" alt="Legatum. Empires rise and fall. Some are remembered. A painted river valley at dawn." width="100%">
 </p>
 
+> **Форк для HarmonyOS.** Этот репозиторий — личный неофициальный форк [samcorcos/legatum](https://github.com/samcorcos/legatum) ([Zabovsky/legatum-on-HarmonyOS](https://github.com/Zabovsky/legatum-on-HarmonyOS)). Официальный продукт и релиз игры выпускает Sam Corcos.
+> Цель: личная автономная сборка на планшете HarmonyOS. Сначала ArkWeb и существующий WASM; нативный Rust ARM64 — позже, если WASM окажется медленным или нестабильным, без переписывания UI. Установка: личная сборка DevEco и `hdc` с компьютера.
+> Статус на 2026-12-24: этапы 1+ разрешены. На ветке `harmonyos` есть каркас `harmony/` и собран неподписанный probe-HAP; на планшет он не ставился, игра на HarmonyOS не запускалась. Планшет `QXS-W00` на HarmonyOS 7.0.0.130 / API 26 виден через `hdc`. Локальный `master` fast-forward до `e80b3f09`; GitHub `origin/master` ещё `5199a511`. Документы и оболочка живут на ветке `harmonyos`.
+> Документы форка: [план и to-do](plan.md), [аудит](docs/AUDIT.md), [сравнение с upstream](docs/UPSTREAM-COMPARISON.md), [архитектура порта](docs/ARCHITECTURE.md), [портирование](docs/HARMONYOS-PORTING.md), [офлайн](docs/OFFLINE-MODE.md), [русификация](docs/RUSSIAN-LOCALIZATION.md), [синхронизация](docs/UPSTREAM-SYNC.md), [сохранения](docs/SAVES-COMPATIBILITY.md), [сборка и проверка](docs/BUILD-AND-TESTING.md), [дорожная карта](docs/ROADMAP.md), [риски](docs/KNOWN-ISSUES.md). Указатель — в [docs/README.md](docs/README.md). Корневой [ARCHITECTURE.md](ARCHITECTURE.md) описывает движок игры.
+> Официальная игра и браузерная версия — ниже и на [playlegatum.com](https://playlegatum.com).
+
 <h3 align="center">A historical 4X on a hex map, built for fans of turn-based strategy and empire builders.</h3>
 
 <p align="center">
