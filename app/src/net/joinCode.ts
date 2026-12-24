@@ -1,5 +1,6 @@
 // The join code a host can set on a game (plans/online-play.md): 4 to 12 letters or digits, typed once by each
 // guest. The engine checks it (crates/wasm/src/host); this file only helps the text boxes. Not case sensitive.
+import { t } from '../l10n';
 
 export const JOIN_CODE_MIN = 4;
 export const JOIN_CODE_MAX = 12;
@@ -12,5 +13,5 @@ export function typedJoinCode(raw: string): string {
 /** A short plain note when the host's code cannot be used, else null. An empty box means an open game. */
 export function joinCodeProblem(code: string): string | null {
   if (code === '') return null;
-  return code.length < JOIN_CODE_MIN ? `A private code needs at least ${JOIN_CODE_MIN} letters or digits.` : null;
+  return code.length < JOIN_CODE_MIN ? t('ui.title.codeTooShort', { n: JOIN_CODE_MIN }) : null;
 }

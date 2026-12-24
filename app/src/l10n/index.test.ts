@@ -59,6 +59,18 @@ describe('language choice', () => {
     expect(localStorage.getItem(LANG_STORAGE_KEY)).toBe('en');
     expect(document.documentElement.lang).toBe('en');
   });
+
+  it('still switches when a test stubs document without a root element', () => {
+    const stub = { createElement: () => ({}) };
+    const previous = globalThis.document;
+    Object.defineProperty(globalThis, 'document', { configurable: true, value: stub });
+    try {
+      setLanguage('ru', { persist: false });
+      expect(getLanguage()).toBe('ru');
+    } finally {
+      Object.defineProperty(globalThis, 'document', { configurable: true, value: previous });
+    }
+  });
 });
 
 describe('t()', () => {

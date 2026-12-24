@@ -1,0 +1,6 @@
+# 2026-12-24: display names must be read live; English parsers keep the engine source
+
+- Cause: `BUILDING_NAME`, `UNIT_NAME` and the tech-card / unlock parsers used to share one English table. After names moved to `l10n/*/names.json`, a table built once at import, or `Object.entries(BUILDING_NAME)` at module load, would freeze the language of that first import and break reverse lookup of English effect lines (`Spearmen can upgrade to Phalangites`).
+- Evidence: `techCardUnlocks.ts` and `unlockCardModel.ts` match English names from core effect text; `factionObjectiveText` matches English objective lines such as `Add a Forge`. Switching `setLanguage('ru')` in `app/src/l10n/displayNames.test.ts` still parses those English phrases, while `BUILDING_NAME.Granary` becomes `Амбар`.
+- Change: display Records use getters (`liveNames`) so a Settings language switch is visible on the next read. Parsers import `ENGINE_*` and `enginePluralUnit`. Do not snapshot catalog names into a module-level map.
+- `ERA_NAMES` as a Proxy must leave out-of-range indices `undefined`. `format.ts` `EraEntered` for constructed era 10 calls `eraResearch.eraName(9)`, which used to be `ERA_NAMES[9] ?? 'Era 10'`. A Proxy that always returns `t('names.era.9')` produced `Germany entered the names.era.9 era` and broke `report.wasm.test.ts`.

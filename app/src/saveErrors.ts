@@ -1,16 +1,20 @@
 import { RULES } from './data';
+import { catalogIn, t } from './l10n';
 import type { SaveFile } from './store';
 
-const savedBy = (playtest?: string) => `This game was saved by ${playtest?.startsWith('Playtest ') ? playtest : 'an earlier Playtest'} with older rules and can't continue.`;
+const playtestLabel = (playtest?: string) =>
+  playtest?.startsWith('Playtest ') ? playtest : t('ui.save.earlierPlaytest');
+
+const savedBy = (playtest?: string) => t('ui.save.savedBy', { playtest: playtestLabel(playtest) });
 
 /**
  * The main menu's autosave from an older version. Starting a new game writes the autosave at once, so this is the last
  * chance the player has to know it goes; Load Game refuses an older save too, so it keeps nothing.
  */
-export const olderAutosaveMessage = (playtest?: string): string => `${savedBy(playtest)} Starting a new game replaces the autosave.`;
+export const olderAutosaveMessage = (playtest?: string): string => `${savedBy(playtest)}${t('ui.save.autosaveTail')}`;
 
 /** A save file chosen with Load Game: it is only read, never changed. */
-export const olderRulesMessage = (playtest?: string): string => `${savedBy(playtest)} The file is not changed.`;
+export const olderRulesMessage = (playtest?: string): string => `${savedBy(playtest)}${t('ui.save.fileTail')}`;
 
 export function saveRulesVersion(game: string): number | null {
   // Read only the top-level field. Archived turns may contain older state JSON as strings.
@@ -48,13 +52,16 @@ export function saveHasCurrentRules(game: string): boolean {
   return saveRulesVersion(game) === RULES.saveVersion;
 }
 
+const olderPrefixes = (): string[] =>
+  (['en', 'ru'] as const).map((lang) => catalogIn(lang, 'ui.save.savedByPrefix')).filter((p): p is string => !!p);
+
 export const isOlderVersionMessage = (message: string | null): boolean =>
-  !!message && message.startsWith('This game was saved by ');
+  !!message && olderPrefixes().some((prefix) => message.startsWith(prefix));
 
 /** Shown for every chosen file that is not a Legatum save, whatever the specific reason. */
-export const NOT_A_SAVE_MESSAGE = 'This file is not a Legatum save. Nothing was changed; choose another file or start a new game.';
-export const DAMAGED_SAVE_MESSAGE = "This save file is damaged and can't be loaded. Your save file is kept; choose another file or start a new game.";
-const NEWER_FORMAT_MESSAGE = "This save file was made by a different version of Legatum and can't be loaded. Your save file is kept; choose another file or start a new game.";
+export const notASaveMessage = (): string => t('ui.save.notASave');
+export const damagedSaveMessage = (): string => t('ui.save.damaged');
+const newerFormatMessage = (): string => t('ui.save.newerFormat');
 
 /** A save-file failure whose `message` is player text; the specific reason stays in `detail` for developers. */
 export class SaveFileError extends Error {
@@ -64,24 +71,27 @@ export class SaveFileError extends Error {
 /** Read a chosen save file's envelope, refusing what is not a Legatum save. The engine JSON inside `game` stays an opaque string. */
 export function parseSaveFile(contents: string): SaveFile {
   let envelope: unknown;
-  try { envelope = JSON.parse(contents); } catch { throw new SaveFileError(NOT_A_SAVE_MESSAGE, 'it is not valid JSON'); }
-  if (typeof envelope !== 'object' || envelope === null) throw new SaveFileError(NOT_A_SAVE_MESSAGE, 'it does not hold a save object');
+  try { envelope = JSON.parse(contents); } catch { throw new SaveFileError(notASaveMessage(), 'it is not valid JSON'); }
+  if (typeof envelope !== 'object' || envelope === null) throw new SaveFileError(notASaveMessage(), 'it does not hold a save object');
   const save = envelope as Partial<SaveFile>;
-  if (save.format !== 'legatum-save') throw new SaveFileError(NOT_A_SAVE_MESSAGE, 'its format field is missing or wrong');
-  if (save.version !== undefined && save.version !== 1) throw new SaveFileError(NEWER_FORMAT_MESSAGE, `format version ${String(save.version)} is not supported`);
-  if (typeof save.game !== 'string' || !save.game) throw new SaveFileError(NOT_A_SAVE_MESSAGE, 'it holds no game data');
+  if (save.format !== 'legatum-save') throw new SaveFileError(notASaveMessage(), 'its format field is missing or wrong');
+  if (save.version !== undefined && save.version !== 1) throw new SaveFileError(newerFormatMessage(), `format version ${String(save.version)} is not supported`);
+  if (typeof save.game !== 'string' || !save.game) throw new SaveFileError(notASaveMessage(), 'it holds no game data');
   return save as SaveFile;
 }
 
 export function loadErrorMessage(error: unknown, playtest?: string): string {
   const detail = String(error);
   if (error instanceof SaveFileError) { console.warn(`Save file refused: ${error.detail}`); return error.message; }
-  if (detail.includes("This game was saved by ")) return detail.replace(/^Error: /, "");
+  if (olderPrefixes().some((prefix) => detail.includes(prefix))) return detail.replace(/^Error: /, '');
   if (/incompatible rules version|incompatible engine/i.test(detail)) return olderRulesMessage(playtest);
   // The engine's own checks (core/src/validation.rs) say what is wrong in plain words.
   const damaged = /The save is damaged: ([^\n]*?)\.?$/.exec(detail);
-  if (damaged) { console.warn(`Damaged save: ${damaged[1]}`); return DAMAGED_SAVE_MESSAGE; }
-  if (/invalid saved game/i.test(detail)) { console.warn(detail); return DAMAGED_SAVE_MESSAGE; }
-  if (/unsupported save version/i.test(detail)) { console.warn(detail); return NEWER_FORMAT_MESSAGE; }
-  return `Could not load the save: ${detail.replace(/^Error: /, '')}`;
+  if (damaged) { console.warn(`Damaged save: ${damaged[1]}`); return damagedSaveMessage(); }
+  if (/invalid saved game/i.test(detail)) { console.warn(detail); return damagedSaveMessage(); }
+  if (/unsupported save version/i.test(detail)) { console.warn(detail); return newerFormatMessage(); }
+  return t('ui.save.couldNotLoad', { detail: detail.replace(/^Error: /, '') });
 }
+
+/** Appended when a load fails while a game is already open. */
+export const currentGameUnchanged = (message: string): string => `${message} ${t('ui.save.currentUnchanged')}`;

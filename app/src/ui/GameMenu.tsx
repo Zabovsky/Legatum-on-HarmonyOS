@@ -11,11 +11,13 @@ import { loadFromFile, saveToFile } from '../platform/files';
 import { checkSaveText } from '../platform/saveLimits';
 import { hostedRoomId } from '../net/hosting';
 import { listedRoomName } from '../net/roomName';
-import { loadErrorMessage, parseSaveFile } from '../saveErrors';
+import { currentGameUnchanged, loadErrorMessage, parseSaveFile } from '../saveErrors';
 import { exportRetainedHistories } from '../platform/archive';
 import { onlinePlayTimeKey, startActivePlayClock } from '../activePlayTime';
 import { RemoteClient } from '../remote';
 import { speechRecognitionSupported } from '../liveFeedback';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 
 export function saveGameToFile() {
   const { client, views } = useGame.getState();
@@ -35,7 +37,7 @@ export async function saveHostedGameToFile() {
   try {
     const text = hostedSaveText();
     const firstView = views?.[0];
-    if (!text || !firstView) return set({ error: 'There is no game to save yet.' });
+    if (!text || !firstView) return set({ error: t('ui.save.noGameYet') });
     await saveToFile(text, firstView.turn);
   } catch (e) {
     set({ error: String(e) });
@@ -78,6 +80,7 @@ export function useActivePlayClock() {
 }
 
 export function GameMenu() {
+  useLanguage();
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -137,7 +140,7 @@ export function GameMenu() {
         if (to instanceof Node && !e.currentTarget.contains(to)) setOpen(false);
       }}
     >
-      <button ref={trigger} className="icon-btn" onClick={() => setOpen(!open)} aria-label="Menu" title="Menu" aria-expanded={open} aria-controls={open ? 'game-menu' : undefined}>
+      <button ref={trigger} className="icon-btn" onClick={() => setOpen(!open)} aria-label={t('ui.common.menu')} title={t('ui.common.menu')} aria-expanded={open} aria-controls={open ? 'game-menu' : undefined}>
         <svg width="18" height="18" viewBox="0 0 18 18">
           <path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
@@ -147,33 +150,33 @@ export function GameMenu() {
         <div className="menu-pop" id="game-menu">
           {kind !== 'remote' && (
             <>
-              <button onClick={() => (saveGameToFile(), setOpen(false))}>Save to file…</button>
+              <button onClick={() => (saveGameToFile(), setOpen(false))}>{t('ui.menu.saveToFile')}</button>
               <button
                 onClick={() => {
                   setOpen(false);
-                  pickSaveFile((save) => loadSave(save, true), (m) => set({ error: `${m} Your current game is unchanged.` }));
+                  pickSaveFile((save) => loadSave(save, true), (m) => set({ error: currentGameUnchanged(m) }));
                 }}
               >
-                Load from file…
+                {t('ui.menu.loadFromFile')}
               </button>
               {/* Going back is for games on this screen only: an online game's host would rewind everyone. */}
               {kind === 'wasm' && turn !== undefined && turn > 1 &&
-                <button onClick={() => (setOpen(false), setEarlier(true))}>Load an earlier turn…</button>}
+                <button onClick={() => (setOpen(false), setEarlier(true))}>{t('ui.menu.earlier')}</button>}
               <hr />
             </>
           )}
           {kind === 'remote' && hostHere && (
             <>
-              <button onClick={() => (saveHostedGameToFile(), setOpen(false))}>Save to file…</button>
+              <button onClick={() => (saveHostedGameToFile(), setOpen(false))}>{t('ui.menu.saveToFile')}</button>
               <hr />
             </>
           )}
           {accountsEnabled() && (
             <button onClick={() => (setOpen(false), setAccountOpen(true))}>
-              {signedIn ? [account.label, account.sub].filter(Boolean).join(' · ') : 'Sign in…'}
+              {signedIn ? [account.label, account.sub].filter(Boolean).join(' · ') : t('ui.menu.signIn')}
             </button>
           )}
-          <button onClick={() => (setOpen(false), setSettingsOpen(true))}>Settings</button>
+          <button onClick={() => (setOpen(false), setSettingsOpen(true))}>{t('ui.menu.settings')}</button>
           {!readOnly && !inOnlineGame && speechRecognitionSupported() && (
             <button
               role="menuitemcheckbox"
@@ -181,46 +184,46 @@ export function GameMenu() {
               data-testid="menu-live-feedback"
               onClick={() => { setLiveFeedbackEnabled(!liveFeedbackEnabled); setOpen(false); }}
             >
-              Live game feedback · {liveFeedbackEnabled ? 'On' : 'Off'}
+              {t('ui.menu.liveFeedback', { state: liveFeedbackEnabled ? t('ui.common.on') : t('ui.common.off') })}
             </button>
           )}
-          <button onClick={() => (trigger.current?.focus(), setOpen(false), openGuide())}>How to Play <span className="menu-key">(?)</span></button>
-          {godView && <button onClick={() => (trigger.current?.focus(), set({ techOpen: true }), setOpen(false))}>Research</button>}
+          <button onClick={() => (trigger.current?.focus(), setOpen(false), openGuide())}>{t('ui.menu.howToPlay')} <span className="menu-key">(?)</span></button>
+          {godView && <button onClick={() => (trigger.current?.focus(), set({ techOpen: true }), setOpen(false))}>{t('ui.menu.research')}</button>}
           <hr />
           {kind === 'remote' ? (
             hostHere ? (
               <button onClick={() => {
                 setOpen(false);
-                if (window.confirm('End this game for everyone? Other players go back to the title, and the game cannot be resumed.')) leaveOnline();
-              }}>End the game for everyone</button>
+                if (window.confirm(t('ui.menu.endConfirm'))) leaveOnline();
+              }}>{t('ui.menu.endEveryone')}</button>
             ) : (
-              <button onClick={() => (leaveOnline(), setOpen(false))}>Leave the game (free this seat)</button>
+              <button onClick={() => (leaveOnline(), setOpen(false))}>{t('ui.menu.leaveFree')}</button>
             )
           ) : (
-            <button onClick={() => (goto('title'), setOpen(false))}>Exit to title</button>
+            <button onClick={() => (goto('title'), setOpen(false))}>{t('ui.menu.exit')}</button>
           )}
           <div className="menu-foot">
             {kind !== 'remote'
               ? keptLine(kind, false, signedIn, owned, syncState)
               : hostHere
-                ? 'Online game · you host it: keep this tab open, or save to a file'
-                : 'Online game · the host keeps the game'}
+                ? t('ui.menu.hostKeepsTab')
+                : t('ui.menu.guestKeeps')}
           </div>
           {kind === 'remote' && hostHere && hostedRoomId() && (
-            <div className="menu-foot menu-listed">In the game list, this game is “{listedRoomName(hostedRoomId()!)}”.</div>
+            <div className="menu-foot menu-listed">{t('ui.menu.listed', { name: listedRoomName(hostedRoomId()!) })}</div>
           )}
           {/* Troubleshooting only: reachable, but out of the player's way. */}
           <details className="menu-advanced">
-            <summary>Advanced</summary>
+            <summary>{t('ui.menu.advanced')}</summary>
             {kind === 'wasm' && <>
               <button onClick={() => {
                 setOpen(false);
                 void exportRetainedHistories(useGame.getState().client?.archive?.()).catch((e) => set({ error: String(e) }));
-              }}>Export game history</button>
+              }}>{t('ui.menu.exportHistory')}</button>
             </>}
             <div className="menu-foot">
-              {kind === 'remote' && 'Online player'}
-              {hash && <div className="mono">state {hash.slice(0, 10)}…</div>}
+              {kind === 'remote' && t('ui.menu.onlinePlayer')}
+              {hash && <div className="mono">{t('ui.menu.state', { hash: hash.slice(0, 10) })}</div>}
             </div>
           </details>
         </div>

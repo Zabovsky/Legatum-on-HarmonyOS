@@ -1,6 +1,6 @@
 # Русификация
 
-Статус: **в работе**. Каталоги `l10n/en` и `l10n/ru`, runtime, шрифты с кириллицей, склонения и падежи народов уже в дереве. Большинство игровых строк ещё английские литералы в `.ts` / `.tsx`. Переключатель в Settings ещё не сделан. Игра на HarmonyOS не запускалась; русский UI на планшете не проверялся. План этапа: [STAGE-6-PLAN.md](STAGE-6-PLAN.md).
+Статус: **в работе**. Каталоги `l10n/en` и `l10n/ru`, runtime, шрифты с кириллицей, склонения, падежи народов, display-имена по id, переключатель языка в Settings и проход «меню, титул, настройки, отказы сейвов» уже в дереве. Карточки, Guide, advisor, faction sheets и отчёт хода ещё английские литералы. Игра на HarmonyOS не запускалась; русский UI на планшете не проверялся. План этапа: [STAGE-6-PLAN.md](STAGE-6-PLAN.md).
 
 Решения 2026-12-24:
 
@@ -18,14 +18,15 @@
 
 - Каталоги `l10n/en` и `l10n/ru` есть; runtime в `app/src/l10n/`. Сторонней i18n-библиотеки нет.
 - `app/index.html` стартует с `lang="ru"`; runtime ставит язык при запуске.
-- Строки интерфейса лежат в `.ts` / `.tsx`: меню, Guide, advisor, faction sheets, отчёт хода, отказы сейвов, празднования.
+- Строки титула, игрового меню, Settings и отказов сейвов читаются из `l10n/*/ui.json` через `t()`. Guide, advisor, faction sheets, отчёт хода и празднования ещё держат английские литералы в `.ts` / `.tsx`.
 - `app/src/plural.ts`: английская ветка `counted` без изменений; для `ru` — `Intl.PluralRules('ru')`. `pluralPeople` читает словарь народов в `l10n/*/names.json`, не regex.
 - Числа и даты сейва идут через `app/src/l10n/numbers.ts` (`formatNumber`, `formatDateTime`) по выбранному языку. Жёсткого `toLocaleString('en-US')` в `app/src` больше нет.
 - Шрифты UI: `app/src/brand/fonts.css` подключает latin, latin-ext, cyrillic и cyrillic-ext тех же весов Cormorant и Libre Franklin, с `unicode-range`. Файлы subset CSS у `@fontsource` 5.3.1 без `unicode-range` нельзя импортировать пачкой — см. [learnings/2026-12/24-fontsource-subset-css-lacks-unicode-range.md](learnings/2026-12/24-fontsource-subset-css-lacks-unicode-range.md). Копии `app/public/terrain/fonts/*-latin-*.woff` для iPhone/Rust-карты не менялись.
 - Canvas-карта рисует текст сама и заранее просит лица (`fonts.ts`), с образцом `Zürich` и `Рим`. Семейства карты: `"Cormorant"` и `"Libre Franklin"` (`app/src/map/sprites.ts:16`). Имена на плашках городов идут через `fillText` (`app/src/map/sprites.ts:441`).
-- `crates/core` отдаёт английские идентификаторы и display-имена (`crates/core/src/data.rs:1818-1831`). UI копирует display-данные в `app/src/rules.generated.json` (`saveVersion`: 166 на строке 12210) и читает их через `app/src/data.ts:17-20`, например `BUILDING_NAME = RULES.buildingNames` (`data.ts:401`). Файл правил — 25 837 строк, 617 601 байт; это не только имена, но имена и готовые английские фразы правил там есть (`aztecNoHorses` на строке 7 того же JSON).
+- В Settings есть строка языка: desktop-диалог `app/src/ui/SettingsDialog.tsx` и phone-страница `app/src/mobile/pages/SettingsPage.tsx` показывают **Русский** / **English**. Выбор пишется в `localStorage` ключ `legatum.lang.v1`, обновляет `html lang` и действует сразу. Планшет шириной ≥700 CSS px берёт desktop-диалог. `?lang=` перекрывает сохранённый выбор только на этот запуск; Vitest setup по-прежнему ставит английский.
+- `crates/core` отдаёт английские идентификаторы и display-имена (`crates/core/src/data.rs:1818-1831`). UI копирует display-данные в `app/src/rules.generated.json` (`saveVersion`: 166 на строке 12210). Игрок видит имена из каталога по id (`BUILDING_NAME`, `UNIT_NAME`, `TECH_NAME`, `TERRAIN_NAME`, `factionName`); английский источник остаётся в `ENGINE_BUILDING_NAME`, `ENGINE_UNIT_NAME`, `ENGINE_TECH_NAME`, `ENGINE_FACTION_NAMES` и `ENGINE_ERA_NAMES`. Файл правил — 25 837 строк, 617 601 байт; это не только имена, но имена и готовые английские фразы правил там есть (`aztecNoHorses` на строке 7 того же JSON).
 - `app/src/format.ts` сопоставляет английские префиксы причин движка: `MOVE_STOPPED_PREFIX = 'move stopped after 2 blocked turns: '` (`:40`) и соседние `FRIEND_BLOCK_PREFIX`, `PEACE_BLOCK_PREFIX`, `OUTMATCHED_PREFIX` (`:43-51`). Разбор идёт через `startsWith` (`:1403-1455`). Эти ключи нельзя переводить: иначе отчёт хода перестанет узнавать события.
-- Сообщения отказа сейва — английские шаблоны в `app/src/saveErrors.ts:4-13`. Формат сейва от языка UI не зависит ([SAVES-COMPATIBILITY.md](SAVES-COMPATIBILITY.md)).
+- Сообщения отказа сейва читаются из `l10n/*/ui.json` (`ui.save.*`) в `app/src/saveErrors.ts`. `isOlderVersionMessage` сверяет префикс и английского, и русского каталога. Формат сейва от языка UI не зависит ([SAVES-COMPATIBILITY.md](SAVES-COMPATIBILITY.md)). Язык UI в сейв не пишется.
 
 Полный поштучный подсчёт строк в этом аудите не делался. Объём большой: это не правка десятка кнопок.
 
@@ -120,4 +121,4 @@ Cormorant и Libre Franklin — SIL OFL (`LICENSE-ART:53-56`). Добавлен�
 - После sync upstream скрипт missing-keys красный, пока новые ключи не закрыты.
 - Vitest setup принудительно ставит английский, чтобы сотни существующих ассертов не ломались. Отдельные тесты runtime и склонений идут на русском.
 
-Прогон на планшете и HAP — после возврата к портированию. В браузере проверять только если будет явная просьба. 2026-12-24: каркас `l10n/` и runtime созданы; проходы текстов и переключатель Settings ещё впереди. Как продолжить: [STAGE-6-PLAN.md](STAGE-6-PLAN.md).
+Прогон на планшете и HAP — после возврата к портированию. В браузере проверять только если будет явная просьба. 2026-12-24: каркас `l10n/`, runtime, переключатель Settings и проход меню/титула/настроек/отказов сейвов в дереве; следующие проходы — карточки и дальше. Как продолжить: [STAGE-6-PLAN.md](STAGE-6-PLAN.md).

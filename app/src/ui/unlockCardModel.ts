@@ -3,8 +3,8 @@
 // effects with a real icon (an upgrade shows both miniatures). Numbers come from the rules data and the view's
 // unlock forecast, never from prose here; the flavour lines live in unlockLore.ts.
 import {
-  BUILDING_STATS, CLASS_BONUS_PERCENT, MOUNTED_CITY_PENALTY_PERCENT, RULES, WALLS_FIRE_RULE, CLASS_NAME, KESHIG_SHOT_LIMIT, MOUNTED_MOVES, NO_CLASS_BONUS, hasUnlimitedAirRange, UNIT_NAME, UNIT_STATS, attacksInMelee, buildingBlurb, buildingCardStats,
-  effectiveUnitCost, familyNames, itemName, pluralUnit, unitClass, unitEraTier, unitStatsFor,
+  BUILDING_STATS, CLASS_BONUS_PERCENT, MOUNTED_CITY_PENALTY_PERCENT, RULES, WALLS_FIRE_RULE, CLASS_NAME, KESHIG_SHOT_LIMIT, MOUNTED_MOVES, NO_CLASS_BONUS, hasUnlimitedAirRange, UNIT_STATS, attacksInMelee, buildingBlurb, buildingCardStats,
+  effectiveUnitCost, familyNames, itemName, pluralUnit, unitClass, unitEraTier, unitStatsFor, ENGINE_UNIT_NAME, enginePluralUnit,
 } from '../data';
 import { pieceComparison, type PieceComparison } from '../pieceCompare';
 import type { BuildingKind, Faction, UnitClass, UnitKind } from '../types';
@@ -189,9 +189,9 @@ function buildingHover(entry: TechCardUnlock, building: BuildingKind, faction: F
 
 const UNIT_BY_WORD = (() => {
   const map = new Map<string, UnitKind>();
-  for (const kind of Object.keys(UNIT_NAME) as UnitKind[]) {
-    map.set(UNIT_NAME[kind], kind);
-    map.set(pluralUnit(UNIT_NAME[kind]), kind);
+  for (const kind of Object.keys(ENGINE_UNIT_NAME) as UnitKind[]) {
+    map.set(ENGINE_UNIT_NAME[kind], kind);
+    map.set(enginePluralUnit(ENGINE_UNIT_NAME[kind]), kind);
   }
   map.set('Keshigs', 'Cataphract');
   return map;

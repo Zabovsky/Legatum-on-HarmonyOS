@@ -6,7 +6,7 @@
 // wonders (the roster approved in #499) are painted; `UNPAINTED_WONDERS` lists any wonder whose painting
 // is still owed (none now).
 import type { BuildingKind, Faction, ImprovementKind, ProductionItem, TechId, UnitKind } from './types';
-import { KESHIG_KIND, UNIT_NAME, pluralUnit } from './data';
+import { ENGINE_UNIT_NAME, KESHIG_KIND, enginePluralUnit } from './data';
 import { unitMidUrl, unitMiniatureUrl, unitThumbUrl } from './unitArt';
 import { resourceArtUrl } from './icons';
 import { STRATEGIC_RESOURCES } from './resources';
@@ -89,9 +89,9 @@ export function itemArtUrl(item: ProductionItem, faction: Faction | undefined, s
 
 const UNIT_BY_PLURAL: [RegExp, UnitKind][] = [
   // Longest name first, so "Trench Infantry" is found before the "Infantry" inside it.
-  ...(Object.entries(UNIT_NAME) as [UnitKind, string][])
+  ...(Object.entries(ENGINE_UNIT_NAME) as [UnitKind, string][])
     .sort(([, a], [, b]) => b.length - a.length)
-    .map(([kind, name]): [RegExp, UnitKind] => [new RegExp(`\\b(${pluralUnit(name)}|${name})\\b`), kind]),
+    .map(([kind, name]): [RegExp, UnitKind] => [new RegExp(`\\b(${enginePluralUnit(name)}|${name})\\b`), kind]),
   // The Mongols' upgrade line names their piece ("Horsemen can upgrade to Keshigs", `factionEffectLabel`).
   [/\bKeshigs?\b/, KESHIG_KIND],
 ];

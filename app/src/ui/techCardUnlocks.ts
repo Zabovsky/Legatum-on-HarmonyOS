@@ -1,12 +1,12 @@
-import { BUILDING_NAME, UNIT_NAME, isGreatWork, itemKey, itemName, pluralUnit, buildingIconName, techCardEffectsFor, unitIconName } from '../data';
+import { ENGINE_BUILDING_NAME, ENGINE_UNIT_NAME, enginePluralUnit, isGreatWork, itemKey, itemName, buildingIconName, techCardEffectsFor, unitIconName } from '../data';
 import type { BuildingKind, Faction, ResearchView, TechId, TechUnlock, UnitKind } from '../types';
 import { YIELD_KEYS, YIELD_LABEL, type YieldKey } from './yieldKeys';
 import { revealedByTech, unitNeed } from '../resources';
 import { parseUpgradeDetail, parseUpgradeEffect } from './unlockCardModel';
 
 const NAMED_ICONS: [string, string][] = [
-  ...Object.entries(BUILDING_NAME).map(([kind, name]): [string, string] => [name, buildingIconName(kind as BuildingKind)]),
-  ...Object.entries(UNIT_NAME).flatMap(([kind, name]): [string, string][] => [[name, unitIconName(kind as UnitKind)], [pluralUnit(name), unitIconName(kind as UnitKind)]]),
+  ...Object.entries(ENGINE_BUILDING_NAME).map(([kind, name]): [string, string] => [name, buildingIconName(kind as BuildingKind)]),
+  ...Object.entries(ENGINE_UNIT_NAME).flatMap(([kind, name]): [string, string][] => [[name, unitIconName(kind as UnitKind)], [enginePluralUnit(name), unitIconName(kind as UnitKind)]]),
   ['Keshig', 'unit-keshig'], ['Keshigs', 'unit-keshig'],
 ];
 

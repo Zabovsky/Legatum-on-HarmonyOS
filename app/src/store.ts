@@ -1,7 +1,8 @@
 import { baselineUnitIntros, onlineUnitIntros, unitIntroMoments } from './celebrate/unitIntroModel';
 import { soundHooksForMoments } from './celebrate/feedback';
 import { namingMoments } from './celebrate/naming';
-import { DAMAGED_SAVE_MESSAGE, loadErrorMessage, olderRulesMessage, saveHasCurrentRules, saveRulesVersion } from './saveErrors';
+import { currentGameUnchanged, damagedSaveMessage, loadErrorMessage, olderRulesMessage, saveHasCurrentRules, saveRulesVersion } from './saveErrors';
+import { t } from './l10n';
 import { BUILD_ID, buildForSave, buildUrl, fetchVersions, handOffSave, navigate, pageLaunch } from './platform/versions';
 import { RULES } from './data';
 import { buildLabel } from './buildLabel';
@@ -1090,13 +1091,13 @@ export const useGame = create<State>((set, get) => {
         // The site may still serve the build that made it: the game continues there, on its own rules.
         if (await openInOwnBuild(save, resume, baseRevision)) {
           markGameStartEnded();
-          set({ busy: 'Opening the version this game started on…' });
+          set({ busy: t('ui.save.openingOwnBuild') });
           return;
         }
         throw new Error(olderRulesMessage(save.playtest));
       }
-      if (needsOnlineHost(save)) throw new Error('This game has other players. Open Multiplayer and choose Host a saved game, so they can rejoin.');
-      if (save.client !== 'wasm') throw new Error('This save used the retired TypeScript engine and cannot be loaded by the Rust engine.');
+      if (needsOnlineHost(save)) throw new Error(t('ui.save.needsHost'));
+      if (save.client !== 'wasm') throw new Error(t('ui.save.retiredEngine'));
       const client = await createClient();
       measureTurn('loadClient', () => client.load(save.game));
       if (forkHistory) client.forkArchive?.();
@@ -1143,7 +1144,7 @@ export const useGame = create<State>((set, get) => {
       const message = e instanceof Error ? e.message : String(e);
       const refusal = isMissingWasmError(message) ? message : loadErrorMessage(e, save.playtest);
       markGameStartEnded();
-      set({ busy: null, error: get().screen === 'game' ? `${refusal} Your current game is unchanged.` : refusal });
+      set({ busy: null, error: get().screen === 'game' ? currentGameUnchanged(refusal) : refusal });
     }
   };
 
@@ -2160,7 +2161,7 @@ export const useGame = create<State>((set, get) => {
     hostOnline: async (name, code) => {
       hostedIntroHistory = null;
       const relay = get().online?.relay;
-      if (!relay) return 'This version has no online play.';
+      if (!relay) return t('ui.save.noOnline');
       const info = get().online!;
       set({ error: null, hostRefusal: null });
       endRelaySession();
@@ -2168,13 +2169,13 @@ export const useGame = create<State>((set, get) => {
         await startHosting(relay, { name, build: info.build, rules_version: info.rules_version, protocol: info.protocol, locked: !!code }, null, hostingEvents(), null, code ?? null);
       } catch (e) {
         if (e instanceof RelayRefusal) set({ hostRefusal: e });
-        return e instanceof RelayRefusal ? e.message : 'Could not open your game. Check your internet connection and try again.';
+        return e instanceof RelayRefusal ? e.message : t('ui.save.openFailedNet');
       }
       rememberSeat(null);
       const status = await fetchStatus();
       if (!status) {
         stopHosting();
-        return 'Could not open your game. Try again.';
+        return t('ui.save.openFailed');
       }
       set({ net: { status, mySeat: null, seats: status.seats, conn: 'closed' }, screen: 'setup', setupMode: 'host' });
       return null;
@@ -2182,8 +2183,8 @@ export const useGame = create<State>((set, get) => {
 
     hostOnlineFromSave: async (name, save, code) => {
       const info = get().online;
-      if (!info?.relay) return 'This version has no online play.';
-      if (save.client !== 'wasm' || typeof save.game !== 'string') return 'This save cannot be hosted. Choose another file, or host a new game.';
+      if (!info?.relay) return t('ui.save.noOnline');
+      if (save.client !== 'wasm' || typeof save.game !== 'string') return t('ui.save.cannotHost');
       try {
         checkSaveText(save.game);
         if (!saveHasCurrentRules(save.game)) return olderRulesMessage(save.playtest);
@@ -2196,13 +2197,13 @@ export const useGame = create<State>((set, get) => {
         await startHosting(info.relay, { name, build: info.build, rules_version: info.rules_version, protocol: info.protocol, locked: !!code }, null, hostingEvents(), save.game, code ?? null);
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
-        return /cannot resume/i.test(message) ? DAMAGED_SAVE_MESSAGE : 'Could not open your game. Check your internet connection and try again.';
+        return /cannot resume/i.test(message) ? damagedSaveMessage() : t('ui.save.openFailedNet');
       }
       rememberSeat(null);
       const status = await fetchStatus();
       if (!status) {
         stopHosting();
-        return 'Could not open your game. Try again.';
+        return t('ui.save.openFailed');
       }
       hostedIntroHistory = baselineUnitIntros([], save.unitIntros);
       // Seats keep their saved names and are open for guests. The host takes seat 0 for itself, as in a new game.

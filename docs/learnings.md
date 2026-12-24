@@ -81,6 +81,8 @@ To find the full entry for a line, search `docs/learnings/` for the words in the
 - A solo lobby defaults to 6 empires, so e2e specs that start from defaults get that map. [2026-11]
 - A recolour passes the distinctness score and is still a placeholder (see `legatum-art`). [2026-11]
 - Art goes stale the way docs do: a rename, a new kind or new art wiring can leave a picture wrong or missing, and the lookalike check (`tools/art/distinctness.py`) judges neither style nor staleness. `legatum-art-reviewer` and `tools/art/art-review.py impact` cover both. Map-graded art must not be reused on cards. [2026-11]
+- Display names (`BUILDING_NAME`, `UNIT_NAME`, `TECH_NAME`, `TERRAIN_NAME`, `ERA_NAMES`) read `l10n/*/names.json` live by id. Parsers of English engine phrases (`techCardUnlocks`, `unlockCardModel`, `unlockArt`, `plainOrderError`, `amountParts`) keep `ENGINE_*` / English source. Snapshotting catalog names at import freezes the first language; an `ERA_NAMES` Proxy that answers out-of-range indices turns `ERA_NAMES[9] ?? 'Era 10'` into a missing key. [2026-12 "display names live lookup"]
+- Older-save notices must be recognised in both UI languages: `isOlderVersionMessage` matches `ui.save.savedByPrefix` from `en` and `ru`, not only the current `t()` string. A Settings switch after a failed Continue would otherwise forget that the autosave is from older rules. [2026-12 "older save prefix both languages"]
 
 ## Web build, tests and deploy
 

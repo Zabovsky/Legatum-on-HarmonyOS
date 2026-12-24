@@ -5,8 +5,12 @@ import { SoundSettings } from './SoundSettings';
 import { CombatFxSettings } from './CombatFxSettings';
 import { DisplaySettings } from './DisplaySettings';
 import { CampaignSettings } from './Campaigns';
+import { LanguageSettings } from './LanguageSettings';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
+  useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -33,12 +37,13 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
       }}
     >
       <header className="settings-head">
-        <h2 id={titleId}>Settings</h2>
-        <button ref={closeButton} className="btn quiet" onClick={onClose} aria-label="Close settings">
-          Close <kbd>Esc</kbd>
+        <h2 id={titleId}>{t('ui.settings.title')}</h2>
+        <button ref={closeButton} className="btn quiet" onClick={onClose} aria-label={t('ui.settings.close')}>
+          {t('ui.common.close')} <kbd>Esc</kbd>
         </button>
       </header>
       <div className="settings-body">
+        <LanguageSettings />
         <AdvisorSettings />
         <CampaignSettings />
         <HapticsSettings />

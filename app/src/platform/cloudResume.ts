@@ -1,6 +1,7 @@
 import { downloadCloudSave, getAccountSession, setCampaignOwner, setKnownCloudRevision, setRecordBaseRevision, type CloudSaveSummary } from './accounts';
 import type { AutosaveRecord } from './autosaveStore';
 import { needsOnlineHost, parseAutosave, useGame, type SaveFile } from '../store';
+import { t } from '../l10n';
 
 export type CloudResumeResult =
   | { ok: true }
@@ -24,18 +25,18 @@ export async function resumeCloudSave(
   const session = getAccountSession();
   const text = await downloadCloudSave(summary.campaignId);
   if (!text && session && !getAccountSession()) {
-    return { ok: false, error: 'You were signed out. Sign in again to open your synced games.', signedOut: true };
+    return { ok: false, error: t('ui.save.signedOut'), signedOut: true };
   }
   if (!text) {
     return {
       ok: false,
-      error: 'Could not download your synced game. Check your connection and try again.',
+      error: t('ui.save.downloadFailed'),
       downloadFailed: true,
     };
   }
   const save = parseAutosave(text);
   if (!save) {
-    return { ok: false, error: 'Your synced game could not be read.' };
+    return { ok: false, error: t('ui.save.syncedUnreadable') };
   }
   if (needsOnlineHost(save)) {
     const online = useGame.getState().online;
@@ -45,7 +46,7 @@ export async function resumeCloudSave(
     }
     return {
       ok: false,
-      error: options.hostUnavailableError ?? 'This game has other players. Open it from the Title screen to host it online.',
+      error: options.hostUnavailableError ?? t('ui.save.hostFromTitle'),
     };
   }
   const record: AutosaveRecord = {

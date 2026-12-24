@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { setLanguage } from '../l10n';
 import { useGame } from '../store';
 import { SaveNotice } from './SaveNotice';
 import { saveToFile } from '../platform/files';
@@ -20,6 +21,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  setLanguage('en', { persist: false });
   vi.unstubAllGlobals();
 });
 
@@ -48,4 +50,13 @@ it('can be dismissed', () => {
   act(() => root.render(<SaveNotice />));
   act(() => host.querySelector<HTMLButtonElement>('[aria-label="Dismiss"]')!.click());
   expect(useGame.getState().autosaveNotice).toBe(false);
+});
+
+it('shows the Russian save-to-file notice when the UI language is Russian', () => {
+  setLanguage('ru', { persist: false });
+  useGame.setState({ autosaveNotice: true });
+  act(() => root.render(<SaveNotice />));
+  expect(host.querySelector('[role="status"]')!.textContent).toContain('Партия не сохранилась в этом браузере. Сохраните её в файл, чтобы не потерять.');
+  expect([...host.querySelectorAll('button')].some((b) => b.textContent === 'Сохранить в файл')).toBe(true);
+  expect(host.querySelector('[aria-label="Закрыть"]')).toBeTruthy();
 });

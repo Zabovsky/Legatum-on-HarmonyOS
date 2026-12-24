@@ -1,5 +1,6 @@
 // Which rows the phone menu sheet shows (docs/design/phone-native/02-spec.md, section 13), kept to the same rules as
 // the desktop menu (ui/GameMenu.tsx) so nothing it offers is lost on a phone.
+import { t } from '../../l10n';
 
 export type MenuRowId =
   | 'settings' | 'liveFeedback' | 'account' | 'guide' | 'research' | 'cities' | 'earlier' | 'save' | 'saveHosted' | 'listed' | 'more'
@@ -50,17 +51,17 @@ export function menuRows(c: MenuContext): { rows: MenuRowId[]; more: MoreRowId[]
 
 /** The head's last line: how the game is kept. `owned`: the open game is one the signed-in account syncs. */
 export function keptLine(kind: MenuContext['kind'], hostHere: boolean, signedIn: boolean, owned: boolean, sync: SyncState): string {
-  if (kind === 'remote') return hostHere ? 'Online · you host it: keep the game open' : 'Online · the host keeps the game';
-  if (!signedIn) return 'Saved each turn';
-  if (!owned) return 'Saved each turn · not synced';
+  if (kind === 'remote') return hostHere ? t('ui.menu.hostKeepsPhone') : t('ui.menu.guestKeepsPhone');
+  if (!signedIn) return t('ui.menu.savedEachTurn');
+  if (!owned) return t('ui.menu.savedNotSynced');
   // 'refused' and 'unsent' (the server answered) are not offline, and may be about another game: the plain line.
-  if (sync === 'offline') return 'Saved each turn · offline';
+  if (sync === 'offline') return t('ui.menu.savedOffline');
   // "Synced" only once a sync has worked: signed in but idle has synced nothing yet.
-  return sync === 'synced' ? 'Saved and synced each turn' : 'Saved each turn';
+  return sync === 'synced' ? t('ui.menu.savedSynced') : t('ui.menu.savedEachTurn');
 }
 
 /** The account row: Sign in, or Account with how syncing is going. Not "Synced" while the open game is in no account (`owned`, as in `keptLine`). */
 export function accountRow(signedIn: boolean, owned: boolean, sync: SyncState): { label: string; sub: string | null } {
-  if (!signedIn) return { label: 'Sign in', sub: null };
-  return { label: 'Account', sub: sync === 'syncing' ? 'Syncing…' : sync === 'offline' ? 'Offline' : sync === 'refused' ? 'Could not refresh' : sync === 'unsent' ? 'Could not sync' : owned && sync === 'synced' ? 'Synced' : null };
+  if (!signedIn) return { label: t('ui.menu.signInPhone'), sub: null };
+  return { label: t('ui.common.account'), sub: sync === 'syncing' ? t('ui.account.syncing') : sync === 'offline' ? t('ui.account.offline') : sync === 'refused' ? t('ui.account.couldNotRefresh') : sync === 'unsent' ? t('ui.account.couldNotSync') : owned && sync === 'synced' ? t('ui.account.synced') : null };
 }

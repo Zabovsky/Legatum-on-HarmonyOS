@@ -192,5 +192,334 @@
       "plural": "no",
       "aliases": "an unknown empire,An unknown empire,Unknown empire,unknown empire,unknown empires,неизвестная империя"
     }
+  },
+  "terrain": {
+    "Ocean": "Океан",
+    "Coast": "Побережье",
+    "Grassland": "Луга",
+    "Plains": "Равнина",
+    "Forest": "Лес",
+    "Hills": "Холмы",
+    "Desert": "Пустыня",
+    "Tundra": "Тундра",
+    "Mountains": "Горы"
+  },
+  "building": {
+    "Agoge": "Агогэ",
+    "AirDefence": "ПВО",
+    "Bank": "Банк",
+    "BletchleyPark": "Блетчли-парк",
+    "Fab18": "Fab 18",
+    "Factory": "Завод",
+    "Forge": "Кузница",
+    "Granary": "Амбар",
+    "GrandCanal": "Великий канал",
+    "GreatLibrary": "Александрийская библиотека",
+    "HighlandParkFordPlant": "Завод Форда в Хайленд-Парке",
+    "ImperialDiwan": "Имперский диван",
+    "KennedySpaceCenter": "Космический центр Кеннеди",
+    "Library": "Библиотека",
+    "MaribDam": "Марибская плотина",
+    "Market": "Рынок",
+    "Mill": "Мельница",
+    "ResearchLab": "Исследовательская лаборатория",
+    "RiceStorehouse": "Рисовое хранилище",
+    "Roadworks": "Дороги",
+    "StockExchange": "Биржа",
+    "SuezCanal": "Суэцкий канал",
+    "Supermarket": "Супермаркет",
+    "University": "Университет",
+    "UpgradeWalls": "Улучшить стены",
+    "VenetianArsenal": "Венецианский арсенал",
+    "Walls": "Стены",
+    "WallsOfConstantinople": "Стены Константинополя",
+    "Workshop": "Мастерская",
+    "YamRelayStation": "Ямская станция"
+  },
+  "buildingPlural": {
+    "Forge": "Кузницы"
+  },
+  "unit": {
+    "Archer": "Лучник",
+    "Arquebusier": "Аркебузир",
+    "Artillery": "Артиллерия",
+    "AutonomousArmour": "Автономная бронетехника",
+    "Biplane": "Биплан",
+    "Bomber": "Бомбардировщик",
+    "Cataphract": "Катафрактарий",
+    "Cavalry": "Кавалерия",
+    "CombatDrone": "Боевой дрон",
+    "CompositeArcher": "Композитный лучник",
+    "Crossbowman": "Арбалетчик",
+    "Cuirassier": "Кирасир",
+    "EarlyTank": "Ранний танк",
+    "FieldCannon": "Полевая пушка",
+    "Fighter": "Истребитель",
+    "Horseman": "Всадник",
+    "Howitzer": "Гаубица",
+    "HunterKiller": "Истребитель танков",
+    "Infantry": "Пехота",
+    "JetBomber": "Реактивный бомбардировщик",
+    "JetFighter": "Реактивный истребитель",
+    "Knight": "Рыцарь",
+    "MainBattleTank": "Основной боевой танк",
+    "MechanisedInfantry": "Механизированная пехота",
+    "Musketman": "Мушкетёр",
+    "Phalangite": "Фалангит",
+    "Pikeman": "Пикинёр",
+    "Rifleman": "Стрелок",
+    "RocketArtillery": "Реактивная артиллерия",
+    "Scout": "Разведчик",
+    "Settler": "Поселенец",
+    "Spearman": "Копейщик",
+    "StealthBomber": "Малозаметный бомбардировщик",
+    "StealthFighter": "Малозаметный истребитель",
+    "Tank": "Танк",
+    "TrenchInfantry": "Окопная пехота"
+  },
+  "unitPlural": {
+    "Archer": "Лучники",
+    "Arquebusier": "Аркебузиры",
+    "Artillery": "Артиллерия",
+    "AutonomousArmour": "Автономная бронетехника",
+    "Biplane": "Бипланы",
+    "Bomber": "Бомбардировщики",
+    "Cataphract": "Катафрактарии",
+    "Cavalry": "Кавалерия",
+    "CombatDrone": "Боевые дроны",
+    "CompositeArcher": "Композитные лучники",
+    "Crossbowman": "Арбалетчики",
+    "Cuirassier": "Кирасиры",
+    "EarlyTank": "Ранние танки",
+    "FieldCannon": "Полевые пушки",
+    "Fighter": "Истребители",
+    "Horseman": "Всадники",
+    "Howitzer": "Гаубицы",
+    "HunterKiller": "Истребители танков",
+    "Infantry": "Пехота",
+    "JetBomber": "Реактивные бомбардировщики",
+    "JetFighter": "Реактивные истребители",
+    "Knight": "Рыцари",
+    "MainBattleTank": "Основные боевые танки",
+    "MechanisedInfantry": "Механизированная пехота",
+    "Musketman": "Мушкетёры",
+    "Phalangite": "Фалангиты",
+    "Pikeman": "Пикинёры",
+    "Rifleman": "Стрелки",
+    "RocketArtillery": "Реактивная артиллерия",
+    "Scout": "Разведчики",
+    "Settler": "Поселенцы",
+    "Spearman": "Копейщики",
+    "StealthBomber": "Малозаметные бомбардировщики",
+    "StealthFighter": "Малозаметные истребители",
+    "Tank": "Танки",
+    "TrenchInfantry": "Окопная пехота"
+  },
+  "tech": {
+    "AirPower": "Воздушная мощь",
+    "ArmouredWarfare": "Бронетанковая война",
+    "AssemblyLine": "Конвейер",
+    "AutonomousSystems": "Автономные системы",
+    "Banking": "Банковское дело",
+    "BronzeWorking": "Обработка бронзы",
+    "Cannonry": "Баллистика",
+    "Chivalry": "Рыцарство",
+    "CodeOfLaws": "Свод законов",
+    "Combustion": "Двигатель внутреннего сгорания",
+    "CompositeArmour": "Композитная броня",
+    "CropRotation": "Севооборот",
+    "Currency": "Деньги",
+    "Education": "Образование",
+    "Electricity": "Электричество",
+    "Electronics": "Электроника",
+    "Engineering": "Инженерное дело",
+    "Feudalism": "Феодализм",
+    "Flight": "Авиация",
+    "FusionPower": "Ядерный синтез",
+    "GreenRevolution": "Зелёная революция",
+    "GuidedMissiles": "Управляемые ракеты",
+    "Guilds": "Гильдии",
+    "Gunpowder": "Порох",
+    "Horsemanship": "Верховая езда",
+    "Industrialization": "Индустриализация",
+    "IronWorking": "Обработка железа",
+    "Irrigation": "Орошение",
+    "JetEngines": "Реактивные двигатели",
+    "Machinery": "Машиностроение",
+    "Masonry": "Каменная кладка",
+    "MassMobilisation": "Массовая мобилизация",
+    "Mathematics": "Математика",
+    "MechanisedWarfare": "Механизированная война",
+    "Metallurgy": "Металлургия",
+    "MilitaryEngineering": "Военная инженерия",
+    "MilitaryScience": "Военная наука",
+    "Philosophy": "Философия",
+    "PrintingPress": "Книгопечатание",
+    "Railways": "Железные дороги",
+    "RecursiveAi": "Рекурсивный ИИ",
+    "ReplaceableParts": "Взаимозаменяемые части",
+    "Rifling": "Нарезные стволы",
+    "Robotics": "Робототехника",
+    "Rocketry": "Тяжёлое вооружение",
+    "Sailing": "Мореходство",
+    "StealthTechnology": "Технология скрытности",
+    "SteamPower": "Паровой двигатель",
+    "Steel": "Сталеварение",
+    "Writing": "Письменность"
+  },
+  "era": {
+    "0": "Древний мир",
+    "1": "Античность",
+    "2": "Средневековье",
+    "3": "Возрождение",
+    "4": "Индустриальная эпоха",
+    "5": "Машинный век",
+    "6": "Мировая война",
+    "7": "Современность",
+    "8": "Будущее"
+  },
+  "eraWords": {
+    "0": "Древний мир",
+    "1": "Античность",
+    "2": "Средневековье",
+    "3": "Возрождение",
+    "4": "Индустриальная эпоха",
+    "5": "Машинный век",
+    "6": "Мировая война",
+    "7": "Современность",
+    "8": "Будущее"
+  },
+  "eraAge": {
+    "0": "Древний век",
+    "1": "Век Античности",
+    "2": "Средневековый век",
+    "3": "Век Возрождения",
+    "4": "Индустриальный век",
+    "5": "Машинный век",
+    "6": "Век мировой войны",
+    "7": "Современный век",
+    "8": "Век будущего"
+  },
+  "improvement": {
+    "Aquaculture": "Аквакультура",
+    "Farm": "Ферма",
+    "FishingBoats": "Рыбацкие лодки",
+    "LumberMill": "Лесопилка",
+    "Mine": "Рудник",
+    "OilWell": "Нефтяная скважина",
+    "Pasture": "Пастбище",
+    "Quarry": "Каменоломня",
+    "QuartzMine": "Кварцевый рудник",
+    "SaltpetreWorks": "Селитроварня"
+  },
+  "improvementUpgraded": {
+    "Aquaculture": "Аквакультура",
+    "Farm": "Орошаемая ферма",
+    "FishingBoats": "Аквакультура",
+    "LumberMill": "Лесопилка",
+    "Mine": "Глубокий рудник",
+    "OilWell": "Нефтяная скважина",
+    "Pasture": "Ранчо",
+    "Quarry": "Глубокая каменоломня",
+    "QuartzMine": "Кварцевый рудник",
+    "SaltpetreWorks": "Селитроварня"
+  },
+  "factionItem": {
+    "Athens": {
+      "CompositeArcher": "Пельтаст",
+      "Library": "Ликей"
+    },
+    "Aztecs": {
+      "Spearman": "Воин-орёл"
+    },
+    "Byzantium": {
+      "Pikeman": "Тагматик"
+    },
+    "Celts": {
+      "Phalangite": "Гезат"
+    },
+    "Egypt": {
+      "Archer": "Колесничный лучник",
+      "Granary": "Царская житница"
+    },
+    "Germany": {
+      "Forge": "Рурская литейная",
+      "Tank": "Панцер"
+    },
+    "Inca": {
+      "Archer": "Варак'ак",
+      "Roadworks": "Тамбо"
+    },
+    "India": {
+      "Knight": "Боевой слон",
+      "Market": "Налоговая палата"
+    },
+    "Mongols": {
+      "Cataphract": "Кешик"
+    },
+    "Rome": {
+      "Phalangite": "Легионер",
+      "Walls": "Каструм"
+    },
+    "Russia": {
+      "Cavalry": "Казак",
+      "Mill": "Земство"
+    },
+    "Sparta": {
+      "Spearman": "Спартанский гоплит"
+    },
+    "Switzerland": {
+      "Pikeman": "Райслёйфер",
+      "Walls": "Альпийский редут"
+    }
+  },
+  "factionItemPlural": {
+    "Athens": {
+      "CompositeArcher": "Пельтасты",
+      "Library": "Ликеи"
+    },
+    "Aztecs": {
+      "Spearman": "Воины-орлы"
+    },
+    "Byzantium": {
+      "Pikeman": "Тагматики"
+    },
+    "Celts": {
+      "Phalangite": "Гезаты"
+    },
+    "Egypt": {
+      "Archer": "Колесничные лучники",
+      "Granary": "Царские житницы"
+    },
+    "Germany": {
+      "Forge": "Рурские литейные",
+      "Tank": "Панцеры"
+    },
+    "Inca": {
+      "Archer": "Варак'ак",
+      "Roadworks": "Тамбо"
+    },
+    "India": {
+      "Knight": "Боевые слоны",
+      "Market": "Налоговые палаты"
+    },
+    "Mongols": {
+      "Cataphract": "Кешики"
+    },
+    "Rome": {
+      "Phalangite": "Легионеры",
+      "Walls": "Каструмы"
+    },
+    "Russia": {
+      "Cavalry": "Казаки",
+      "Mill": "Земства"
+    },
+    "Sparta": {
+      "Spearman": "Спартанские гоплиты"
+    },
+    "Switzerland": {
+      "Pikeman": "Райслёйферы",
+      "Walls": "Альпийские редуты"
+    }
   }
 }

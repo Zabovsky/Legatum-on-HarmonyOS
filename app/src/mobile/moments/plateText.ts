@@ -4,7 +4,7 @@
 import type { EraUpCard } from '../../celebrate/eraUp';
 import type { Moment } from '../../celebrate/moments';
 import type { Box, ScoreCheckCard } from '../../celebrate/scoreCheckCards';
-import { ERA_NAMES, eraWords } from '../../data';
+import { ENGINE_ERA_NAMES, eraWords } from '../../data';
 
 /** The phone draws every card the moment lane shows (`PhoneMoment.tsx`): the held ones as plates, a technology's unlocks,
  *  a VP scored and the raid film full screen, and a timed card as a strip in the notices column (`shell/Notices.tsx`). A minor card only counts. */
@@ -73,7 +73,7 @@ export const eraTitle = (name: string): string => `The ${eraWords(name).replace(
 
 const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
 /** "the Industrial era" in a unit's description is the Industrial Era; "the Machine age" is the Machine Age. */
-const eraNamed = (text: string) => ERA_NAMES.reduce((t, name) => t.replace(new RegExp(`\\b${name.replace(/ Age$/, '')} (?:age|era)\\b`, 'g'), /\bAge$/.test(name) ? name : `${name} Era`), text);
+const eraNamed = (text: string) => ENGINE_ERA_NAMES.reduce((t, name) => t.replace(new RegExp(`\\b${name.replace(/ Age$/, '')} (?:age|era)\\b`, 'g'), /\bAge$/.test(name) ? name : `${name} Era`), text);
 
 /**
  * A first unit's lines: what it is for, then what it does. A clause of the first that the second already says

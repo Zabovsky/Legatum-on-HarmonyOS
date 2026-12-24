@@ -1,6 +1,7 @@
 // Which browser the page runs in, for one purpose: the title screen's note that the game runs best in Chrome
 // (user, 2026-11-25: performance is tuned for Chrome and its relatives; other browsers are told so). Nothing here
 // is recorded or uploaded.
+import { t } from '../l10n';
 
 interface NavigatorLike {
   userAgent?: string;
@@ -17,5 +18,5 @@ export function browserNote(nav: NavigatorLike | null = typeof navigator === 'un
   // iPhone app runs in that same engine: the player has no other browser to choose, so there is no note.
   if (/iPad|iPhone|iPod/.test(agent) || (nav.platform === 'MacIntel' && (nav.maxTouchPoints ?? 0) > 1)) return null;
   if (nav.userAgentData?.brands?.some((b) => b.brand === 'Chromium') || /\b(Chrome|Chromium)\//.test(agent)) return null;
-  return 'Runs best in Chrome';
+  return t('ui.title.runsBestChrome');
 }

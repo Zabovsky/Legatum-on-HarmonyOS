@@ -2,7 +2,7 @@
 // primary on Return (docs/design/desktop-native/02-spec.md, section 5).
 import type { ReactNode } from 'react';
 import { endTurn } from '../gameOutcome';
-import { CALENDAR_NOTE, calendarLabel, effectiveTurnLimit } from '../data';
+import { calendarLabel, calendarNote, effectiveTurnLimit } from '../data';
 import { counted } from '../plural';
 import { isScoreGame, LAST_TURNS_WARNING } from '../score';
 import { nextWords } from '../decisionWords';
@@ -104,9 +104,9 @@ function TurnBlock({ view, turn, extra }: { view: PlayerView; turn: Turn; extra?
   }
   const shownTurn = endTurn(view);
   const left = Math.max(0, last - shownTurn);
-  const dateTip = view.continued_after_victory ? `After victory, VP and the turn limit no longer end play. ${CALENDAR_NOTE}`
-    : shownTurn >= last && isScoreGame(view) ? `Final turn. The highest score wins when it ends. ${CALENDAR_NOTE}`
-    : `${counted(left, 'turn')} until turn ${last}, when the team with the ${isScoreGame(view) ? 'highest score' : 'most VP'} wins. ${CALENDAR_NOTE}`;
+  const dateTip = view.continued_after_victory ? `After victory, VP and the turn limit no longer end play. ${calendarNote()}`
+    : shownTurn >= last && isScoreGame(view) ? `Final turn. The highest score wins when it ends. ${calendarNote()}`
+    : `${counted(left, 'turn')} until turn ${last}, when the team with the ${isScoreGame(view) ? 'highest score' : 'most VP'} wins. ${calendarNote()}`;
   const early = !!next && !ready && !view.finished;
   return (
     <div className={`d-turnbox${ready ? ' waiting' : ''}`}>

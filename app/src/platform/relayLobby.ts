@@ -1,6 +1,8 @@
 // The lobby list of hosted games (plans/online-play.md): GET <relay>/lobby.
 import type { OnlineInfo } from './online';
 import { serverBase } from '../remote';
+import { t } from '../l10n';
+import { counted } from '../plural';
 
 export interface RoomInfo {
   room: string;
@@ -76,10 +78,10 @@ export function connectionFirst(action: 'leave' | 'open'): string {
 /** Why this game cannot be joined from this build, in plain words; null when it can. */
 export function versionProblem(room: RoomInfo, mine: OnlineInfo): string | null {
   if (room.build && mine.build && room.build !== mine.build) {
-    return `This game is on version ${room.build} and you have ${mine.build}. Update the older one to play together.`;
+    return t('ui.title.versionMismatch', { theirs: room.build, mine: mine.build });
   }
   if (room.build !== mine.build || room.rules_version !== mine.rules_version || room.protocol !== mine.protocol) {
-    return 'This game is on a different version from yours. Update both to the newest to play together.';
+    return t('ui.title.versionDifferent');
   }
   return null;
 }
@@ -90,10 +92,13 @@ export function plural(n: number, one: string, many: string): string {
 
 /** "2 players · 1 open seat", or "4 players · Full" */
 export function seatsText(room: RoomInfo): string {
-  const seats = room.open_seats > 0 ? plural(room.open_seats, 'open seat', 'open seats') : 'Full';
-  return `${plural(room.players, 'player', 'players')} · ${seats}`;
+  const players = counted(room.players, t('ui.title.playersOne'), t('ui.title.playersMany'), t('ui.title.playersFew'));
+  const seats = room.open_seats > 0
+    ? counted(room.open_seats, t('ui.title.openSeatOne'), t('ui.title.openSeatMany'), t('ui.title.openSeatFew'))
+    : t('ui.title.full');
+  return `${players} · ${seats}`;
 }
 
 export function phaseText(room: RoomInfo): string {
-  return room.phase === 'playing' ? `Turn ${room.turn}` : 'Waiting in lobby';
+  return room.phase === 'playing' ? t('ui.common.turn', { n: room.turn }) : t('ui.title.waitingLobby');
 }

@@ -6,6 +6,7 @@ import { LOBBY_POLL_MS, fetchLobby, roomBase, versionProblem, type RoomInfo } fr
 import { buildForRoom, buildUrl, navigate } from '../platform/versions';
 import { useSiteBuilds } from '../ui/useSiteBuilds';
 import { keptSeat, rememberSeat } from '../remote';
+import { t } from '../l10n';
 
 export type OpenGamesLoad = { kind: 'loading' } | { kind: 'ready'; rooms: RoomInfo[] } | { kind: 'failed' };
 
@@ -25,7 +26,7 @@ export interface OpenGameRow {
   noteIsInfo: boolean;
   canJoin: boolean;
   /** The button's word. */
-  verb: 'Join' | 'Rejoin';
+  verb: string;
 }
 
 export function useOpenGames() {
@@ -59,11 +60,11 @@ export function useOpenGames() {
     const yours = !!relay && !!keptSeat(roomBase(relay, room.room));
     const full = room.open_seats <= 0 && !yours;
     const failed = joinError?.room === room.room ? joinError.text : null;
-    const note = mismatch ?? failed ?? (other ? 'This game is on another version. Joining opens that version.' : null);
+    const note = mismatch ?? failed ?? (other ? t('ui.title.otherVersion') : null);
     return {
       room, elsewhere: !!other, mismatch, yours, full, note, noteIsInfo: !!other && !mismatch && !failed,
       canJoin: !!relay && !!online && !mismatch && !full,
-      verb: yours && room.phase === 'playing' ? 'Rejoin' : 'Join',
+      verb: yours && room.phase === 'playing' ? t('ui.title.rejoinVerb') : t('ui.title.joinVerb'),
     };
   };
 

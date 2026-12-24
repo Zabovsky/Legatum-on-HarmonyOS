@@ -55,8 +55,10 @@ function readStoredLang(): Lang | null {
 }
 
 function applyDocumentLang(lang: Lang): void {
-  if (typeof document === 'undefined') return;
-  document.documentElement.lang = lang;
+  // Tests may stub `document` without a root element (archive export). Skip rather than throw.
+  const root = typeof document === 'undefined' ? undefined : document.documentElement;
+  if (!root) return;
+  root.lang = lang;
 }
 
 function notify(): void {
@@ -132,6 +134,18 @@ export function t(key: string, vars?: Record<string, string | number>): string {
   if (import.meta.env.DEV) return key;
   const fallback = current === 'en' ? undefined : lookupKey('en', key);
   return applyVars(fallback ?? key, vars);
+}
+
+/** Like `t()`, but a missing key is `undefined` so optional names (faction replacements) stay optional. */
+export function catalogText(key: string): string | undefined {
+  const found = lookupKey(current, key);
+  if (found !== undefined) return found;
+  return current === 'en' ? undefined : lookupKey('en', key);
+}
+
+/** Read a catalog string in one language, independent of the current UI language. */
+export function catalogIn(lang: Lang, key: string): string | undefined {
+  return lookupKey(lang, key);
 }
 
 initLanguage();

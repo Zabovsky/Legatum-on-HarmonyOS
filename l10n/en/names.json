@@ -192,5 +192,334 @@
       "plural": "no",
       "aliases": "an unknown empire,An unknown empire,Unknown empire,unknown empires"
     }
+  },
+  "terrain": {
+    "Ocean": "Ocean",
+    "Coast": "Coast",
+    "Grassland": "Grassland",
+    "Plains": "Plains",
+    "Forest": "Forest",
+    "Hills": "Hills",
+    "Desert": "Desert",
+    "Tundra": "Tundra",
+    "Mountains": "Mountains"
+  },
+  "building": {
+    "Agoge": "Agoge",
+    "AirDefence": "Air Defence",
+    "Bank": "Bank",
+    "BletchleyPark": "Bletchley Park",
+    "Fab18": "Fab 18",
+    "Factory": "Factory",
+    "Forge": "Forge",
+    "Granary": "Granary",
+    "GrandCanal": "Grand Canal",
+    "GreatLibrary": "Library of Alexandria",
+    "HighlandParkFordPlant": "Highland Park Ford Plant",
+    "ImperialDiwan": "Imperial Diwan",
+    "KennedySpaceCenter": "Kennedy Space Center",
+    "Library": "Library",
+    "MaribDam": "Marib Dam",
+    "Market": "Market",
+    "Mill": "Mill",
+    "ResearchLab": "Research Lab",
+    "RiceStorehouse": "Rice Storehouse",
+    "Roadworks": "Roadworks",
+    "StockExchange": "Stock Exchange",
+    "SuezCanal": "Suez Canal",
+    "Supermarket": "Supermarket",
+    "University": "University",
+    "UpgradeWalls": "Upgrade Walls",
+    "VenetianArsenal": "Venetian Arsenal",
+    "Walls": "Walls",
+    "WallsOfConstantinople": "Walls of Constantinople",
+    "Workshop": "Workshop",
+    "YamRelayStation": "Yam Relay Station"
+  },
+  "buildingPlural": {
+    "Forge": "Forges"
+  },
+  "unit": {
+    "Archer": "Archer",
+    "Arquebusier": "Arquebusier",
+    "Artillery": "Artillery",
+    "AutonomousArmour": "Autonomous Armour",
+    "Biplane": "Biplane",
+    "Bomber": "Bomber",
+    "Cataphract": "Cataphract",
+    "Cavalry": "Cavalry",
+    "CombatDrone": "Combat Drone",
+    "CompositeArcher": "Composite Archer",
+    "Crossbowman": "Crossbowman",
+    "Cuirassier": "Cuirassier",
+    "EarlyTank": "Early Tank",
+    "FieldCannon": "Field Cannon",
+    "Fighter": "Fighter",
+    "Horseman": "Horseman",
+    "Howitzer": "Howitzer",
+    "HunterKiller": "Hunter-Killer",
+    "Infantry": "Infantry",
+    "JetBomber": "Jet Bomber",
+    "JetFighter": "Jet Fighter",
+    "Knight": "Knight",
+    "MainBattleTank": "Main Battle Tank",
+    "MechanisedInfantry": "Mechanised Infantry",
+    "Musketman": "Musketman",
+    "Phalangite": "Phalangite",
+    "Pikeman": "Pikeman",
+    "Rifleman": "Rifleman",
+    "RocketArtillery": "Rocket Artillery",
+    "Scout": "Scout",
+    "Settler": "Settler",
+    "Spearman": "Spearman",
+    "StealthBomber": "Stealth Bomber",
+    "StealthFighter": "Stealth Fighter",
+    "Tank": "Tank",
+    "TrenchInfantry": "Trench Infantry"
+  },
+  "unitPlural": {
+    "Archer": "Archers",
+    "Arquebusier": "Arquebusiers",
+    "Artillery": "Artillery",
+    "AutonomousArmour": "Autonomous Armour",
+    "Biplane": "Biplanes",
+    "Bomber": "Bombers",
+    "Cataphract": "Cataphracts",
+    "Cavalry": "Cavalry",
+    "CombatDrone": "Combat Drones",
+    "CompositeArcher": "Composite Archers",
+    "Crossbowman": "Crossbowmen",
+    "Cuirassier": "Cuirassiers",
+    "EarlyTank": "Early Tanks",
+    "FieldCannon": "Field Cannons",
+    "Fighter": "Fighters",
+    "Horseman": "Horsemen",
+    "Howitzer": "Howitzers",
+    "HunterKiller": "Hunter-Killers",
+    "Infantry": "Infantry",
+    "JetBomber": "Jet Bombers",
+    "JetFighter": "Jet Fighters",
+    "Knight": "Knights",
+    "MainBattleTank": "Main Battle Tanks",
+    "MechanisedInfantry": "Mechanised Infantry",
+    "Musketman": "Musketmen",
+    "Phalangite": "Phalangites",
+    "Pikeman": "Pikemen",
+    "Rifleman": "Riflemen",
+    "RocketArtillery": "Rocket Artillery",
+    "Scout": "Scouts",
+    "Settler": "Settlers",
+    "Spearman": "Spearmen",
+    "StealthBomber": "Stealth Bombers",
+    "StealthFighter": "Stealth Fighters",
+    "Tank": "Tanks",
+    "TrenchInfantry": "Trench Infantry"
+  },
+  "tech": {
+    "AirPower": "Air Power",
+    "ArmouredWarfare": "Armoured Warfare",
+    "AssemblyLine": "Assembly Line",
+    "AutonomousSystems": "Autonomous Systems",
+    "Banking": "Banking",
+    "BronzeWorking": "Bronze Working",
+    "Cannonry": "Ballistics",
+    "Chivalry": "Chivalry",
+    "CodeOfLaws": "Code of Laws",
+    "Combustion": "Combustion",
+    "CompositeArmour": "Composite Armour",
+    "CropRotation": "Crop Rotation",
+    "Currency": "Currency",
+    "Education": "Education",
+    "Electricity": "Electricity",
+    "Electronics": "Electronics",
+    "Engineering": "Engineering",
+    "Feudalism": "Feudalism",
+    "Flight": "Flight",
+    "FusionPower": "Fusion Power",
+    "GreenRevolution": "Green Revolution",
+    "GuidedMissiles": "Guided Missiles",
+    "Guilds": "Guilds",
+    "Gunpowder": "Gunpowder",
+    "Horsemanship": "Horsemanship",
+    "Industrialization": "Industrialization",
+    "IronWorking": "Iron Working",
+    "Irrigation": "Irrigation",
+    "JetEngines": "Jet Engines",
+    "Machinery": "Machinery",
+    "Masonry": "Masonry",
+    "MassMobilisation": "Mass Mobilisation",
+    "Mathematics": "Mathematics",
+    "MechanisedWarfare": "Mechanised Warfare",
+    "Metallurgy": "Metallurgy",
+    "MilitaryEngineering": "Military Engineering",
+    "MilitaryScience": "Military Science",
+    "Philosophy": "Philosophy",
+    "PrintingPress": "Printing Press",
+    "Railways": "Railways",
+    "RecursiveAi": "Recursive AI",
+    "ReplaceableParts": "Replaceable Parts",
+    "Rifling": "Rifling",
+    "Robotics": "Robotics",
+    "Rocketry": "Heavy Ordnance",
+    "Sailing": "Sailing",
+    "StealthTechnology": "Stealth Technology",
+    "SteamPower": "Steam Power",
+    "Steel": "Steel",
+    "Writing": "Writing"
+  },
+  "era": {
+    "0": "Ancient",
+    "1": "Classical",
+    "2": "Medieval",
+    "3": "Renaissance",
+    "4": "Industrial",
+    "5": "Machine Age",
+    "6": "World War",
+    "7": "Modern",
+    "8": "Future"
+  },
+  "eraWords": {
+    "0": "Ancient era",
+    "1": "Classical era",
+    "2": "Medieval era",
+    "3": "Renaissance era",
+    "4": "Industrial era",
+    "5": "Machine Age",
+    "6": "World War era",
+    "7": "Modern era",
+    "8": "Future era"
+  },
+  "eraAge": {
+    "0": "Ancient Age",
+    "1": "Classical Age",
+    "2": "Medieval Age",
+    "3": "Renaissance Age",
+    "4": "Industrial Age",
+    "5": "Machine Age",
+    "6": "World War Age",
+    "7": "Modern Age",
+    "8": "Future Age"
+  },
+  "improvement": {
+    "Aquaculture": "Aquaculture",
+    "Farm": "Farm",
+    "FishingBoats": "Fishing Boats",
+    "LumberMill": "Lumber Mill",
+    "Mine": "Mine",
+    "OilWell": "Oil Well",
+    "Pasture": "Pasture",
+    "Quarry": "Quarry",
+    "QuartzMine": "Quartz Mine",
+    "SaltpetreWorks": "Saltpetre Works"
+  },
+  "improvementUpgraded": {
+    "Aquaculture": "Aquaculture",
+    "Farm": "Irrigated Farm",
+    "FishingBoats": "Aquaculture",
+    "LumberMill": "Lumber Mill",
+    "Mine": "Deep Mine",
+    "OilWell": "Oil Well",
+    "Pasture": "Ranch",
+    "Quarry": "Deep Quarry",
+    "QuartzMine": "Quartz Mine",
+    "SaltpetreWorks": "Saltpetre Works"
+  },
+  "factionItem": {
+    "Athens": {
+      "CompositeArcher": "Peltast",
+      "Library": "Lyceum"
+    },
+    "Aztecs": {
+      "Spearman": "Eagle Warrior"
+    },
+    "Byzantium": {
+      "Pikeman": "Tagmatic Soldier"
+    },
+    "Celts": {
+      "Phalangite": "Gaesatae"
+    },
+    "Egypt": {
+      "Archer": "Chariot Archer",
+      "Granary": "Royal Granary"
+    },
+    "Germany": {
+      "Forge": "Ruhr Foundry",
+      "Tank": "Panzer"
+    },
+    "Inca": {
+      "Archer": "Warak'aq",
+      "Roadworks": "Tambos"
+    },
+    "India": {
+      "Knight": "War Elephant",
+      "Market": "Revenue Office"
+    },
+    "Mongols": {
+      "Cataphract": "Keshig"
+    },
+    "Rome": {
+      "Phalangite": "Legionary",
+      "Walls": "Castrum"
+    },
+    "Russia": {
+      "Cavalry": "Cossack",
+      "Mill": "Zemstvo"
+    },
+    "Sparta": {
+      "Spearman": "Spartan Hoplite"
+    },
+    "Switzerland": {
+      "Pikeman": "Reisläufer",
+      "Walls": "Alpine Redoubt"
+    }
+  },
+  "factionItemPlural": {
+    "Athens": {
+      "CompositeArcher": "Peltasts",
+      "Library": "Lyceums"
+    },
+    "Aztecs": {
+      "Spearman": "Eagle Warriors"
+    },
+    "Byzantium": {
+      "Pikeman": "Tagmatic Soldiers"
+    },
+    "Celts": {
+      "Phalangite": "Gaesataes"
+    },
+    "Egypt": {
+      "Archer": "Chariot Archers",
+      "Granary": "Royal Granaries"
+    },
+    "Germany": {
+      "Forge": "Ruhr Foundries",
+      "Tank": "Panzers"
+    },
+    "Inca": {
+      "Archer": "Warak'aqs",
+      "Roadworks": "Tambos"
+    },
+    "India": {
+      "Knight": "War Elephants",
+      "Market": "Revenue Offices"
+    },
+    "Mongols": {
+      "Cataphract": "Keshigs"
+    },
+    "Rome": {
+      "Phalangite": "Legionaries",
+      "Walls": "Castrums"
+    },
+    "Russia": {
+      "Cavalry": "Cossacks",
+      "Mill": "Zemstvos"
+    },
+    "Sparta": {
+      "Spearman": "Spartan Hoplites"
+    },
+    "Switzerland": {
+      "Pikeman": "Reisläufers",
+      "Walls": "Alpine Redoubts"
+    }
   }
 }

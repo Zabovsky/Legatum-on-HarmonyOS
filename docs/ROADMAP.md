@@ -154,7 +154,7 @@ Probe, каждый пункт отдельно pass/fail: страница из
 
 Решения: [design/decisions/2026-12/24-city-names-stay-as-the-engine.md](design/decisions/2026-12/24-city-names-stay-as-the-engine.md), [design/decisions/2026-12/24-localize-before-playable-hap.md](design/decisions/2026-12/24-localize-before-playable-hap.md), [design/decisions/2026-12/24-language-switcher-in-settings.md](design/decisions/2026-12/24-language-switcher-in-settings.md).
 
-Подробности: [RUSSIAN-LOCALIZATION.md](RUSSIAN-LOCALIZATION.md). План и точка продолжения: [STAGE-6-PLAN.md](STAGE-6-PLAN.md).
+Подробности: [RUSSIAN-LOCALIZATION.md](RUSSIAN-LOCALIZATION.md). План и точка продолжения: [STAGE-6-PLAN.md](STAGE-6-PLAN.md). На 2026-12-24 в дереве: display-имена, переключатель языка, меню, титул, Settings и отказы сейвов. Карточки, Guide, advisor, faction sheets и отчёт хода ещё английские.
 
 ## Этап 7. Sync-скрипты и CI форка
 

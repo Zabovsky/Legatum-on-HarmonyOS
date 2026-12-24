@@ -1,4 +1,4 @@
-import { CALENDAR_NOTE, calendarLabel, FACTION_INFO, factionName } from '../data';
+import { calendarLabel, calendarNote, FACTION_INFO, factionName } from '../data';
 import type { Faction } from '../types';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { currentCampaign, needsOnlineHost, parseAutosave, useGame, type SaveFile } from '../store';
@@ -14,7 +14,7 @@ import { openGuide } from '../ui/guideState';
 import { SettingsDialog } from '../ui/SettingsDialog';
 import { JOIN_CODE_MAX, joinCodeProblem, typedJoinCode } from '../net/joinCode';
 import { retryLine, retryWouldFail } from '../net/browserHost';
-import { DEFAULT_PLAYER_NAME, MAX_PLAYER_NAME, rememberPlayerName, savedPlayerName } from '../platform/online';
+import { MAX_PLAYER_NAME, rememberPlayerName, savedPlayerName } from '../platform/online';
 import { TitleArt } from './TitleArt';
 import { buildLabel } from '../buildLabel';
 import { buildTime } from '../buildTime';
@@ -29,6 +29,8 @@ import { MAX_PLAYERS } from '../gameSetup';
 import { touchHaptic } from '../feel/haptics';
 import { slowEngineNotice, useEngineRunsSlow } from '../platform/slowEngine';
 import { formatDateTime } from '../l10n/numbers';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 
 
 /** Autosaves (by save time) that failed to open as an older version's save, so Continue can't repeat the failure. */
@@ -37,8 +39,10 @@ const unreadableAutosaves = new Set<string>();
 /** Cloud save entries that would not open in this session, so Continue offers another game. */
 const unopenableCloudSaves = new Set<string>();
 const cloudEntryKey = (s: CloudSaveSummary) => `${s.campaignId}:${s.turn}:${s.savedAt}`;
-/** Why a game with more than one human player cannot carry on in a build with no online play. */
-const OTHER_PLAYERS_OFFLINE = 'This game has other players. Online play is unavailable in this version.';
+
+const defaultPlayerName = () => t('ui.title.defaultName');
+const otherPlayersOffline = () => t('ui.title.otherPlayersOffline');
+const buildFoot = () => (buildTime ? `${buildLabel} · ${t('ui.common.lastUpdated', { time: buildTime })}` : buildLabel);
 
 /** The launch another build opened this page with (platform/versions.ts) is acted on once. */
 let launchHandled = false;
@@ -54,6 +58,7 @@ const MultiplayerHome = lazy(() => import('../mobile/pregame/MultiplayerHome').t
  * same title with the phone spec's changes (02-spec.md, section 14): New game, Multiplayer, Load game and How to Play as
  * rows, sign-in in Settings, and the phone pages (mobile/) behind them. */
 export function TitleScreen({ phone = false }: { phone?: boolean }) {
+  useLanguage();
   const [menu, setMenu] = useState<'main' | 'multi' | 'host'>(() => {
     const launch = pageLaunch();
     return useGame.getState().titleMenu ?? (launch?.kind === 'menu' && launch.menu === 'multi' ? 'multi' : 'main');
@@ -73,7 +78,7 @@ export function TitleScreen({ phone = false }: { phone?: boolean }) {
   // On a phone the menu reaches the foot, so a browser note follows it in the scroll, never over a row.
   const footInFlow = phone;
   const foot = phone && !note ? null : <div className={`title-foot${footInFlow ? ' in-flow' : ''}`}>
-    {!phone && <span>{buildTime ? `${buildLabel} · Last updated ${buildTime}` : buildLabel}</span>}
+    {!phone && <span>{buildFoot()}</span>}
     {note && <span className="title-foot-note" data-testid="browser-note">{note}</span>}
   </div>;
   if (phone && menu !== 'main') {
@@ -132,7 +137,7 @@ const noBreak = (text: string) => text.replace(/ /g, '\u00a0');
 
 /** At most two names, then "+N", so an eight-seat game still fits the menu on one line. */
 function shortList(names: string[]): string {
-  return names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(' & ');
+  return names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(t('names.teamJoin'));
 }
 
 function ResumeButton() {
@@ -143,8 +148,10 @@ function ResumeButton() {
   const peoples = shortList([...new Set(firstView.players.filter((p) => p.is_human).map((p) => p.faction))].map(factionName));
   return (
     <button className="btn big primary title-resume" onClick={() => goto('game')}>
-      Resume
-      <span className="btn-sub" title={CALENDAR_NOTE}>{peoples ? `${peoples} · ` : ''}Turn {firstView.turn} · {noBreak(calendarLabel(firstView.turn))}</span>
+      {t('ui.title.resume')}
+      <span className="btn-sub" title={calendarNote()}>{peoples
+        ? t('ui.title.resumeLine', { peoples, turn: firstView.turn, year: noBreak(calendarLabel(firstView.turn)) })
+        : t('ui.title.resumeLineNoPeoples', { turn: firstView.turn, year: noBreak(calendarLabel(firstView.turn)) })}</span>
     </button>
   );
 }
@@ -215,16 +222,16 @@ function MainMenu({ phone, onMultiplayer, onHostSave }: { phone: boolean; onMult
     set({ error: null });
     const result = await resumeCloudSave(summary, {
       onHostSave,
-      hostUnavailableError: OTHER_PLAYERS_OFFLINE,
+      hostUnavailableError: otherPlayersOffline(),
     });
     setLoadingCloud(false);
     if (!result.ok) {
       if (result.downloadFailed) setFailedDownloads((n) => n + 1);
       else if (!result.signedOut) unopenableCloudSaves.add(cloudEntryKey(summary));
       const message = result.downloadFailed && localTakesOver(failedDownloads + 1)
-        ? 'Could not download your synced game. Continue opens this device\'s save.'
+        ? t('ui.title.downloadLocal')
         // A phone's title has no Sign in button: it is in Settings.
-        : result.signedOut && phone ? 'You were signed out. Sign in again in Settings to open your synced games.' : result.error;
+        : result.signedOut && phone ? t('ui.title.signedOutPhone') : result.error;
       setKeepsContinue(result.downloadFailed || result.signedOut ? message : null);
       set({ error: message });
       refresh((n) => n + 1);
@@ -302,7 +309,7 @@ function MainMenu({ phone, onMultiplayer, onHostSave }: { phone: boolean; onMult
   const askThenLoad = async (save: SaveFile) => {
     if (needsOnlineHost(save)) {
       if (online?.relay) onHostSave(save);
-      else set({ error: OTHER_PLAYERS_OFFLINE });
+      else set({ error: otherPlayersOffline() });
       return;
     }
     const [newest] = await listAutosaves();
@@ -325,21 +332,26 @@ function MainMenu({ phone, onMultiplayer, onHostSave }: { phone: boolean; onMult
       onClick={() => void continueCloud(newestCloud)}
       data-testid="continue-cloud"
     >
-      {loadingCloud ? 'Loading synced game…' : 'Continue'}
+      {loadingCloud ? t('ui.title.loadingSynced') : t('ui.title.continue')}
       <span className="btn-sub">
-        Synced · {peoplesLabel(newestCloud.faction, [newestCloud.label])} · Turn {newestCloud.turn} · {noBreak(calendarLabel(newestCloud.turn))} · {formatDateTime(newestCloud.savedAt)}
+        {t('ui.title.continueSynced', {
+          peoples: peoplesLabel(newestCloud.faction, [newestCloud.label]),
+          turn: newestCloud.turn,
+          year: noBreak(calendarLabel(newestCloud.turn)),
+          when: formatDateTime(newestCloud.savedAt),
+        })}
       </span>
     </button>
   ) : (
     <button className={`btn big ${continuePrimary ? 'primary' : ''}${noSave ? ' title-no-save' : ''}`} disabled={!auto || !!busy || olderAuto || unreadableAuto || autoBlocked} onClick={() => auto && usable[0] && continueAuto(usable[0].record, auto)}>
-      {olderAuto ? 'Saved game (older version)' : unreadableAuto ? 'Saved game (unreadable)' : 'Continue'}
+      {olderAuto ? t('ui.title.savedOlder') : unreadableAuto ? t('ui.title.savedUnreadable') : t('ui.title.continue')}
       <span className="btn-sub">
-        {olderAuto ? 'Cannot continue with these rules' : unreadableAuto ? "This save file is damaged"
+        {olderAuto ? t('ui.title.cannotContinueRules') : unreadableAuto ? t('ui.title.damaged')
           // The reason (online play is unavailable) is said once, under Multiplayer.
-          : autoBlocked ? 'This game has other players'
-          : auto && firstUsable && autoNeedsHost ? `${peoplesLabel(firstUsable.record.faction, auto.names)} · Turn ${auto.turn} · host this save online, then others join it`
-          : auto && firstUsable && elsewhere ? `${peoplesLabel(firstUsable.record.faction, auto.names)} · Turn ${auto.turn} · opens in the version it started on`
-          : auto && firstUsable ? `${peoplesLabel(firstUsable.record.faction, auto.names)} · Turn ${auto.turn} · ${noBreak(calendarLabel(auto.turn))} · ${formatDateTime(auto.savedAt)}` : records === null ? 'Looking for your game…' : 'No autosave yet'}
+          : autoBlocked ? t('ui.title.hasOtherPlayers')
+          : auto && firstUsable && autoNeedsHost ? t('ui.title.continueHost', { peoples: peoplesLabel(firstUsable.record.faction, auto.names), turn: auto.turn })
+          : auto && firstUsable && elsewhere ? t('ui.title.continueElsewhere', { peoples: peoplesLabel(firstUsable.record.faction, auto.names), turn: auto.turn })
+          : auto && firstUsable ? t('ui.title.continueLine', { peoples: peoplesLabel(firstUsable.record.faction, auto.names), turn: auto.turn, year: noBreak(calendarLabel(auto.turn)), when: formatDateTime(auto.savedAt) }) : records === null ? t('ui.title.lookingForGame') : t('ui.title.noAutosave')}
       </span>
     </button>
   );
@@ -347,31 +359,31 @@ function MainMenu({ phone, onMultiplayer, onHostSave }: { phone: boolean; onMult
     <>
       {chosen && <ReplaceGameDialog file saved={chosen.saved} onCancel={() => setChosen(null)}
         onStart={() => { const { save } = chosen; setChosen(null); void loadSave(save, true); }} />}
-      <TitleNotice error={error ?? (olderAuto ? olderAutosaveMessage(auto?.playtest) : skipped !== null ? `Your latest save (turn ${skipped}) could not be opened. Continue opens turn ${auto?.turn} instead.` : null)} info={slow ? slowEngineNotice() : null} />
+      <TitleNotice error={error ?? (olderAuto ? olderAutosaveMessage(auto?.playtest) : skipped !== null ? t('ui.title.skippedSave', { skipped, keep: auto?.turn ?? '' }) : null)} info={slow ? slowEngineNotice() : null} />
       <div className="title-actions">
         <ResumeButton />
         {continuePrimary && continueButton}
         {/* Phone-native: the doors are serif rows with no second line; a line stays only where it says something new. */}
         <button className={`btn big ${newGamePrimary ? 'primary' : ''}`} onClick={startSolo}>
-          {phone ? 'New game' : 'Single Player'}
-          {(!phone || behind) && <span className="btn-sub">{behind ? 'New games start on the newest version' : `You against ${MIN_SEATS - 1} to ${MAX_PLAYERS - 1} AI empires`}</span>}
+          {phone ? t('ui.title.newGame') : t('ui.title.singlePlayer')}
+          {(!phone || behind) && <span className="btn-sub">{behind ? t('ui.title.newestVersion') : t('ui.title.soloSub', { min: MIN_SEATS - 1, max: MAX_PLAYERS - 1 })}</span>}
         </button>
         <button className="btn big" disabled={!online?.relay} onClick={openMultiplayer}>
-          Multiplayer
-          {(!phone || !online?.relay) && <span className="btn-sub">{online?.relay ? 'Host or join a game online' : 'Online play is unavailable in this version'}</span>}
+          {t('ui.title.multiplayer')}
+          {(!phone || !online?.relay) && <span className="btn-sub">{online?.relay ? t('ui.title.mpSub') : t('ui.title.onlineUnavailable')}</span>}
         </button>
         {!continuePrimary && continueButton}
         {/* Phone-native keeps Load Game: a phone player with a saved file has no other way to open it. */}
         <button className="btn big quiet" onClick={() => pickSaveFile(askThenLoad, (m) => set({ error: m }))}>
-          {phone ? 'Load game' : 'Load Game…'}
+          {phone ? t('ui.title.loadGamePhone') : t('ui.title.loadGame')}
         </button>
-        <button className="btn big quiet" onClick={openGuide}>How to Play</button>
+        <button className="btn big quiet" onClick={openGuide}>{t('ui.title.howToPlay')}</button>
         {!phone && <Settings />}
       </div>
       {uploadsGames() && !isAstraPlaytestPage() && (
         <p className="title-hosted-note title-upload-note">
-          Games you play here are uploaded, without player names, to help improve the AI.{' '}
-          <a href={PRIVACY_URL} target="_blank" rel="noreferrer">Privacy</a>
+          {t('ui.title.uploadNote')}{' '}
+          <a href={PRIVACY_URL} target="_blank" rel="noreferrer">{t('ui.title.privacy')}</a>
         </p>
       )}
     </>
@@ -390,7 +402,7 @@ function MultiplayerMenu({ hostSave, hostFirst, onBack }: { hostSave: SaveFile |
   const [resuming, setResuming] = useState<'idle' | 'starting' | 'failed'>('idle');
   const busy = hosting === 'starting' || resuming === 'starting';
   const [hostError, setHostError] = useState<string | null>(null);
-  const [name, setName] = useState(() => savedPlayerName() ?? DEFAULT_PLAYER_NAME);
+  const [name, setName] = useState(() => savedPlayerName() ?? defaultPlayerName());
   // An optional code that locks the game: guests type it once to take a seat. It stays in this tab.
   const [code, setCode] = useState('');
   const codeNote = joinCodeProblem(code);
@@ -407,7 +419,7 @@ function MultiplayerMenu({ hostSave, hostFirst, onBack }: { hostSave: SaveFile |
   const joinPrimary = !views && !busy && !savePrimary && hostCannotRetry;
   const hostOnline = async () => {
     if (codeNote) return;
-    const who = name.trim().slice(0, MAX_PLAYER_NAME) || DEFAULT_PLAYER_NAME;
+    const who = name.trim().slice(0, MAX_PLAYER_NAME) || defaultPlayerName();
     rememberPlayerName(who);
     setHosting('starting');
     setResuming('idle');
@@ -421,7 +433,7 @@ function MultiplayerMenu({ hostSave, hostFirst, onBack }: { hostSave: SaveFile |
 
   const hostFromSave = () => {
     if (codeNote) return;
-    const who = name.trim().slice(0, MAX_PLAYER_NAME) || DEFAULT_PLAYER_NAME;
+    const who = name.trim().slice(0, MAX_PLAYER_NAME) || defaultPlayerName();
     rememberPlayerName(who);
     setHostError(null);
     setHosting('idle');
@@ -449,10 +461,10 @@ function MultiplayerMenu({ hostSave, hostFirst, onBack }: { hostSave: SaveFile |
         {online?.relay ? (
           <>
             <label className="mp-name">
-              <span className="mp-label">Your name</span>
+              <span className="mp-label">{t('ui.title.yourName')}</span>
               <input
                 className="lobby-input"
-                aria-label="Your name"
+                aria-label={t('ui.title.yourName')}
                 value={name}
                 maxLength={MAX_PLAYER_NAME}
                 disabled={busy}
@@ -462,14 +474,14 @@ function MultiplayerMenu({ hostSave, hostFirst, onBack }: { hostSave: SaveFile |
             {/* Two doors of the same size, side by side: one player hosts, the others join. */}
             <div className="mp-doors">
               <section className="mp-door" aria-labelledby="mp-host-head">
-                <DoorHead id="mp-host-head" kind="host" title="Host" lede="Set up a game. Friends join you." />
+                <DoorHead id="mp-host-head" kind="host" title={t('ui.title.host')} lede={t('ui.title.hostLede')} />
                 <label className={`mp-field ${codeNote ? 'wrong' : ''}`}>
-                  <span className="mp-label">Private code · optional</span>
+                  <span className="mp-label">{t('ui.title.privateCode')}</span>
                   <input
                     className="lobby-input"
-                    aria-label="Private code (optional)"
+                    aria-label={t('ui.title.privateCodeAria')}
                     aria-invalid={codeNote ? true : undefined}
-                    placeholder="Leave empty for an open game"
+                    placeholder={t('ui.title.codePlaceholder')}
                     value={code}
                     maxLength={JOIN_CODE_MAX}
                     autoComplete="off"
@@ -485,59 +497,59 @@ function MultiplayerMenu({ hostSave, hostFirst, onBack }: { hostSave: SaveFile |
                       else void hostOnline();
                     }}
                   />
-                  <span className="mp-hint">{codeNote ?? (code ? 'Friends type this code to take a seat.' : 'Add a code if you want to lock your game.')}</span>
+                  <span className="mp-hint">{codeNote ?? (code ? t('ui.title.codeFriends') : t('ui.title.codeLock'))}</span>
                 </label>
                 <div className="mp-door-fill" />
                 {hostSave ? (
                   <button className={`btn big mp-door-main ${savePrimary ? 'primary' : ''}`} disabled={busy || !!codeNote} onClick={hostFromSave}>
-                    Host this save
+                    {t('ui.title.hostThisSave')}
                     <span className="btn-sub">
-                      {resuming === 'starting' ? <><span className="spinner" /> Opening your game…</>
-                        : resuming === 'failed' ? 'Try again'
-                        : `${peoplesLabel(undefined, hostSave.names)} · Turn ${hostSave.turn}`}
+                      {resuming === 'starting' ? <><span className="spinner" /> {t('ui.title.openingGame')}</>
+                        : resuming === 'failed' ? t('ui.common.tryAgain')
+                        : t('ui.title.hostSaveLine', { peoples: peoplesLabel(undefined, hostSave.names), turn: hostSave.turn })}
                     </span>
                   </button>
                 ) : (
                   <button className={`btn big mp-door-main ${hostPrimary ? 'primary' : ''}`} disabled={busy || !!codeNote} onClick={hostOnline}>
-                    Host Game
+                    {t('ui.title.hostGame')}
                     <span className="btn-sub">
-                      {hosting === 'starting' ? <><span className="spinner" /> Opening your game…</>
-                        : hosting === 'failed' ? (refusal ? retryLine(refusal.kind, refusal.retryAfterS) : 'Try again') : 'Start a new game'}
+                      {hosting === 'starting' ? <><span className="spinner" /> {t('ui.title.openingGame')}</>
+                        : hosting === 'failed' ? (refusal ? retryLine(refusal.kind, refusal.retryAfterS) : t('ui.common.tryAgain')) : t('ui.title.startNewGame')}
                     </span>
                   </button>
                 )}
                 {hostSave ? (
                   <button className="mp-door-link" disabled={busy || !!codeNote} onClick={hostOnline}>
-                    {hosting === 'starting' ? <><span className="spinner" /> Opening your game…</>
-                      : 'Host a new game instead'}
+                    {hosting === 'starting' ? <><span className="spinner" /> {t('ui.title.openingGame')}</>
+                      : t('ui.title.hostNewInstead')}
                   </button>
                 ) : (
                   <button className="mp-door-link" disabled={busy || !!codeNote} onClick={hostFromSave}>
-                    {resuming === 'starting' ? <><span className="spinner" /> Opening your saved game…</>
-                      : 'Host a saved game…'}
+                    {resuming === 'starting' ? <><span className="spinner" /> {t('ui.title.openingSaved')}</>
+                      : t('ui.title.hostSaved')}
                   </button>
                 )}
               </section>
               <section className="mp-door" aria-labelledby="mp-join-head">
-                <DoorHead id="mp-join-head" kind="join" title="Join" lede="Take a seat in a friend's game." />
+                <DoorHead id="mp-join-head" kind="join" title={t('ui.title.join')} lede={t('ui.title.joinLede')} />
                 <div className="mp-field">
-                  <span className="mp-label">Hosted games</span>
+                  <span className="mp-label">{t('ui.title.hostedGames')}</span>
                   <OpenGamesList limit={JOIN_DOOR_GAMES} onCount={setOpenGames} />
                 </div>
                 <div className="mp-door-fill" />
                 <button className={`btn big mp-door-main ${joinPrimary ? 'primary' : ''}`} disabled={busy} onClick={() => goto('online')}>
-                  Join Game
-                  <span className="btn-sub">{openGames !== null && openGames > JOIN_DOOR_GAMES ? `See all ${openGames} hosted games` : 'Pick a game and a seat'}</span>
+                  {t('ui.title.joinGame')}
+                  <span className="btn-sub">{openGames !== null && openGames > JOIN_DOOR_GAMES ? t('ui.title.seeAllHosted', { n: openGames }) : t('ui.title.pickSeat')}</span>
                 </button>
-                <p className="mp-door-foot">Got an invite link? Just open it.</p>
+                <p className="mp-door-foot">{t('ui.title.inviteLink')}</p>
               </section>
             </div>
           </>
         ) : (
-          <p className="title-hosted-note">Online play is unavailable in this version.</p>
+          <p className="title-hosted-note">{t('ui.title.onlineUnavailable')}</p>
         )}
         <button className="btn quiet" onClick={onBack}>
-          ← Back
+          {t('ui.title.backArrow')}
         </button>
       </div>
     </>
@@ -577,7 +589,7 @@ function Settings({ gear = false, onHostSave }: { gear?: boolean; onHostSave?: (
   if (gear) {
     return (
       <>
-        <button ref={trigger} className="title-gear" style={open ? { visibility: 'hidden' } : undefined} onClick={() => setOpen(true)} aria-label="Settings" aria-haspopup="dialog" aria-expanded={open}>
+        <button ref={trigger} className="title-gear" style={open ? { visibility: 'hidden' } : undefined} onClick={() => setOpen(true)} aria-label={t('ui.title.settings')} aria-haspopup="dialog" aria-expanded={open}>
           <GearIcon />
         </button>
         {/* The phone-native Settings page: sign-in is a row in it (02-spec.md, section 13). */}
@@ -590,7 +602,7 @@ function Settings({ gear = false, onHostSave }: { gear?: boolean; onHostSave?: (
   return (
     <div className="title-settings">
       <button ref={trigger} className="btn big quiet title-divided" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}>
-        Settings
+        {t('ui.title.settings')}
       </button>
       {open && <SettingsDialog onClose={close} />}
     </div>
@@ -624,7 +636,7 @@ function AccountButton({ onHostSave }: { onHostSave: (save: SaveFile) => void })
         title={full}
         aria-label={full}
       >
-        <span>{session ? session.account.email : 'Sign in'}</span>
+        <span>{session ? session.account.email : t('ui.title.signIn')}</span>
         {status && <span className="title-account-status">· {status}</span>}
       </button>
       {open && <AccountDialog onClose={close} onHostSave={onHostSave} />}

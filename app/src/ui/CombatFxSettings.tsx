@@ -1,5 +1,6 @@
 import { useCombatFx } from '../feel';
 import { useReducedMotion } from './useReducedMotion';
+import { t } from '../l10n';
 import './CombatFxSettings.css';
 
 /**
@@ -12,13 +13,13 @@ export function CombatFxSettings() {
   const on = enabled && !reduced;
   return <div className="hint-settings combat-fx-settings" onKeyDown={(e) => e.stopPropagation()}>
     <div className="combat-fx-row">
-      <span id="map-animations-label" className="combat-fx-label">Map animations</span>
+      <span id="map-animations-label" className="combat-fx-label">{t('ui.settings.mapAnimations')}</span>
       <div className="seg small fx-speed" role="group" aria-labelledby="map-animations-label">
-        <button type="button" className={on ? 'on' : ''} aria-pressed={on} disabled={reduced} onClick={() => update({ enabled: true })}>On</button>
-        <button type="button" className={on ? '' : 'on'} aria-pressed={!on} onClick={() => update({ enabled: false })}>Off</button>
+        <button type="button" className={on ? 'on' : ''} aria-pressed={on} disabled={reduced} onClick={() => update({ enabled: true })}>{t('ui.common.on')}</button>
+        <button type="button" className={on ? '' : 'on'} aria-pressed={!on} onClick={() => update({ enabled: false })}>{t('ui.common.off')}</button>
       </div>
     </div>
-    <p className="combat-fx-note">Off: instant moves; damage numbers still show.</p>
-    {reduced && <p className="combat-fx-note">Off while your system asks for reduced motion.</p>}
+    <p className="combat-fx-note">{t('ui.settings.animationsNote')}</p>
+    {reduced && <p className="combat-fx-note">{t('ui.settings.reducedSystem')}</p>}
   </div>;
 }

@@ -1,4 +1,6 @@
 import { useId, useLayoutEffect, useRef } from 'react';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 import './EndTurnConfirmation.css';
 import './ReplaceGameDialog.css';
 
@@ -7,6 +9,7 @@ import './ReplaceGameDialog.css';
  * choice: it has focus and Esc means it, so a stray Return or Esc keeps the game. Start new game (or Load the file) is the one primary.
  */
 export function ReplaceGameDialog({ saved, file = false, onStart, onCancel }: { saved: { label: string; turn: number }; /** A game chosen with Load Game, not a new game. */ file?: boolean; onStart: () => void; onCancel: () => void }) {
+  useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const title = useId();
@@ -20,12 +23,12 @@ export function ReplaceGameDialog({ saved, file = false, onStart, onCancel }: { 
   }, []);
   return <dialog ref={dialog} className="modal end-turn-confirmation replace-game" data-testid="replace-game" aria-labelledby={title} aria-describedby={description}
     onCancel={(e) => { e.preventDefault(); onCancel(); }}>
-    <h2 id={title}>Replace your saved game?</h2>
-    <p id={description}>You have a saved game{saved.label ? `: ${saved.label}` : ''}, turn {saved.turn}. {file ? 'Loading this file replaces it.' : 'Starting a new game replaces it.'}</p>
-    <p>To keep it, choose Go back, then Continue, then Menu → Save to file.</p>
+    <h2 id={title}>{t('ui.replace.title')}</h2>
+    <p id={description}>{saved.label ? t('ui.replace.hasSave', { label: saved.label, turn: saved.turn }) : t('ui.replace.hasSaveNoLabel', { turn: saved.turn })}{file ? t('ui.replace.fileReplaces') : t('ui.replace.newReplaces')}</p>
+    <p>{t('ui.replace.keep')}</p>
     <div className="end-turn-actions">
-      <button className="btn primary" onClick={onStart}>{file ? 'Load the file' : 'Start new game'}</button>
-      <button ref={back} className="btn" onClick={onCancel}>Go back</button>
+      <button className="btn primary" onClick={onStart}>{file ? t('ui.replace.loadFile') : t('ui.replace.startNew')}</button>
+      <button ref={back} className="btn" onClick={onCancel}>{t('ui.replace.goBack')}</button>
     </div>
   </dialog>;
 }

@@ -2,6 +2,7 @@
 // unit card, the This Turn row, and the dispatch when a campaign ends or stalls.
 import { useLayoutEffect, useRef } from 'react';
 import { isReadOnlyObserver, useGame } from '../store';
+import { t } from '../l10n';
 
 // The words (army, stage, where each unit stands, the next target) live in campaignView.ts, shared with the phone.
 export { armyWords, inTheWay } from '../campaignView';
@@ -253,7 +254,7 @@ export function CampaignDispatch() {
 export function CampaignSettings() {
   const { enabled, setEnabled } = useCampaignOffers();
   return <div className="hint-settings" onKeyDown={(e) => e.stopPropagation()}>
-    <label><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />Offer campaigns</label>
-    <p className="campaign-note">Asks when {CAMPAIGN_OFFER_AT} of your units head for one enemy city.</p>
+    <label><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />{t('ui.settings.offerCampaigns')}</label>
+    <p className="campaign-note">{t('ui.settings.campaignsNote', { n: CAMPAIGN_OFFER_AT })}</p>
   </div>;
 }

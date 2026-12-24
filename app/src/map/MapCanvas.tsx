@@ -11,6 +11,7 @@ import { distance, hexEq, hexToPixel, pixelToHex, tileIndex, within } from '../h
 import { cityFireIsLethal, upgradeSaves } from '../cityFire';
 import { draw, HEX_SIZE, perf, recoverTerrainCaches, clearPerspectiveTerrain, releaseSurfaceMarks, screenToWorld, stepTerrain, terrainLanded, terrainStats, worldBounds, ambientClipRects, fogRevealClipBoxes, hoverClipBoxes, idleClipBoxes, orderConfirmClipBoxes, type Camera, type RenderInput, type SelectionRing, type TerritoryOverlay } from './render';
 import { fontEpoch } from './sprites';
+import { subscribeLanguage } from '../l10n';
 import { onIconLoad } from '../icons';
 import { tileCycle } from './tileCycle';
 import { onMapFeatureLoad } from './mapFeatures';
@@ -929,6 +930,7 @@ export function MapCanvas({ inspectRequest, shell = false }: { inspectRequest?: 
     const offWonderArt = onWonderArtLoad(() => (dirty.current = true));
     const offWaterArt = onWaterArtLoad(() => (dirty.current = true));
     void document.fonts?.ready.then(() => (dirty.current = true));
+    const offLanguage = subscribeLanguage(() => { dirty.current = true; });
     // Where a tile is in the viewport, for DOM overlays that point at the map (the advisor's ring).
     setMapProjector((h: Hex) => {
       const canvas = canvasRef.current;
@@ -1012,6 +1014,7 @@ export function MapCanvas({ inspectRequest, shell = false }: { inspectRequest?: 
       offLandmarkArt();
       offWonderArt();
       offWaterArt();
+      offLanguage();
       ro.disconnect();
       cancelAnimationFrame(resizeFrame);
     };

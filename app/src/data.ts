@@ -15,8 +15,10 @@ import type {
 } from './types';
 // The attribute lets Node's ESM loader (Playwright specs import data.ts) load it, as Vite does.
 import coreRules from './rules.generated.json' with { type: 'json' };
-import { t } from './l10n';
+import { getLanguage, t } from './l10n';
+import { displayName, liveNames, optionalDisplayName, pluralOfUnitName } from './l10n/display';
 import { formatNumber } from './l10n/numbers';
+import { peopleAdjective, peopleName } from './l10n/people';
 
 /** Offline presentation data exported and checked by crates/ai/tests/ui_rules.rs. */
 export const RULES = coreRules;
@@ -48,7 +50,7 @@ export const calendarLabel = (turn: number): string => {
   return t(match[2] === 'BC' ? 'names.calendar.bc' : 'names.calendar.ad', { year: match[1] });
 };
 /** The one plain line that explains the year wherever it is shown. */
-export const CALENDAR_NOTE = 'The year follows the turn number and changes nothing in the game.';
+export const calendarNote = (): string => t('ui.calendar.note');
 export const CAPTURE_RESISTANCE_TURNS: number = RULES.captureResistanceTurns;
 export const ignoresWounds = (faction: Faction | undefined, kind: UnitKind): boolean =>
   !!faction && (RULES.woundImmunity[faction] as readonly string[]).includes(kind);
@@ -61,8 +63,10 @@ export const NO_CLASS_BONUS = 'No class bonuses for or against it.';
 export const CLASS_BONUS_PERCENT: number = RULES.classBonusPercent;
 /** Core `combat::MOUNTED_CITY_PENALTY_PERCENT`: the percent of its base strength a pre-World War mounted unit loses charging a city. */
 export const MOUNTED_CITY_PENALTY_PERCENT: number = RULES.mountedCityPenaltyPercent;
-/** Display names of every unit kind (core `data::unit_name`). An identifier is the PascalCase of its display name. */
-export const UNIT_NAME = RULES.unitNames as Record<UnitKind, string>;
+/** English unit names from core. Parsers of engine phrases read these, never the catalog. */
+export const ENGINE_UNIT_NAME = RULES.unitNames as Record<UnitKind, string>;
+/** Display names of every unit kind, from the catalog by id. */
+export const UNIT_NAME = liveNames(Object.keys(ENGINE_UNIT_NAME) as UnitKind[], (kind) => displayName('unit', kind));
 /** Moves of every mounted unit (core `data::MOUNTED_MOVES`). */
 export const MOUNTED_MOVES: number = RULES.mountedMoves;
 /** The Tank's moves (core `data::TANK_MOVES`): one more than the rest of the mounted class; the Autonomous Armour has one more again. */
@@ -144,12 +148,17 @@ export function eraScaled(design: number, era: number): number {
 /** Strength a siege unit or Bomber adds against city HP (core `data::siege_city_bonus`, on the era curve). */
 export const siegeBonusOf = (kind: UnitKind): number => UNIT_DATA[kind].siegeBonus;
 
-/** The plural of a unit's display name: "2 Spearmen", "3 Infantry", "4 Combat Drones", "5 Legionaries". */
-export function pluralUnit(name: string): string {
+/** English plural of an engine unit name. Parsers of English effect lines use this, not the catalog. */
+export function enginePluralUnit(name: string): string {
   if (/(Infantry|Cavalry|Artillery|Armour)$/.test(name)) return name;
   if (/man$/.test(name)) return `${name.slice(0, -3)}men`;
   if (/[^aeiou]y$/.test(name)) return `${name.slice(0, -1)}ies`;
   return name.endsWith('s') ? name : `${name}s`;
+}
+
+/** The plural of a unit's display name: "2 Spearmen", "3 Infantry", "4 Combat Drones", "5 Legionaries". */
+export function pluralUnit(name: string): string {
+  return pluralOfUnitName(name) ?? enginePluralUnit(name);
 }
 
 /** The class a unit belongs to (core `data::unit_class`); null for Scouts and civilians. */
@@ -318,14 +327,41 @@ export const TECH_DIFFUSION_MAX = RULES.techDiffusionMax;
 /** The Spartan Hoplite's phalanx: strength beside another Hoplite (core `data::HOPLITE_PHALANX_STRENGTH`). */
 export const HOPLITE_PHALANX_STRENGTH: number = RULES.hoplitePhalanxStrength;
 
-/** Era names in order. */
-export const ERA_NAMES = RULES.eraNames as readonly string[];
+/** English era names from core. Parsers of engine phrases read these, never the catalog. */
+export const ENGINE_ERA_NAMES = RULES.eraNames as readonly string[];
+/** Era names in order, from the catalog. */
+export const ERA_NAMES: readonly string[] = new Proxy(ENGINE_ERA_NAMES as string[], {
+  get(target, prop, receiver) {
+    if (typeof prop === 'string' && /^\d+$/.test(prop)) {
+      const i = Number(prop);
+      // Out-of-range reads stay undefined so callers can fall back (`Era 10`).
+      if (i >= 0 && i < target.length) return displayName('era', prop);
+    }
+    return Reflect.get(target, prop, receiver);
+  },
+});
+const eraIndexOf = (label: string): number => {
+  const engine = ENGINE_ERA_NAMES.indexOf(label);
+  if (engine >= 0) return engine;
+  for (let i = 0; i < ENGINE_ERA_NAMES.length; i++) {
+    if (displayName('era', String(i)) === label || displayName('eraAge', String(i)) === label || displayName('eraWords', String(i)) === label) return i;
+  }
+  return -1;
+};
 /** An era in a sentence: "the Industrial era", but "the Machine Age" for an era whose name is already an Age. */
-export const eraWords = (name: string): string => (/\bAge$/.test(name) ? name : `${name} era`);
-export const ERA_COUNT = ERA_NAMES.length;
+export const eraWords = (name: string): string => {
+  const i = eraIndexOf(name);
+  if (i >= 0) return displayName('eraWords', String(i));
+  return /\bAge$/.test(name) ? name : `${name} era`;
+};
+export const ERA_COUNT = ENGINE_ERA_NAMES.length;
 export const eraName = (era: number): string => ERA_NAMES[Math.min(Math.max(0, era), ERA_COUNT - 1)];
 /** An Age's name from its era's name: "Medieval Age"; "Machine Age" stays as it is, because that era's name already ends in Age. */
-export const ageName = (era: string): string => (/\bAge$/.test(era) ? era : `${era} Age`);
+export const ageName = (era: string): string => {
+  const i = eraIndexOf(era);
+  if (i >= 0) return displayName('eraAge', String(i));
+  return /\bAge$/.test(era) ? era : `${era} Age`;
+};
 /** The technologies of one era, in research order. */
 export const eraTechs = (era: number): TechId[] => TECHS.filter((t) => TECH_ERA[t] === era);
 
@@ -392,24 +428,17 @@ export function defenseBonus(t: Terrain): number {
 }
 
 
-export const TERRAIN_NAME: Record<Terrain, string> = {
-  Ocean: 'Ocean',
-  Coast: 'Coast',
-  Grassland: 'Grassland',
-  Plains: 'Plains',
-  Forest: 'Forest',
-  Hills: 'Hills',
-  Desert: 'Desert',
-  Tundra: 'Tundra',
-  Mountains: 'Mountains',
-};
+const TERRAIN_IDS = ['Ocean', 'Coast', 'Grassland', 'Plains', 'Forest', 'Hills', 'Desert', 'Tundra', 'Mountains'] as const;
+export const TERRAIN_NAME: Record<Terrain, string> = liveNames(TERRAIN_IDS, (id) => displayName('terrain', id));
 
+/** English building names from core. Parsers of engine phrases read these, never the catalog. */
+export const ENGINE_BUILDING_NAME = RULES.buildingNames as Record<BuildingKind, string>;
 /** Display names (core `data::building_name`). An identifier is the PascalCase of its display name. */
-export const BUILDING_NAME = RULES.buildingNames as Record<BuildingKind, string>;
+export const BUILDING_NAME = liveNames(Object.keys(ENGINE_BUILDING_NAME) as BuildingKind[], (kind) => displayName('building', kind));
 
-
-
-export const TECH_NAME: Record<TechId, string> = Object.fromEntries(TECHS.map((t) => [t, TECH_TABLE[t].name])) as Record<TechId, string>;
+/** English technology names from core. Parsers of engine phrases read these, never the catalog. */
+export const ENGINE_TECH_NAME: Record<TechId, string> = Object.fromEntries(TECHS.map((tech) => [tech, TECH_TABLE[tech].name])) as Record<TechId, string>;
+export const TECH_NAME: Record<TechId, string> = liveNames(TECHS, (tech) => displayName('tech', tech));
 
 
 
@@ -461,12 +490,16 @@ export interface FactionInfo {
   glyph: string;
 }
 
-const factionInfo = (id: string, name: string, motto: string, ability: string, unique: string, goal: string, weakness: string): FactionInfo => ({
-  name, motto, ability, unique, goal, weakness,
-  rule: `${ability}${unique ? ` Unique piece: ${unique}` : ''} Weakness: ${weakness}`,
-  crest: new URL(`./assets/heraldry/raster/crest-${id}-512.png`, import.meta.url).href,
-  glyph: new URL(`./assets/heraldry/glyph-${id}.svg`, import.meta.url).href,
-});
+const factionInfo = (id: string, name: string, motto: string, ability: string, unique: string, goal: string, weakness: string): FactionInfo => {
+  const info: FactionInfo = {
+    name, motto, ability, unique, goal, weakness,
+    rule: `${ability}${unique ? ` Unique piece: ${unique}` : ''} Weakness: ${weakness}`,
+    crest: new URL(`./assets/heraldry/raster/crest-${id}-512.png`, import.meta.url).href,
+    glyph: new URL(`./assets/heraldry/glyph-${id}.svg`, import.meta.url).href,
+  };
+  Object.defineProperty(info, 'name', { enumerable: true, configurable: true, get: () => peopleName(name) });
+  return info;
+};
 
 /**
  * A faction's unique piece in structured form. The card, the unlock sentence and the prose all read this,
@@ -805,19 +838,17 @@ function projectCopy(project: 'Gold' | 'Science' | 'Food' | 'Grow', faction?: Fa
   };
 }
 export const improvementName = (kind: ImprovementKind, upgraded = false): string =>
-  upgraded ? IMPROVEMENT_INFO[kind].upgradedName : IMPROVEMENT_INFO[kind].name;
+  displayName(upgraded ? 'improvementUpgraded' : 'improvement', kind);
 
-export const factionName = (faction: Faction): string => FACTION_INFO[faction].name;
+export const factionName = (faction: Faction): string => peopleName(faction);
 
-export const FACTION_ADJECTIVE: Record<Faction, string> = {
-  Switzerland: 'Swiss', Mongols: 'Mongol', Sparta: 'Spartan', Germany: 'German',
-  Aztecs: 'Aztec', India: 'Indian', Byzantium: 'Byzantine', Celts: 'Celtic', Athens: 'Athenian',
-  Egypt: 'Egyptian', Rome: 'Roman', Russia: 'Russian', Inca: 'Inca',
-};
+export const FACTION_ADJECTIVE: Record<Faction, string> = liveNames(FACTIONS, (faction) => peopleAdjective(faction));
 
-/** Faction replacement names, generated from core (`data::building_name_for`, `unit_name_for`). */
-const FACTION_NAMES = RULES.factionNames as Record<Faction, Partial<Record<BuildingKind | UnitKind, string>>>;
-export const factionItemName = (faction: Faction, kind: BuildingKind | UnitKind): string | undefined => FACTION_NAMES[faction]?.[kind];
+/** English faction replacement names from core. Parsers of engine phrases read these, never the catalog. */
+export const ENGINE_FACTION_NAMES = RULES.factionNames as Record<Faction, Partial<Record<BuildingKind | UnitKind, string>>>;
+/** Faction replacement names, from the catalog by faction id and piece id. */
+export const factionItemName = (faction: Faction, kind: BuildingKind | UnitKind): string | undefined =>
+  optionalDisplayName(`factionItem.${faction}`, kind);
 
 /** Core `data::MONGOL_WALLS_REASON`. */
 const MONGOL_WALLS_REASON: string = RULES.mongolWallsReason;
@@ -918,6 +949,17 @@ export const FACTION_PIECES: Record<Exclude<Faction, 'Aztecs' | 'Celts'>, { item
   Russia: { item: { kind: 'Building', building: 'Mill' }, name: 'Zemstvo' },
   Inca: { item: { kind: 'Building', building: 'Roadworks' }, name: 'Tambos' },
 };
+for (const faction of FACTIONS) {
+  const piece = FACTION_PIECES[faction];
+  if (!piece) continue;
+  const kind = piece.item.kind === 'Unit' ? piece.item.unit : piece.item.kind === 'Building' || piece.item.kind === 'Wonder' ? piece.item.building : null;
+  if (!kind) continue;
+  Object.defineProperty(piece, 'name', {
+    enumerable: true,
+    configurable: true,
+    get: () => factionItemName(faction, kind) ?? ENGINE_FACTION_NAMES[faction]?.[kind] ?? kind,
+  });
+}
 
 /** What a production card says about an item: a faction piece's own short line, else the description. */
 export function itemCardText(item: ProductionItem, faction?: Faction): string {
@@ -962,8 +1004,9 @@ export function itemSummary(item: ProductionItem, faction?: Faction): string {
 export function itemDescription(item: ProductionItem, faction?: Faction): string {
   if (item.kind === 'Improvement') {
     const info = IMPROVEMENT_INFO[item.improvement];
+    const upgraded = improvementName(item.improvement, true);
     const upgradeNote = info.upgradeTech
-      ? ` Becomes ${/^[AEIOU]/.test(info.upgradedName) ? 'an' : 'a'} ${info.upgradedName} by itself with ${TECH_NAME[info.upgradeTech]}.`
+      ? ` Becomes ${/^[AEIOU]/.test(upgraded) ? 'an' : 'a'} ${upgraded} by itself with ${TECH_NAME[info.upgradeTech]}.`
       : '';
     return `Improves a worked tile owned by this city.${upgradeNote}`;
   }
@@ -1009,7 +1052,7 @@ const MONGOLS_MARKET_NOTE = 'A city at least 8 tiles from your capital also earn
 export function itemName(item: ProductionItem, faction?: Faction): string {
   if (item.kind === 'Project') return item.project === 'Grow' ? 'Grow' : `${item.project} project`;
   // An old save can hold an item this build no longer has: its id is the readable fallback, never "undefined".
-  if (item.kind === 'Improvement') return IMPROVEMENT_INFO[item.improvement]?.name ?? String(item.improvement);
+  if (item.kind === 'Improvement') return improvementName(item.improvement) || IMPROVEMENT_INFO[item.improvement]?.name || String(item.improvement);
   const replacement = faction && factionItemName(faction, item.kind === 'Unit' ? item.unit : item.building);
   if (replacement) return replacement;
   // A faction that renames its Walls upgrades them under that name ("Upgrade Alpine Redoubt"), on every screen (#2152).
@@ -1020,17 +1063,23 @@ export function itemName(item: ProductionItem, faction?: Faction): string {
 
 /** The viewer's own name for the Forge-slot building, plural ("Forges", "Ruhr Foundries"). */
 export function forgesName(faction?: Faction): string {
-  const name = itemName({ kind: 'Building', building: 'Forge' }, faction);
-  return name.endsWith('y') ? `${name.slice(0, -1)}ies` : `${name}s`;
+  if (faction === 'Germany') {
+    const german = optionalDisplayName('factionItemPlural.Germany', 'Forge');
+    if (german) return german;
+  }
+  return displayName('buildingPlural', 'Forge');
 }
 
 /** An era objective names the standard building. A faction that replaces it reads its own name. */
 export function factionObjectiveText(text: string, faction?: Faction): string {
   if (!faction) return text;
   let out = text;
-  for (const kind of Object.keys(BUILDING_NAME) as BuildingKind[]) {
-    const own = itemName({ kind: 'Building', building: kind }, faction), standard = BUILDING_NAME[kind];
-    if (own !== standard) out = out.replace(new RegExp(`\\b(?:a|an) ${standard}\\b(?!-line)`), `${/^[AEIOU]/.test(own) ? 'an' : 'a'} ${own}`);
+  // Objective lines arrive in English from core: match the English building name, then paint the faction's own name.
+  for (const kind of Object.keys(ENGINE_BUILDING_NAME) as BuildingKind[]) {
+    const standard = ENGINE_BUILDING_NAME[kind];
+    if (!ENGINE_FACTION_NAMES[faction]?.[kind]) continue;
+    const own = itemName({ kind: 'Building', building: kind }, faction);
+    out = out.replace(new RegExp(`\\b(?:a|an) ${standard}\\b(?!-line)`), `${/^[AEIOU]/.test(own) ? 'an' : 'a'} ${own}`);
   }
   return out;
 }
@@ -1174,7 +1223,7 @@ export const GREAT_WORKS = ['MaribDam', 'GreatLibrary', 'GrandCanal', 'VenetianA
 /** Names that read without "the" ("Bletchley Park", not "the Bletchley Park"). */
 const NO_ARTICLE = new Set(['Walls', 'Bletchley Park', 'Kennedy Space Center', 'Fab 18']);
 /** "the Marib Dam", but "Bletchley Park": a building or wonder name inside a sentence. */
-export const theName = (name: string): string => (NO_ARTICLE.has(name) ? name : `the ${name}`);
+export const theName = (name: string): string => (getLanguage() === 'ru' || NO_ARTICLE.has(name) ? name : `the ${name}`);
 export const isGreatWork = (building: BuildingKind) => (GREAT_WORKS as readonly BuildingKind[]).includes(building);
 export function greatWorkRequirement(building: BuildingKind): [BuildingKind, number] | null {
   switch (building) {

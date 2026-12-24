@@ -18,11 +18,15 @@ import { Icon } from '../../ui/index';
 import { LineIcon, type LineIconName } from '../kit/lineIcons';
 import { openGuide, pickSaveFile, saveGameToFile, saveHostedGameToFile } from '../shared';
 import { accountRow, keptLine, menuRows, type MenuDialog, type MenuRowId, type MoreRowId } from './menuRows';
+import { currentGameUnchanged } from '../../saveErrors';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
 
 /** The menu medallion in the top row. */
 export function MenuMedallion({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+  useLanguage();
   return (
-    <button type="button" className="m-fl m-med m-menu" aria-label="Menu" aria-haspopup="dialog" aria-expanded={open} data-advisor-target="menu" data-testid="menu-medallion"
+    <button type="button" className="m-fl m-med m-menu" aria-label={t('ui.common.menu')} aria-haspopup="dialog" aria-expanded={open} data-advisor-target="menu" data-testid="menu-medallion"
       onClick={() => { onOpen(); feel.select(); }}>
       <LineIcon name="menu" size={20} />
     </button>
@@ -48,6 +52,7 @@ function Row({ icon, label, sub, value, onTap, className, testid, expanded }: Ro
 const line = (name: LineIconName) => <LineIcon name={name} />;
 
 export function MenuSheet({ onClose, onDialog }: { onClose: () => void; onDialog: (which: MenuDialog) => void }) {
+  useLanguage();
   const view = useGame((s) => s.views?.[s.seat]);
   const kind = useGame((s) => s.client?.kind);
   const hostHere = useGame((s) => !!s.net?.status.is_local);
@@ -77,7 +82,7 @@ export function MenuSheet({ onClose, onDialog }: { onClose: () => void; onDialog
     if (kind !== 'wasm' || turnNow === undefined || turnNow < 2) return;
     let live = true;
     void listCampaignTurns(currentCampaign()).then((list) => {
-      const turns = list.map((t) => t.turn).filter((t) => t < turnNow);
+      const turns = list.map((row) => row.turn).filter((turn) => turn < turnNow);
       if (live) setEarliest(turns.length ? Math.min(...turns) : null);
     }).catch(() => { if (live) setEarliest(null); });
     return () => { live = false; };
@@ -102,42 +107,42 @@ export function MenuSheet({ onClose, onDialog }: { onClose: () => void; onDialog
   const fail = (e: unknown) => s().set({ error: String(e) });
   const owned = getCampaignOwner(currentCampaign()) === session?.account.id;
   const account = accountRow(signedIn, owned, syncState);
-  const moreLabel: Record<MoreRowId, string> = { load: 'Load from file', history: 'Export game history' };
+  const moreLabel: Record<MoreRowId, string> = { load: t('ui.menu.loadFromFilePhone'), history: t('ui.menu.exportHistory') };
 
   const row = (id: MenuRowId): ReactNode => {
     switch (id) {
-      case 'settings': return <Row key={id} testid="menu-settings" icon={line('settings')} label="Settings" sub="Sound, advisor, display" onTap={dialog('settings')} />;
-      case 'liveFeedback': return <Row key={id} testid="menu-live-feedback" icon={line('mic')} label="Live game feedback"
-        sub="Voice notes saved with this game" value={liveFeedbackEnabled ? 'On' : 'Off'}
+      case 'settings': return <Row key={id} testid="menu-settings" icon={line('settings')} label={t('ui.menu.settings')} sub={t('ui.menu.settingsSub')} onTap={dialog('settings')} />;
+      case 'liveFeedback': return <Row key={id} testid="menu-live-feedback" icon={line('mic')} label={t('ui.menu.liveFeedbackPhone')}
+        sub={t('ui.menu.liveFeedbackSub')} value={liveFeedbackEnabled ? t('ui.common.on') : t('ui.common.off')}
         onTap={go(() => setLiveFeedbackEnabled(!liveFeedbackEnabled))} />;
       case 'account': return <Row key={id} testid="menu-account" icon={line('account')} label={account.label} sub={account.sub} onTap={dialog('account')} />;
-      case 'guide': return <Row key={id} testid="menu-guide" icon={line('guide')} label="How to Play" sub="The rulebook" onTap={go(openGuide)} />;
-      case 'research': return <Row key={id} icon={<Icon name="milestone-six-techs" size={20} />} label="Research" onTap={go(() => s().set({ techOpen: true }))} />;
-      case 'cities': return <Row key={id} testid="menu-cities" icon={<Icon name="city" size={20} />} label="Cities" sub="Your cities and army" value={cities} onTap={go(() => s().set({ citiesOpen: true }))} />;
-      case 'earlier': return <Row key={id} testid="menu-earlier" icon={line('earlier')} label="Load an earlier turn" sub={earliest === undefined ? null : earliest === null ? 'None saved yet' : `Back as far as turn ${earliest}`} onTap={dialog('earlier')} />;
-      case 'save': return <Row key={id} testid="menu-save" icon={line('save')} label="Save to file" onTap={go(saveGameToFile)} />;
-      case 'saveHosted': return <Row key={id} testid="menu-save" icon={line('save')} label="Save to file" sub="To host this game again later" onTap={go(() => void saveHostedGameToFile())} />;
+      case 'guide': return <Row key={id} testid="menu-guide" icon={line('guide')} label={t('ui.menu.howToPlay')} sub={t('ui.menu.rulebook')} onTap={go(openGuide)} />;
+      case 'research': return <Row key={id} icon={<Icon name="milestone-six-techs" size={20} />} label={t('ui.menu.research')} onTap={go(() => s().set({ techOpen: true }))} />;
+      case 'cities': return <Row key={id} testid="menu-cities" icon={<Icon name="city" size={20} />} label={t('ui.menu.cities')} sub={t('ui.menu.citiesSub')} value={cities} onTap={go(() => s().set({ citiesOpen: true }))} />;
+      case 'earlier': return <Row key={id} testid="menu-earlier" icon={line('earlier')} label={t('ui.menu.earlierPhone')} sub={earliest === undefined ? null : earliest === null ? t('ui.earlier.noneYet') : t('ui.earlier.backAsFar', { turn: earliest })} onTap={dialog('earlier')} />;
+      case 'save': return <Row key={id} testid="menu-save" icon={line('save')} label={t('ui.menu.saveToFilePhone')} onTap={go(saveGameToFile)} />;
+      case 'saveHosted': return <Row key={id} testid="menu-save" icon={line('save')} label={t('ui.menu.saveToFilePhone')} sub={t('ui.menu.saveHostedSub')} onTap={go(() => void saveHostedGameToFile())} />;
       case 'listed': return <li key={id}><div className="m-row" data-testid="menu-listed">
         <span className="m-row-art m-emblem">{line('listed')}</span>
-        <span className="m-row-text"><span className="m-row-line">Listed as <b>“{listed}”</b></span><small>The name players see in the game list</small></span>
+        <span className="m-row-text"><span className="m-row-line">{t('ui.menu.listedAsLead')} <b>{t('ui.menu.listedQuoted', { name: listed ?? '' })}</b></span><small>{t('ui.menu.listedSub')}</small></span>
       </div></li>;
       case 'more': return <li key={id} className="m-menu-more" ref={lastMore}>
         <ul className="m-rows">
-          <Row icon={line('more')} className="quiet" testid="menu-more" label="More" expanded={moreOpen}
+          <Row icon={line('more')} className="quiet" testid="menu-more" label={t('ui.menu.more')} expanded={moreOpen}
             sub={moreOpen || !more.length ? null : more.map((m) => moreLabel[m]).join(', ')} onTap={() => setMoreOpen(!moreOpen)} />
           {moreOpen && more.map((m) => <Row key={m} icon={line(m)} label={moreLabel[m]} testid={`menu-${m}`}
-            sub={m === 'load' ? 'Replaces this game' : 'A record for bug reports'}
+            sub={m === 'load' ? t('ui.menu.replacesGame') : t('ui.menu.historySub')}
             onTap={m === 'load'
-              ? go(() => pickSaveFile((save) => s().loadSave(save, true), (msg) => s().set({ error: `${msg} Your current game is unchanged.` })))
+              ? go(() => pickSaveFile((save) => s().loadSave(save, true), (msg) => s().set({ error: currentGameUnchanged(msg) })))
               : go(() => void exportRetainedHistories(s().client?.archive?.()).catch(fail))} />)}
         </ul>
-        {moreOpen && (hash || kind === 'remote') && <p className="m-menu-state">{kind === 'remote' && 'Online game'}{kind === 'remote' && hash && ' · '}{hash && <span className="mono">Check code {hash.slice(0, 10)}…</span>}</p>}
+        {moreOpen && (hash || kind === 'remote') && <p className="m-menu-state">{kind === 'remote' && t('ui.menu.onlineGame')}{kind === 'remote' && hash && ' · '}{hash && <span className="mono">{t('ui.menu.checkCode', { hash: hash.slice(0, 10) })}</span>}</p>}
       </li>;
-      case 'exit': return <Row key={id} testid="menu-exit" className="quiet" icon={line('exit')} label="Exit to title" onTap={go(() => s().goto('title'))} />;
-      case 'leave': return <Row key={id} testid="menu-leave" className="quiet" icon={line('exit')} label="Leave the game" sub="Frees your seat" onTap={go(() => s().leaveOnline())} />;
+      case 'exit': return <Row key={id} testid="menu-exit" className="quiet" icon={line('exit')} label={t('ui.menu.exit')} onTap={go(() => s().goto('title'))} />;
+      case 'leave': return <Row key={id} testid="menu-leave" className="quiet" icon={line('exit')} label={t('ui.menu.leave')} sub={t('ui.menu.leaveSub')} onTap={go(() => s().leaveOnline())} />;
       case 'end': return <Row key={id} testid="menu-end" className={`quiet${armed ? ' armed' : ''}`} icon={line('exit')}
-        label={armed ? 'Tap again to end the game' : 'End the game for everyone'}
-        sub={armed ? 'Everyone goes back to the title. It cannot be resumed.' : 'Everyone goes back to the title'}
+        label={armed ? t('ui.menu.tapAgainEnd') : t('ui.menu.endEveryone')}
+        sub={armed ? t('ui.menu.endArmedSub') : t('ui.menu.endSub')}
         onTap={() => {
           // Ending everyone's game asks first, as the desktop menu does: here the first tap arms it, the second ends it.
           if (!armed) { setArmed(true); feel.select(); window.clearTimeout(disarm.current); disarm.current = window.setTimeout(() => setArmed(false), 4000); return; }
@@ -148,16 +153,16 @@ export function MenuSheet({ onClose, onDialog }: { onClose: () => void; onDialog
 
   return <>
     <div className="m-dim" aria-hidden="true" onClick={onClose} />
-    <section className="m-fl m-sheet m-menu-sheet" role="dialog" aria-label="Menu" data-testid="menu-sheet" data-game-overlay="">
+    <section className="m-fl m-sheet m-menu-sheet" role="dialog" aria-label={t('ui.common.menu')} data-testid="menu-sheet" data-game-overlay="">
       <header className="m-menu-head">
         {portrait ? <img className="m-menu-portrait" src={portrait} srcSet={large && large !== portrait ? `${portrait} 112w, ${large} 360w` : undefined} sizes="52px" alt="" width={52} height={52} draggable={false} />
           : <span className="m-menu-portrait" />}
         <span className="m-menu-who">
-          <h2>{faction ? factionName(faction) : 'Menu'}</h2>
-          <span className="m-mut">Turn {endTurn(view)} · {calendarLabel(endTurn(view))}</span>
+          <h2>{faction ? factionName(faction) : t('ui.common.menu')}</h2>
+          <span className="m-mut">{t('ui.common.turn', { n: endTurn(view) })} · {calendarLabel(endTurn(view))}</span>
           <span className="m-mut" data-testid="menu-kept">{keptLine(kind, hostHere, signedIn, owned, syncState)}</span>
         </span>
-        <button type="button" className="m-x" aria-label="Close menu" onClick={onClose}><Icon name="ui-cross" size={16} /></button>
+        <button type="button" className="m-x" aria-label={t('ui.menu.closeMenu')} onClick={onClose}><Icon name="ui-cross" size={16} /></button>
       </header>
       <div className="m-sheet-body">
         <ul className="m-rows">{rows.map(row)}</ul>

@@ -2,6 +2,7 @@
 // page (mobile/pages/AccountPage.tsx) take. No markup here: each side draws the same state its own way.
 import { useEffect, useState } from 'react';
 import { FACTION_INFO, factionName } from '../data';
+import { t } from '../l10n';
 import type { SaveFile } from '../store';
 import type { Faction } from '../types';
 import {
@@ -26,9 +27,9 @@ export function cloudPeoplesLabel(save: Pick<CloudSaveSummary, 'faction' | 'labe
   const peoples = (save.faction ?? '').split(' & ').filter((f): f is Faction => f in FACTION_INFO);
   if (peoples.length > 0) {
     const names = peoples.map(factionName);
-    return names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(' & ');
+    return names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(t('names.teamJoin'));
   }
-  return save.label || 'Saved game';
+  return save.label || t('ui.title.savedGame');
 }
 
 /** A synced game's first people, for its leader's portrait (null when it names none). */
@@ -57,18 +58,19 @@ export function shownSync({ answered, lastList, syncState }: Pick<AccountSnapsho
 
 /** How syncing is going. `waiting`: a game on this device is in no account yet, so "Synced" would be false. */
 export function syncStatusLabel(sync: ShownSync, waiting = false): string {
-  if (sync === 'refused') return 'Could not refresh';
-  if (sync === 'unsent') return 'Could not sync';
-  if (sync === 'offline') return 'Offline';
+  if (sync === 'refused') return t('ui.account.couldNotRefresh');
+  if (sync === 'unsent') return t('ui.account.couldNotSync');
+  if (sync === 'offline') return t('ui.account.offline');
   // Idle is the moment before the first answer: nothing is known to be synced yet.
-  if (sync !== 'synced') return 'Syncing…';
-  return waiting ? '1 game not synced' : 'Synced';
+  if (sync !== 'synced') return t('ui.account.syncing');
+  return waiting ? t('ui.account.oneNotSynced') : t('ui.account.synced');
 }
 
 /** The same on Settings' Account row, where a game that is kept says so in words. */
 export function settingsSyncLine(sync: ShownSync, waiting: boolean): string {
-  const status = syncStatusLabel(sync === 'idle' ? 'synced' : sync, waiting);
-  return status === 'Synced' ? 'Your games are kept across devices' : status;
+  const shown = sync === 'idle' ? 'synced' : sync;
+  if (shown === 'synced' && !waiting) return t('ui.settings.keptAcross');
+  return syncStatusLabel(shown, waiting);
 }
 
 /** The same on the Account page itself, which also says when the list there could not be refreshed. */

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { endTurn } from '../gameOutcome';
 import { CounterDelta } from '../celebrate/MomentLane';
 import { isReadOnlyObserver, useGame } from '../store';
-import { CALENDAR_NOTE, TECH_NAME, effectiveTurnLimit, showsTurnLimit, calendarLabel, decadenceRules } from '../data';
+import { calendarLabel, calendarNote, TECH_NAME, effectiveTurnLimit, showsTurnLimit, decadenceRules } from '../data';
 import { effectiveResearchQueue, pendingResearchQueue, researchGoal } from '../orders';
 import { firstScienceForecast } from '../research';
 import { eraName, eraNumeral, queueSchedule, researchProgress, treatiseNotice, treatisePause, unpaidTreatise, withOrderedTreatise } from './eraResearch';
@@ -121,9 +121,9 @@ export function TopBar() {
   const continued = !!view.continued_after_victory;
   const shownTurn = endTurn(view);
   const turnTip = continued
-    ? `After victory, VP and the turn limit no longer end play. ${CALENDAR_NOTE}`
-    : shownTurn >= lastTurn && isScoreGame(view) ? `Final turn. The highest score wins when it ends. ${CALENDAR_NOTE}`
-    : `${counted(Math.max(0, lastTurn - shownTurn), 'turn')} until turn ${lastTurn}, when the team with the ${isScoreGame(view) ? 'highest score' : 'most VP'} wins. ${CALENDAR_NOTE}`;
+    ? `After victory, VP and the turn limit no longer end play. ${calendarNote()}`
+    : shownTurn >= lastTurn && isScoreGame(view) ? `Final turn. The highest score wins when it ends. ${calendarNote()}`
+    : `${counted(Math.max(0, lastTurn - shownTurn), 'turn')} until turn ${lastTurn}, when the team with the ${isScoreGame(view) ? 'highest score' : 'most VP'} wins. ${calendarNote()}`;
   return (
     <header ref={bar} className="topbar" data-overlay-slot="top-bar">
       <div className="brand">

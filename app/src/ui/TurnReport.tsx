@@ -1,4 +1,4 @@
-import { CALENDAR_NOTE, calendarLabel } from '../data';
+import { calendarLabel, calendarNote } from '../data';
 import { useCelebration } from '../celebrate/MomentLane';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { laneDrop } from '../celebrate/laneDrop';
@@ -218,7 +218,7 @@ export function TurnReport({ embedded = false }: { embedded?: boolean }) {
           <div className="report-stepper" role="group" aria-label="Turn">
             <button className="icon-btn report-step" disabled={!older} onClick={() => stepReport(-1)}
               aria-label={older ? `Previous turn: turn ${older.turn}` : 'No earlier report'} title={older ? `Turn ${older.turn} ([)` : `Reports are kept for the last ${history.length} turns`}>{'\u25C0\uFE0E'}</button>
-            <span className="report-turn" title={CALENDAR_NOTE}>Turn {report.turn} · {calendarLabel(report.turn)}{embedded && age}</span>
+            <span className="report-turn" title={calendarNote()}>Turn {report.turn} · {calendarLabel(report.turn)}{embedded && age}</span>
             <button className="icon-btn report-step" disabled={!newer} onClick={() => stepReport(1)}
               aria-label={newer ? `Next turn: turn ${newer.turn}` : 'This is the latest report'} title={newer ? `Turn ${newer.turn} (])` : 'Latest report'}>{'\u25B6\uFE0E'}</button>
           </div>

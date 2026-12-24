@@ -5,6 +5,8 @@
 //   - the host's own UI: an in-tab socket and status/admin calls, so RemoteClient and the staging room work
 //     unchanged, as the one `local` (host) connection.
 import type { FetchLike, ServerStatus, SocketLike } from '../remote';
+import { t } from '../l10n';
+import { counted } from '../plural';
 import { type Frame, CHUNK_BYTES, KIND_BYE, KIND_CLOSE, KIND_DATA, KIND_OPEN, KIND_PING, KIND_STATUS, KIND_SUMMARY, chunkText, decodeFrame, encodeFrame, frameText } from './tunnel';
 
 /** The engine's host, as wasm-bindgen exports it. */
@@ -129,22 +131,22 @@ export const MAX_ROOMS_PER_ADDRESS = 2;
 export function refusalMessage(kind: RefusalKind, retryAfterS: number | null = null): string {
   switch (kind) {
     case 'too_fast': {
-      if (retryAfterS === null) return 'You have opened too many games lately. Try again in a few minutes.';
+      if (retryAfterS === null) return t('ui.host.tooFastWait');
       const minutes = Math.max(1, Math.ceil(retryAfterS / 60));
-      return `You have opened too many games lately. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
+      return t('ui.host.tooFastMinutes', { minutes: counted(minutes, t('ui.host.minuteOne'), t('ui.host.minuteMany'), t('ui.host.minuteFew')) });
     }
     case 'too_many':
-      return `Your internet connection already has ${MAX_ROOMS_PER_ADDRESS} games open. Close one before hosting another.`;
+      return t('ui.host.tooMany', { n: MAX_ROOMS_PER_ADDRESS });
     case 'network':
-      return 'Too many games are open from your network. Try again later.';
+      return t('ui.host.network');
     case 'full':
-      return 'The game list is full right now. Try again in a few minutes.';
+      return t('ui.host.full');
     case 'closed':
-      return 'Hosting new games is paused. Try again later.';
+      return t('ui.host.closed');
     case 'offline':
-      return 'Could not open your game. Check your internet connection and try again.';
+      return t('ui.save.openFailedNet');
     default:
-      return 'Could not open your game. Try again.';
+      return t('ui.save.openFailed');
   }
 }
 
@@ -152,18 +154,18 @@ export function refusalMessage(kind: RefusalKind, retryAfterS: number | null = n
 export function retryLine(kind: RefusalKind, retryAfterS: number | null = null): string {
   switch (kind) {
     case 'too_fast': {
-      if (retryAfterS === null) return 'Try again in a few minutes';
+      if (retryAfterS === null) return t('ui.host.retryFew');
       const minutes = Math.max(1, Math.ceil(retryAfterS / 60));
-      return `Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+      return t('ui.host.retryIn', { minutes: counted(minutes, t('ui.host.minuteOne'), t('ui.host.minuteMany'), t('ui.host.minuteFew')) });
     }
     case 'too_many':
-      return 'Close one of your games first';
+      return t('ui.host.closeOne');
     case 'closed':
-      return 'Paused for now';
+      return t('ui.host.paused');
     case 'network':
-      return 'Too many from your network';
+      return t('ui.host.tooManyNet');
     default:
-      return 'Try again';
+      return t('ui.common.tryAgain');
   }
 }
 

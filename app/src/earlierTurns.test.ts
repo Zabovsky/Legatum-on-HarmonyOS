@@ -1,12 +1,15 @@
-import { expect, it } from 'vitest';
-import { earlierTurnForecast, leavingTurn, NO_EARLIER_TURN, savedAgo } from './earlierTurns';
+import { afterEach, expect, it } from 'vitest';
+import { setLanguage } from './l10n';
+import { earlierTurnForecast, leavingTurn, noEarlierTurn, savedAgo } from './earlierTurns';
+
+afterEach(() => { setLanguage('en', { persist: false }); });
 import { cloudPeoplesLabel, cloudSaveFaction, savedDay, settingsSyncLine, shownSync, signInCode, syncStatusLabel } from './platform/accountFlow';
 import type { PlayerView } from './types';
 
 it('says which turns are played again and that what was done in them is lost', () => {
   expect(earlierTurnForecast(11, 12)).toBe('Turn 11 is played again. What you did in it is lost.');
   expect(earlierTurnForecast(8, 12)).toBe('Turns 8 to 11 are played again. What you did in them is lost.');
-  expect(NO_EARLIER_TURN).toMatch(/^No earlier turn is saved yet\. The game keeps the last \d+ turns\.$/);
+  expect(noEarlierTurn()).toMatch(/^No earlier turn is saved yet\. The game keeps the last \d+ turns\.$/);
 });
 
 it('names the turn a finished game ended on, not the one after it', () => {
@@ -61,4 +64,15 @@ it('says when a turn or a synced game was saved, in words that help choose', () 
   expect(savedDay(new Date(2025, 11, 1, 18).toISOString(), now)).toBe('1 Dec 2025');
   expect(cloudSaveFaction({ faction: 'Rome & Egypt' })).toBe('Rome');
   expect(cloudSaveFaction({ faction: undefined })).toBeNull();
+});
+
+it('says how many hours ago a turn was saved in Russian, with 1 / 2 / 5 / 21', () => {
+  setLanguage('ru', { persist: false });
+  const now = new Date(2026, 11, 17, 15, 0);
+  const ago = (hours: number) => new Date(now.getTime() - hours * 60 * 60_000).toISOString();
+  expect(savedAgo(ago(1), now)).toBe('1 час назад');
+  expect(savedAgo(ago(2), now)).toBe('2 часа назад');
+  expect(savedAgo(ago(5), now)).toBe('5 часов назад');
+  expect(savedAgo(ago(21), now)).toBe('21 час назад');
+  expect(noEarlierTurn()).toMatch(/^Раннего хода ещё нет/);
 });

@@ -6,6 +6,7 @@
 // to change an Apple setting.
 import { useEffect, useState } from 'react';
 import { nativeEngineAvailable } from './nativeEngine';
+import { t } from '../l10n';
 
 const ITERATIONS = 4_000_000;
 /** Compiled code needs about 2-25 ms; an interpreter about six times that or more. The gap between FAST_MS and
@@ -67,10 +68,10 @@ export function useEngineRunsSlow(): boolean {
 /** What the device calls its Settings app: System Settings on a Mac, Settings on iPhone and iPad. */
 export function settingsAppName(ua: string = navigator.userAgent): string {
   const touch = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1;
-  return /Macintosh/.test(ua) && !touch ? 'System Settings' : 'Settings';
+  return /Macintosh/.test(ua) && !touch ? t('ui.title.systemSettingsApp') : t('ui.title.settingsApp');
 }
 
 /** The title screen's line when the engine runs slowly. */
 export function slowEngineNotice(ua: string = navigator.userAgent): string {
-  return `Turns may take longer on this device. If Lockdown Mode is on, turn it off in ${settingsAppName(ua)}\u00a0> Privacy & Security\u00a0> Lockdown Mode for full speed.`;
+  return t('ui.title.slowEngine', { app: settingsAppName(ua) });
 }

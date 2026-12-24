@@ -8,12 +8,14 @@ import { touchHaptic } from '../../feel/haptics';
 import { retryLine, retryWouldFail } from '../../net/browserHost';
 import { JOIN_CODE_MAX, joinCodeProblem, typedJoinCode } from '../../net/joinCode';
 import { useOpenGames } from '../../net/openGames';
-import { DEFAULT_PLAYER_NAME, MAX_PLAYER_NAME, rememberPlayerName, savedPlayerName } from '../../platform/online';
+import { MAX_PLAYER_NAME, rememberPlayerName, savedPlayerName } from '../../platform/online';
 import { phaseText, seatsText } from '../../platform/relayLobby';
 import { useGame, type SaveFile } from '../../store';
 import { Icon } from '../../ui/index';
 import { LineIcon } from '../kit/lineIcons';
 import { Page } from '../kit/Page';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
 import './pregame.css';
 
 /** Rows shown before "See all": the page stays one screen. */
@@ -28,10 +30,11 @@ export function MultiplayerHome({ hostSave, onBack, pickSave }: {
   /** Choose a save file to host (the title's file picker). */
   pickSave: (onSave: (save: SaveFile) => void, onError: (message: string) => void) => void;
 }) {
+  useLanguage();
   const { online, relay, load, rowFor, join, joining } = useOpenGames();
   const error = useGame((s) => s.error);
   const refusal = useGame((s) => s.hostRefusal);
-  const [name, setName] = useState(() => savedPlayerName() ?? DEFAULT_PLAYER_NAME);
+  const [name, setName] = useState(() => savedPlayerName() ?? t('ui.title.defaultName'));
   const [code, setCode] = useState('');
   const [all, setAll] = useState(false);
   const [hosting, setHosting] = useState<Hosting>('idle');
@@ -39,7 +42,7 @@ export function MultiplayerHome({ hostSave, onBack, pickSave }: {
   const [hostError, setHostError] = useState<string | null>(null);
   const codeNote = joinCodeProblem(code);
   const busy = hosting === 'starting' || resuming === 'starting';
-  const who = () => { const n = name.trim().slice(0, MAX_PLAYER_NAME) || DEFAULT_PLAYER_NAME; rememberPlayerName(n); return n; };
+  const who = () => { const n = name.trim().slice(0, MAX_PLAYER_NAME) || t('ui.title.defaultName'); rememberPlayerName(n); return n; };
 
   const hostNew = async () => {
     if (codeNote || busy) return;
@@ -62,8 +65,8 @@ export function MultiplayerHome({ hostSave, onBack, pickSave }: {
 
   if (!online?.relay || !relay) {
     return (
-      <Page title="Multiplayer" onBack={onBack} className="m-mp" testid="mp-home">
-        <p className="m-empty" data-state="offline">Online play is unavailable in this version.</p>
+      <Page title={t('ui.title.multiplayer')} onBack={onBack} className="m-mp" testid="mp-home">
+        <p className="m-empty" data-state="offline">{t('ui.title.onlineUnavailable')}</p>
       </Page>
     );
   }
@@ -72,63 +75,63 @@ export function MultiplayerHome({ hostSave, onBack, pickSave }: {
   const rows = (all ? rooms : rooms.slice(0, FIRST_GAMES)).map(rowFor);
   const leadRoom = !hostSave && hosting !== 'failed' && resuming !== 'failed' ? rows.find((r) => r.canJoin)?.room.room ?? null : null;
   const cannotRetry = hosting === 'failed' && !!refusal && retryWouldFail(refusal.kind);
-  const hostLine = hosting === 'starting' || resuming === 'starting' ? 'Opening your game…'
-    : hosting === 'failed' ? (refusal ? retryLine(refusal.kind, refusal.retryAfterS) : 'Try again')
-    : hostSave ? `${hostSave.names.join(' & ')} · Turn ${hostSave.turn} · ${calendarLabel(hostSave.turn)}` : 'Friends join you';
+  const hostLine = hosting === 'starting' || resuming === 'starting' ? t('ui.title.openingGame')
+    : hosting === 'failed' ? (refusal ? retryLine(refusal.kind, refusal.retryAfterS) : t('ui.common.tryAgain'))
+    : hostSave ? `${hostSave.names.join(t('names.teamJoin'))} · ${t('ui.common.turn', { n: hostSave.turn })} · ${calendarLabel(hostSave.turn)}` : t('ui.title.friendsJoin');
   const problem = error ?? hostError;
 
   return (
-    <Page title="Multiplayer" onBack={onBack} className="m-mp" testid="mp-home"
+    <Page title={t('ui.title.multiplayer')} onBack={onBack} className="m-mp" testid="mp-home"
       dock={<>
         <button type="button" className={`m-go${leadRoom || cannotRetry ? ' quiet' : ''}`} disabled={busy || !!codeNote} data-testid="mp-host"
           onClick={() => { touchHaptic(leadRoom ? 'select' : 'commit'); if (hostSave) hostFromSave(); else void hostNew(); }}>
-          {hostSave ? 'Host this save' : 'Host a game'}<small>{hostLine}</small>
+          {hostSave ? t('ui.title.hostThisSave') : t('ui.title.hostAGame')}<small>{hostLine}</small>
         </button>
       </>}>
       {problem && <p className="m-alert" role="alert">{problem}</p>}
-      <h2 className="m-sec">Games you can join{load.kind === 'ready' && rooms.length > 0 && <small>{rooms.length}</small>}</h2>
-      {load.kind === 'loading' && <p className="m-empty" role="status" data-state="loading">Looking for games…</p>}
-      {load.kind === 'failed' && <p className="m-empty bad" role="alert" data-state="error">The list of games could not be loaded. Trying again…</p>}
-      {load.kind === 'ready' && rooms.length === 0 && <p className="m-empty" data-state="empty">No games are being hosted right now. Host one, or ask a friend to.</p>}
-      {rows.length > 0 && <ul className="m-rows" aria-label="Hosted games" data-testid="mp-games">
+      <h2 className="m-sec">{t('ui.title.gamesYouCanJoin')}{load.kind === 'ready' && rooms.length > 0 && <small>{rooms.length}</small>}</h2>
+      {load.kind === 'loading' && <p className="m-empty" role="status" data-state="loading">{t('ui.title.lookingForGames')}</p>}
+      {load.kind === 'failed' && <p className="m-empty bad" role="alert" data-state="error">{t('ui.title.listFailedRetry')}</p>}
+      {load.kind === 'ready' && rooms.length === 0 && <p className="m-empty" data-state="empty">{t('ui.title.noGamesPhone')}</p>}
+      {rows.length > 0 && <ul className="m-rows" aria-label={t('ui.title.hostedGames')} data-testid="mp-games">
         {rows.map((r) => (
           <li key={r.room.room}>
             <div className="m-row m-game-row">
               <span className="m-row-art m-emblem"><LineIcon name="listed" /></span>
               <span className="m-row-text">
-                <span className="m-row-line"><b>{r.room.name || 'Unnamed game'}</b>{r.room.locked && <Icon name="mark-lock" size={13} className="m-lock" />}</span>
-                <small>{seatsText(r.room)} · {r.yours ? 'You have a seat here' : phaseText(r.room)}</small>
+                <span className="m-row-line"><b>{r.room.name || t('ui.title.unnamedGame')}</b>{r.room.locked && <Icon name="mark-lock" size={13} className="m-lock" />}</span>
+                <small>{seatsText(r.room)} · {r.yours ? t('ui.title.youHaveSeat') : phaseText(r.room)}</small>
                 {r.note && <small className={r.noteIsInfo ? '' : 'm-bad'} role={r.noteIsInfo ? 'status' : 'alert'}>{r.note}</small>}
               </span>
               {/* A full game has no Join at all: its line already says Full. */}
               {!r.full && <button type="button" className={`m-btn${r.room.room === leadRoom ? ' pri' : ''}`} disabled={!r.canJoin || !!joining} data-testid="mp-join"
-                aria-label={joining === r.room.room ? undefined : `${r.verb} ${r.room.name || 'this game'}`}
+                aria-label={joining === r.room.room ? undefined : `${r.verb} ${r.room.name || t('ui.title.thisGame')}`}
                 onClick={() => { touchHaptic(r.room.room === leadRoom ? 'commit' : 'select'); void join(r.room); }}>
-                {joining === r.room.room ? 'Joining…' : r.verb}
+                {joining === r.room.room ? t('ui.title.joining') : r.verb}
               </button>}
             </div>
           </li>
         ))}
       </ul>}
-      {!all && rooms.length > FIRST_GAMES && <button type="button" className="m-link" onClick={() => setAll(true)}>See all {rooms.length} games</button>}
-      <p className="m-hint">Got an invite link? Just open it.</p>
+      {!all && rooms.length > FIRST_GAMES && <button type="button" className="m-link" onClick={() => setAll(true)}>{t('ui.title.seeAllGames', { n: rooms.length })}</button>}
+      <p className="m-hint">{t('ui.title.inviteLink')}</p>
 
-      <h2 className="m-sec">Your game</h2>
-      <label className="m-label" htmlFor="m-mp-code">Private code<small>optional</small></label>
+      <h2 className="m-sec">{t('ui.title.yourGame')}</h2>
+      <label className="m-label" htmlFor="m-mp-code">{t('ui.title.privateCodePhone')}<small>{t('ui.title.optional')}</small></label>
       <div className="m-field">
         <input id="m-mp-code" className="m-input" value={code} maxLength={JOIN_CODE_MAX} autoComplete="off" autoCapitalize="off" spellCheck={false}
           aria-invalid={codeNote ? true : undefined} disabled={busy} onChange={(e) => setCode(typedJoinCode(e.target.value))} />
       </div>
-      <p className={`m-hint${codeNote ? ' bad' : ''}`}>{codeNote ?? (code ? 'Friends type this code to take a seat.' : 'Add a code to lock your game.')}</p>
-      <label className="m-label" htmlFor="m-mp-name">Your name</label>
+      <p className={`m-hint${codeNote ? ' bad' : ''}`}>{codeNote ?? (code ? t('ui.title.codeFriends') : t('ui.title.addCodePhone'))}</p>
+      <label className="m-label" htmlFor="m-mp-name">{t('ui.title.yourName')}</label>
       <div className="m-field">
         <input id="m-mp-name" className="m-input" value={name} maxLength={MAX_PLAYER_NAME} autoComplete="nickname" disabled={busy}
           onChange={(e) => { setName(e.target.value); rememberPlayerName(e.target.value); }} />
       </div>
       <ul className="m-rows m-mp-more">
         <li><button type="button" className="m-row quiet" disabled={busy || !!codeNote} onClick={() => { touchHaptic('select'); if (hostSave) void hostNew(); else hostFromSave(); }}>
-          <span className="m-row-text"><span className="m-row-line">{hostSave ? 'Host a new game instead' : 'Host a saved game'}</span>
-            {!hostSave && <small>{resuming === 'starting' ? 'Opening your saved game…' : 'From a file on this phone'}</small>}</span>
+          <span className="m-row-text"><span className="m-row-line">{hostSave ? t('ui.title.hostNewInstead') : t('ui.title.hostSavedPhone')}</span>
+            {!hostSave && <small>{resuming === 'starting' ? t('ui.title.openingSaved') : t('ui.title.fromFilePhone')}</small>}</span>
           <Icon name="ui-chevron-down" size={14} className="m-chev" />
         </button></li>
       </ul>
