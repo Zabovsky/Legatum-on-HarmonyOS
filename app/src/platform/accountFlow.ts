@@ -2,7 +2,7 @@
 // page (mobile/pages/AccountPage.tsx) take. No markup here: each side draws the same state its own way.
 import { useEffect, useState } from 'react';
 import { FACTION_INFO, factionName } from '../data';
-import { t } from '../l10n';
+import { getLanguage, t } from '../l10n';
 import type { SaveFile } from '../store';
 import type { Faction } from '../types';
 import {
@@ -43,9 +43,10 @@ export function savedDay(iso: string, now: Date = new Date()): string {
   if (Number.isNaN(at.getTime())) return '';
   const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((day(now) - day(at)) / 86_400_000);
-  if (days === 0) return 'Today';
-  if (days === 1) return 'Yesterday';
-  return at.toLocaleDateString('en-GB', at.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+  if (days === 0) return t('ui.account.today');
+  if (days === 1) return t('ui.account.yesterday');
+  const locale = getLanguage() === 'ru' ? 'ru-RU' : 'en-GB';
+  return at.toLocaleDateString(locale, at.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /** What a label says about syncing. "Offline" would be false once the server has answered: then 'refused' when it did
@@ -75,7 +76,7 @@ export function settingsSyncLine(sync: ShownSync, waiting: boolean): string {
 
 /** The same on the Account page itself, which also says when the list there could not be refreshed. */
 export function accountStatusLabel(account: Pick<AccountSnapshot, 'answered' | 'lastList' | 'loadingSaves' | 'syncState'>, waiting: boolean): string {
-  if (account.loadingSaves) return 'Syncing…';
+  if (account.loadingSaves) return t('ui.account.syncing');
   const sync = shownSync(account);
   // A game the server did not take is the worse news, and what the menus say: it wins over a list that is only old.
   return syncStatusLabel(refreshFailed(account) && sync !== 'offline' && sync !== 'unsent' ? 'refused' : sync, waiting);
@@ -100,11 +101,12 @@ export function savesListLine(
 ): string | null {
   // Refresh sends the waiting turns again before it asks for the list, so it is the next step here too.
   const unsent = shownSync(account) === 'unsent' || (account.loadingSaves && account.answered && account.pendingCount > 0);
-  if (account.lastList === 'loaded' && unsent) return `Some turns are not synced yet. ${press} Refresh to try again.`;
-  if (account.cloudSaves.length > 0) return refreshFailed(account) ? `This list may be out of date. ${press} Refresh to try again.` : null;
+  const pressWord = press === 'Tap' ? t('ui.account.pressTap') : t('ui.account.pressClick');
+  if (account.lastList === 'loaded' && unsent) return t('ui.account.unsentLine', { press: pressWord });
+  if (account.cloudSaves.length > 0) return refreshFailed(account) ? t('ui.account.staleLine', { press: pressWord }) : null;
   // A game on this device waiting to sync says enough: no "none yet" over it.
-  if (account.lastList === 'loaded') return waiting ? null : 'No synced games yet. Your games sync after each turn.';
-  return account.loadingSaves || account.lastList === null ? 'Looking for synced games…' : `Could not load your synced games. ${press} Refresh to try again.`;
+  if (account.lastList === 'loaded') return waiting ? null : t('ui.account.noSyncedYet');
+  return account.loadingSaves || account.lastList === null ? t('ui.account.lookingSynced') : t('ui.account.couldNotLoadSynced', { press: pressWord });
 }
 
 /** The six digits of a sign-in code as typed (spaces dropped), or null when it is not six digits. */
@@ -112,11 +114,6 @@ export function signInCode(typed: string): string | null {
   const cleaned = typed.replace(/\s+/g, '');
   return /^\d{6}$/.test(cleaned) ? cleaned : null;
 }
-
-export const EMAIL_MISSING = 'Enter your email address.';
-export const CODE_INVALID = 'Enter the 6-digit code from your email.';
-export const REMOVE_FAILED = 'Could not remove this synced game. Try again in a moment.';
-export const SYNC_FAILED = 'Could not sync this game right now. Try again in a moment.';
 
 /** The game on this device that the signed-in account does not have, for the Account page to offer and Settings to count. */
 export function useUnsyncedGame() {
@@ -165,7 +162,7 @@ export function useAccountFlow({ onClose, onHostSave }: { onClose: () => void; o
   useEffect(() => { if (session) void refreshCloudSaves(); }, [session?.account.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sendCode = async () => {
-    if (!email.trim()) return setError(EMAIL_MISSING);
+    if (!email.trim()) return setError(t('ui.account.emailMissing'));
     setBusy(true);
     setError(null);
     const res = await requestSignInCode(email);
@@ -177,7 +174,7 @@ export function useAccountFlow({ onClose, onHostSave }: { onClose: () => void; o
 
   const submitCode = async () => {
     const cleaned = signInCode(code);
-    if (!cleaned) return setError(CODE_INVALID);
+    if (!cleaned) return setError(t('ui.account.codeInvalid'));
     setBusy(true);
     setError(null);
     const res = await verifySignInCode(email, cleaned);
@@ -208,13 +205,13 @@ export function useAccountFlow({ onClose, onHostSave }: { onClose: () => void; o
     const ok = await importLocalSaveToAccount(importable);
     setImporting(false);
     if (ok) setImportable(null);
-    else setError(SYNC_FAILED);
+    else setError(t('ui.account.syncFailed'));
   };
 
   const removeSave = async (id: string) => {
     setError(null);
     // Signed out instead (an expired session): the sign-in page shows, and nothing there is about this game.
-    if (!await deleteCloudSave(id) && getAccountSession()) setError(REMOVE_FAILED);
+    if (!await deleteCloudSave(id) && getAccountSession()) setError(t('ui.account.removeFailed'));
   };
 
   /** True once the account is gone. */

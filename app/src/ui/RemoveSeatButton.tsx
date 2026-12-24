@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 
 /**
  * The host takes a remote player out of a seat. One click asks inline, with focus on the safe choice
  * (Keep); Esc keeps the player. The seat stays closed until the host opens it.
  */
 export function RemoveSeatButton({ name, onRemove, disabled = false }: { name: string; onRemove: () => void; disabled?: boolean }) {
+  useLanguage();
   const [asking, setAsking] = useState(false);
   const keep = useRef<HTMLButtonElement>(null);
   const confirm = useRef<HTMLSpanElement>(null);
@@ -16,8 +19,8 @@ export function RemoveSeatButton({ name, onRemove, disabled = false }: { name: s
   }, [asking]);
   if (!asking) {
     return (
-      <button className="btn danger remove-player" disabled={disabled} onClick={() => setAsking(true)} aria-label={`Remove ${name}`}>
-        Remove
+      <button className="btn danger remove-player" disabled={disabled} onClick={() => setAsking(true)} aria-label={t('ui.lobby.removeAria', { name })}>
+        {t('ui.lobby.removePlayer')}
       </button>
     );
   }
@@ -26,7 +29,7 @@ export function RemoveSeatButton({ name, onRemove, disabled = false }: { name: s
       ref={confirm}
       className="remove-confirm"
       role="alertdialog"
-      aria-label={`Remove ${name}?`}
+      aria-label={t('ui.lobby.removeQuestion', { name })}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.stopPropagation();
@@ -35,9 +38,9 @@ export function RemoveSeatButton({ name, onRemove, disabled = false }: { name: s
         }
       }}
     >
-      <span className="remove-ask">Remove {name}?</span>
+      <span className="remove-ask">{t('ui.lobby.removeQuestion', { name })}</span>
       <button ref={keep} className="btn" onClick={() => setAsking(false)}>
-        Keep
+        {t('ui.lobby.keep')}
       </button>
       <button
         className="btn danger confirm"
@@ -46,7 +49,7 @@ export function RemoveSeatButton({ name, onRemove, disabled = false }: { name: s
           onRemove();
         }}
       >
-        Remove
+        {t('ui.lobby.removePlayer')}
       </button>
     </span>
   );

@@ -12,9 +12,10 @@ import { formatBreakdown } from '../format';
 import { ownerName } from '../barbarians';
 import { UNKNOWN_EMPIRE, unmetPlayer } from '../empires';
 import { productionStallText } from '../cityProgress';
-import { AUTOMATION_NO_CHOICE, cityAutomationFocus, cityAutomationPreview } from '../automation';
+import { cityAutomationFocus, cityAutomationPreview } from '../automation';
 import { tombOnAfterOrders } from '../goalCities';
 import { isRazingFinalTurn } from '../razeLosses';
+import { t } from '../l10n';
 
 export { productionStallText };
 
@@ -66,7 +67,7 @@ export function lastCityWarning(view: PlayerView, city: CityView | undefined): s
 /** Occupation lock: an own city frozen until Peace, in the words core refuses its purchases with (`occupation::city_refusal`). Null when the city builds and buys. */
 export function cityOccupiedLine(view: PlayerView, city: CityView): string | null {
   if (city.owner !== view.me || city.occupation_lock == null) return null;
-  return `Occupied: ${city.name} builds and buys nothing until Peace with ${ownerName(view, city.occupation_lock)}`;
+  return t('ui.city.panel.occupiedLine', { city: city.name, who: ownerName(view, city.occupation_lock) });
 }
 
 /** Occupation lock: the name of the city a locked unit holds. */
@@ -406,7 +407,7 @@ export function bankruptcyWarning(view: PlayerView): string | null {
 
 export function idleProductionWarning(detail: CityDetail | null): string | null {
   if (!detail || detail.producing || detail.resistance > 0 || !(detail.idle_production_waste > 0)) return null;
-  return `${detail.idle_production_waste} Production will be wasted next turn (${detail.production_stored}/${detail.idle_production_cap} stored).`;
+  return t('ui.city.panel.idleWarning', { n: detail.idle_production_waste, stored: detail.production_stored, cap: detail.idle_production_cap });
 }
 
 /**
@@ -430,13 +431,13 @@ function waitingQueueText(detail: CityDetail, cityName: string, faction?: Factio
   if (!head) return null;
   const name = itemName(head, faction);
   const block = queueHeadBlock(detail, head);
-  if (!block) return `${name} starts by itself when the turn ends.`;
-  const wasted = detail.idle_production_waste > 0 ? `${detail.idle_production_waste} Production is wasted next turn.` : '';
-  if (block.kind === 'gone') return `${cityName} can't build ${name}. Choose another build.${wasted && ` Otherwise ${wasted}`}`;
-  const held = `${detail.production_stored} Production is saved for it. Start something else to use it now.${wasted && ` Otherwise ${wasted}`}`;
-  if (block.kind === 'resource') return `${name} is waiting: ${block.why.replace(/\.$/, '')}. It starts by itself once the resource is there. ${held}`;
-  if (head.kind === 'Unit' && isAircraft(head.unit)) return `${name} is waiting: the hangar in ${cityName} is full. Move or disband an aircraft and it starts once there is room. ${held}`;
-  return `${name} is waiting: no free tile in or beside ${cityName} for the new unit. Move a unit off a neighbouring tile and it starts once there is room. ${held}`;
+  if (!block) return t('ui.city.panel.waitingStarts', { name });
+  const wasted = detail.idle_production_waste > 0 ? t('ui.city.panel.productionWasted', { n: detail.idle_production_waste }) : '';
+  if (block.kind === 'gone') return `${t('ui.city.panel.waitingGone', { city: cityName, name })}${wasted && t('ui.city.panel.otherwiseWasted', { wasted })}`;
+  const held = `${t('ui.city.panel.waitingHeld', { n: detail.production_stored })}${wasted && t('ui.city.panel.otherwiseWasted', { wasted })}`;
+  if (block.kind === 'resource') return t('ui.city.panel.waitingResource', { name, why: block.why.replace(/\.$/, ''), held });
+  if (head.kind === 'Unit' && isAircraft(head.unit)) return t('ui.city.panel.waitingHangar', { name, city: cityName, held });
+  return t('ui.city.panel.waitingRoom', { name, city: cityName, held });
 }
 
 /** A short tag for the queue's first item ("starts when the turn ends", "waiting for Iron", "waiting for room to appear"). */
@@ -444,12 +445,12 @@ export function waitingTag(detail: CityDetail): string | null {
   const head = detail.producing ? null : detail.production_queue?.[0];
   if (!head) return null;
   const block = queueHeadBlock(detail, head);
-  if (!block) return 'starts when the turn ends';
-  if (block.kind !== 'resource') return block.kind === 'gone' ? "can't be built"
-    : head.kind === 'Unit' && isAircraft(head.unit) ? 'waiting for a hangar slot' : 'waiting for room to appear';
+  if (!block) return t('ui.city.panel.waitingTagStarts');
+  if (block.kind !== 'resource') return block.kind === 'gone' ? t('ui.city.panel.waitingTagGone')
+    : head.kind === 'Unit' && isAircraft(head.unit) ? t('ui.city.panel.waitingTagHangar') : t('ui.city.panel.waitingTagRoom');
   const match = /^(?:Needs \d+ (\w+)|No (\w+) to spare)/.exec(block.why);
   const resource = match?.[1] ?? match?.[2];
-  return resource ? `waiting for ${resource}` : 'waiting';
+  return resource ? t('ui.city.panel.waitingTagResource', { resource }) : t('ui.city.common.waiting');
 }
 
 /** A queued replacement should not inherit the old item's stall or an idle warning. */
@@ -460,7 +461,7 @@ export function cityProductionWarning(city: CityView, orders: Order[] = [], fact
   if (city.occupation_lock != null) return null;
   const producing = effectiveProduction(orders, city.id, detail.producing);
   if (!sameItem(producing, detail.producing) && (producing || detail.producing)) return null;
-  if (view && cityAutomationPreview(view, orders)?.unchosen_cities.includes(city.id)) return AUTOMATION_NO_CHOICE;
+  if (view && cityAutomationPreview(view, orders)?.unchosen_cities.includes(city.id)) return t('ui.city.panel.automationNoChoice');
   // A lost wonder race names itself, never the next queue item (user, 2026-11-07, Thun T92).
   if (!producing && view && detail.wonder_lost && !orders.some((o) => (o.type === 'SetProductionQueue' || o.type === 'SetProduction') && o.city === city.id)) {
     return wonderLostDecision(view, city, detail, faction);

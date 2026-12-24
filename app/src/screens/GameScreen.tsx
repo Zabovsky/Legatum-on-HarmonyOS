@@ -98,6 +98,8 @@ import { phoneDraws } from '../mobile/moments/plateText';
 import { deskShellOn } from '../desktop/flag';
 import { rustMapFlag } from '../rustmap/flag';
 import { loadRustMap } from '../rustmap/load';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 // Always-visible chrome is styled before it mounts: the minimap reads its size from these once (never from the lazy chunk).
 import '../desktop/desktop.css';
 import '../desktop/legacy.css';
@@ -110,13 +112,14 @@ const PHONE_MOMENTS = { draws: phoneDraws, Plate: lazy(() => import('../mobile/m
 const DeskShell = lazy(() => import('../desktop/DeskShell'));
 
 export function GameErrorToast() {
+  useLanguage();
   const error = useGame((s) => s.error);
   const set = useGame((s) => s.set);
   if (!error) return null;
   return (
     <div className={`toast game-error-toast ${error.startsWith('Save updated:') ? 'good' : 'bad'}`} role="alert">
       <span className="toast-message">{plainOrderError(error)}</span>
-      <button type="button" className="toast-close" aria-label="Dismiss" onClick={() => set({ error: null })}>×</button>
+      <button type="button" className="toast-close" aria-label={t('ui.game.common.dismiss')} onClick={() => set({ error: null })}>×</button>
     </div>
   );
 }
@@ -142,13 +145,14 @@ const MemoAdvisor = memo(Advisor);
 const MemoObserverBar = memo(ObserverBar);
 /** The connection is over and nothing retries (too many windows, or too many messages): why, and the way back in. */
 export function ClosedBanner() {
+  useLanguage();
   const reason = useGame((s) => s.net?.closedReason);
   return (
     <div className="conn-banner closed-banner" role="status" data-testid="closed-banner">
-      <div className="closed-why">You are disconnected from the game.{reason && <p>{reason}</p>}</div>
+      <div className="closed-why">{t('ui.game.shell.disconnected')}{reason && <p>{reason}</p>}</div>
       <div className="closed-acts">
-        <button className="btn primary" onClick={() => useGame.getState().rejoinOnline()}>Rejoin</button>
-        <button className="btn quiet" onClick={() => useGame.getState().leaveOnline()}>Leave</button>
+        <button className="btn primary" onClick={() => useGame.getState().rejoinOnline()}>{t('ui.game.shell.rejoin')}</button>
+        <button className="btn quiet" onClick={() => useGame.getState().leaveOnline()}>{t('ui.game.shell.leave')}</button>
       </div>
     </div>
   );
@@ -157,8 +161,9 @@ export function ClosedBanner() {
 const MemoGameErrorToast = memo(GameErrorToast);
 
 const RightSidebar = memo(function RightSidebar() {
+  useLanguage();
   return (
-    <aside className="right-sidebar" aria-label="Empire sidebar">
+    <aside className="right-sidebar" aria-label={t('ui.game.shell.empireSidebar')}>
       <SeatBar race={<VpTrack showGoal />} />
       <PingControl />
     </aside>
@@ -166,6 +171,7 @@ const RightSidebar = memo(function RightSidebar() {
 });
 
 const SelectionDock = memo(function SelectionDock() {
+  useLanguage();
   const views = useGame((s) => s.views);
   const seat = useGame((s) => s.seat);
   const selection = useGame((s) => s.selection);
@@ -183,7 +189,7 @@ const SelectionDock = memo(function SelectionDock() {
   return (
     <div className="command-docks">
       <div className="left-dock" data-overlay-slot="selection-dock">
-        {selection && <button className="btn quiet selection-close touch-only" onClick={() => useGame.getState().select(null)}>Close selection</button>}
+        {selection && <button className="btn quiet selection-close touch-only" onClick={() => useGame.getState().select(null)}>{t('ui.game.shell.closeSelection')}</button>}
         {panel}
       </div>
     </div>
@@ -191,6 +197,7 @@ const SelectionDock = memo(function SelectionDock() {
 });
 
 const BusyOverlay = memo(function BusyOverlay() {
+  useLanguage();
   const busy = useGame((s) => s.busy);
   const trainingWaiting = useGame((s) => !!s.training?.waiting);
   const resolvingToEnd = useGame((s) => s.resolvingToEnd);
@@ -206,7 +213,7 @@ const BusyOverlay = memo(function BusyOverlay() {
         ) : (
           <><div className="spinner" />{busy}</>
         )}
-        {resolvingToEnd && <button className="btn" onClick={stopResolving}>Stop after this turn</button>}
+        {resolvingToEnd && <button className="btn" onClick={stopResolving}>{t('ui.game.shell.stopAfterTurn')}</button>}
       </div>
     </div>
   );
@@ -214,6 +221,7 @@ const BusyOverlay = memo(function BusyOverlay() {
 
 /** `phone`: the window is a phone's (App.tsx decides), and a phone always gets the phone-native shell (app/src/mobile/). */
 export function GameScreen({ phone }: { phone: boolean }) {
+  useLanguage();
   const me = useGame((s) => s.views?.[s.seat]?.me ?? null);
   const observerActive = useGame(isReadOnlyObserver);
   const observerCleanHud = useGame((s) => s.observer.active && s.observer.cleanHud);
@@ -314,18 +322,18 @@ export function GameScreen({ phone }: { phone: boolean }) {
       {!mobile && <BusyOverlay />}
       {credentialRejected ? (
         <div className="conn-banner">
-          You no longer hold your seat.
+          {t('ui.game.shell.seatLost')}
           <ReclaimSeatButton />
-          <button className="btn quiet" onClick={() => useGame.getState().leaveOnline()}>Leave</button>
+          <button className="btn quiet" onClick={() => useGame.getState().leaveOnline()}>{t('ui.game.shell.leave')}</button>
         </div>
       ) : conn === 'taken' ? (
         <div className="conn-banner">
-          This seat is now being played in another window.
+          {t('ui.game.shell.seatTaken')}
           <button className="btn" onClick={() => useGame.getState().rejoinOnline()}>
-            Rejoin here
+            {t('ui.game.shell.rejoinHere')}
           </button>
           <button className="btn quiet" onClick={() => useGame.getState().leaveOnline()}>
-            Leave
+            {t('ui.game.shell.leave')}
           </button>
         </div>
       ) : conn === 'closed' ? (
@@ -339,7 +347,7 @@ export function GameScreen({ phone }: { phone: boolean }) {
         conn &&
         conn !== 'open' && (
           <div className="conn-banner">
-            <div className="spinner" /> Lost the connection to the host. Reconnecting… your orders are kept.
+            <div className="spinner" /> {t('ui.game.shell.reconnectingHost')}
           </div>
         )
       )}

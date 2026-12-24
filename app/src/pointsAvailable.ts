@@ -10,6 +10,7 @@ import { pendingAction } from './goalActions';
 import { payDanger } from './payDanger';
 import { treatiseTurns } from './ui/eraResearch';
 import type { Order, OrderError, PlayerView } from './types';
+import { t } from './l10n';
 
 /** A faction act that scores its VP the turn it resolves (kept for good). Goals that count toward VP are left out. */
 export type InstantGoal = 'Swarm' | 'Broadcast' | 'ScorchedEarth';
@@ -84,7 +85,7 @@ export function pointsAvailable(view: PlayerView, orders: readonly Order[] = [],
     // exposed (`payDanger`) the advisor says to wait, so the card counts only when the Hard plan pays it anyway.
     const planned = (hard ?? []).map(payEra).find((era) => era !== null) ?? null;
     if (card && turnsToScore(view, card) === 1 && (planned === card.era || !payDanger(view))) {
-      sources.push({ kind: 'age', vp: card.vp, card, title: `Pay the ${card.name}` });
+      sources.push({ kind: 'age', vp: card.vp, card, title: t('ui.game.points.payCard', { card: card.name }) });
       moreCards = cards.filter((c) => c !== card && c.status === 'ready' && turnsToScore(view, c) === 1).length;
     }
   }
@@ -95,13 +96,13 @@ export function pointsAvailable(view: PlayerView, orders: readonly Order[] = [],
 }
 
 /** "+2 VP available": the chip's words. */
-export const availableWords = (vp: number): string => `${vpWords(vp)} available`;
+export const availableWords = (vp: number): string => t('ui.game.points.available', { vp: vpWords(vp) });
 /** "+2 VP", the number and its unit kept together on one line (a non-breaking space). */
-export const vpWords = (vp: number): string => `+${vp}\u00a0VP`;
+export const vpWords = (vp: number): string => t('ui.game.points.vpWords', { vp });
 
 /** "pay the Tribute (1 VP) and enact Scorched Earth (2 VP)": each source and its worth, mid-sentence. */
 export function sourceList(points: PointsAvailable): string {
-  return points.sources.map((s) => `${s.title.charAt(0).toLowerCase()}${s.title.slice(1)} (${s.vp} VP)`).join(' and ');
+  return points.sources.map((s) => `${s.title.charAt(0).toLowerCase()}${s.title.slice(1)} (${s.vp} VP)`).join(t('ui.game.counts.and'));
 }
 
 /** One key per set of sources, so the end-turn check flags a new chance once and does not ask again every turn. */

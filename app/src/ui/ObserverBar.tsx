@@ -7,8 +7,11 @@ import { playerColor } from '../theme';
 import { isTimelapseRecordingSupported, startTimelapseRecording, type TimelapseRecorderHandle } from '../timelapseRecorder';
 import { Tip } from './Tip';
 import './observerBar.css';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 
 export function ObserverBar() {
+  useLanguage();
   const observer = useGame((s) => s.observer);
   const spectator = useGame((s) => s.spectator);
   const view = useGame((s) => (s.views ? s.views[s.seat] : null));
@@ -68,22 +71,22 @@ export function ObserverBar() {
       setSpectatorPerspective(next);
     };
     return (
-      <div className="observer-bar spectator-bar paper-grain" role="toolbar" aria-label="Spectator controls" data-testid="spectator-bar">
-        <span className="spec-label">Spectating</span>
+      <div className="observer-bar spectator-bar paper-grain" role="toolbar" aria-label={t('ui.game.observer.spectatorControls')} data-testid="spectator-bar">
+        <span className="spec-label">{t('ui.game.observer.spectating')}</span>
         <span className="obs-sep" aria-hidden="true" />
         <label className="obs-view-wrap">
-          <span className="sr-only">View perspective</span>
+          <span className="sr-only">{t('ui.game.observer.viewPerspective')}</span>
           <select
             className="obs-select obs-perspective spec-perspective"
-            aria-label="View perspective"
+            aria-label={t('ui.game.observer.viewPerspective')}
             value={specValue}
             onChange={(e) => onSpecPerspectiveChange(e.target.value)}
             data-testid="spectator-perspective"
           >
-            <option value="god">God view</option>
+            <option value="god">{t('ui.game.observer.godView')}</option>
             {view.players.map((p) => (
               <option key={p.id} value={String(p.id)}>
-                {empireOfPlayer(view, p.id)}{p.alive ? '' : ' (eliminated)'}
+                {empireOfPlayer(view, p.id)}{p.alive ? '' : t('ui.game.observer.eliminatedSuffix')}
               </option>
             ))}
           </select>
@@ -110,7 +113,7 @@ export function ObserverBar() {
     }
     const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-game-map]');
     if (!canvas) {
-      set({ error: 'Map canvas is not ready to record.' });
+      set({ error: t('ui.game.observer.mapNotReady') });
       return;
     }
     try {
@@ -135,7 +138,7 @@ export function ObserverBar() {
       recorderRef.current = handle;
       setRecording(true);
     } catch (e) {
-      set({ error: e instanceof Error ? e.message : 'Could not start timelapse recording.' });
+      set({ error: e instanceof Error ? e.message : t('ui.game.observer.couldNotStartRecording') });
     }
   };
 
@@ -149,8 +152,8 @@ export function ObserverBar() {
   return (
     <>
       {observer.cleanHud && (
-        <div className="obs-clean-pill paper-grain" data-testid="obs-clean-pill" aria-label="Timelapse summary">
-          <span className="obs-clean-turn">Turn {endTurn(view)}</span>
+        <div className="obs-clean-pill paper-grain" data-testid="obs-clean-pill" aria-label={t('ui.game.observer.summary')}>
+          <span className="obs-clean-turn">{t('ui.game.common.turnN', { n: endTurn(view) })}</span>
           {standings.length > 0 && (
             <ul className="obs-clean-leaders">
               {standings.map((p) => (
@@ -167,17 +170,17 @@ export function ObserverBar() {
       <div
         className={`observer-bar paper-grain${observer.cleanHud ? ' clean' : ''}`}
         role="toolbar"
-        aria-label="Observer playback controls"
+        aria-label={t('ui.game.observer.playbackControls')}
         data-testid="observer-bar"
       >
         <div className="obs-transport">
-          <Tip hoverOnly placement="top" content="Step back 1 turn">
+          <Tip hoverOnly placement="top" content={t('ui.game.observer.stepBack')}>
             <button
               type="button"
               className="btn quiet obs-btn"
               onClick={stepBack}
               disabled={!backEnabled}
-              aria-label="Step back 1 turn"
+              aria-label={t('ui.game.observer.stepBack')}
               data-testid="obs-step-back"
             >
               <svg className="obs-icon" width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
@@ -186,13 +189,13 @@ export function ObserverBar() {
               </svg>
             </button>
           </Tip>
-          <Tip hoverOnly placement="top" content={observer.playing ? 'Pause (Space)' : 'Play (Space)'}>
+          <Tip hoverOnly placement="top" content={observer.playing ? t('ui.game.observer.pauseSpace') : t('ui.game.observer.playSpace')}>
             <button
               type="button"
               className={`btn obs-btn obs-play${observer.playing ? '' : ' primary'}`}
               onClick={togglePlay}
               disabled={playDisabled}
-              aria-label={observer.playing ? 'Pause' : 'Play'}
+              aria-label={observer.playing ? t('ui.game.observer.pause') : t('ui.game.observer.play')}
               aria-pressed={observer.playing}
               data-testid="obs-play-pause"
             >
@@ -208,13 +211,13 @@ export function ObserverBar() {
               )}
             </button>
           </Tip>
-          <Tip hoverOnly placement="top" content="Step forward 1 turn">
+          <Tip hoverOnly placement="top" content={t('ui.game.observer.stepForward')}>
             <button
               type="button"
               className="btn quiet obs-btn"
               onClick={stepForward}
               disabled={forwardDisabled}
-              aria-label="Step forward 1 turn"
+              aria-label={t('ui.game.observer.stepForward')}
               data-testid="obs-step-forward"
             >
               <svg className="obs-icon" width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
@@ -228,10 +231,10 @@ export function ObserverBar() {
         <span className="obs-sep" aria-hidden="true" />
 
         <label className="obs-speed-wrap">
-          <span className="sr-only">Playback speed</span>
+          <span className="sr-only">{t('ui.game.observer.speed')}</span>
           <select
             className="obs-select obs-speed"
-            aria-label="Playback speed"
+            aria-label={t('ui.game.observer.speed')}
             value={observer.speed}
             onChange={(e) => setSpeed(Number(e.target.value) as ObserverSpeed)}
             data-testid="obs-speed"
@@ -245,18 +248,18 @@ export function ObserverBar() {
         <span className="obs-sep" aria-hidden="true" />
 
         <label className="obs-view-wrap">
-          <span className="sr-only">View perspective</span>
+          <span className="sr-only">{t('ui.game.observer.viewPerspective')}</span>
           <select
             className="obs-select obs-perspective"
-            aria-label="View perspective"
+            aria-label={t('ui.game.observer.viewPerspective')}
             value={perspectiveValue}
             onChange={(e) => onPerspectiveChange(e.target.value)}
             data-testid="obs-perspective"
           >
-            <option value="god">God view</option>
+            <option value="god">{t('ui.game.observer.godView')}</option>
             {view.players.map((p) => (
               <option key={p.id} value={String(p.id)}>
-                {empireOfPlayer(view, p.id)}{p.alive ? '' : ' (eliminated)'}
+                {empireOfPlayer(view, p.id)}{p.alive ? '' : t('ui.game.observer.eliminatedSuffix')}
               </option>
             ))}
           </select>
@@ -264,44 +267,44 @@ export function ObserverBar() {
 
         <span className="obs-sep" aria-hidden="true" />
 
-        <Tip hoverOnly placement="top" content="Fit entire map (F)">
+        <Tip hoverOnly placement="top" content={t('ui.game.observer.fitTip')}>
           <button
             type="button"
             className="btn quiet obs-btn"
             onClick={fitWorld}
-            aria-label="Fit entire map"
+            aria-label={t('ui.game.observer.fit')}
             data-testid="obs-fit-world"
           >
-            Fit
+            {t('ui.game.observer.fitButton')}
           </button>
         </Tip>
 
-        <Tip hoverOnly placement="top" content={observer.cleanHud ? 'Show panels (H)' : 'Hide panels (H)'}>
+        <Tip hoverOnly placement="top" content={observer.cleanHud ? t('ui.game.observer.showPanelsTip') : t('ui.game.observer.hidePanelsTip')}>
           <button
             type="button"
             className={`btn quiet obs-btn${observer.cleanHud ? ' active' : ''}`}
             onClick={toggleCleanHud}
-            aria-label={observer.cleanHud ? 'Show panels' : 'Hide panels'}
+            aria-label={observer.cleanHud ? t('ui.game.observer.showPanels') : t('ui.game.observer.hidePanels')}
             aria-pressed={observer.cleanHud}
             data-testid="obs-clean-hud"
           >
-            Clean
+            {t('ui.game.observer.cleanButton')}
           </button>
         </Tip>
 
         {canRecord && (
-          <Tip hoverOnly placement="top" content={recording ? 'Stop recording and save video' : 'Record a map video'}>
+          <Tip hoverOnly placement="top" content={recording ? t('ui.game.observer.stopRecordingTip') : t('ui.game.observer.recordTip')}>
             <button
               type="button"
               className={`btn quiet obs-btn obs-rec${recording ? ' recording' : ''}`}
               onClick={toggleRecording}
               disabled={stopping}
-              aria-label={recording ? 'Stop recording' : 'Record map video'}
+              aria-label={recording ? t('ui.game.observer.stopRecording') : t('ui.game.observer.recordAria')}
               aria-pressed={recording}
               data-testid="obs-record"
             >
               <span className="obs-rec-dot" aria-hidden="true" />
-              {recording ? 'Stop' : 'Rec'}
+              {recording ? t('ui.game.observer.stopButton') : t('ui.game.observer.recButton')}
             </button>
           </Tip>
         )}

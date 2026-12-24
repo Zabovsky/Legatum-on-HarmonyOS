@@ -2,6 +2,7 @@
 // Mongols' Yam Relay Station. The desktop city panel (ui/CityPanel.tsx) and the phone's city page
 // (mobile/pages/CityPage.tsx) both show these. No JSX.
 import { BUILDING_STATS, GREAT_WORKS, TECH_NAME, greatWorkRequirement, isGreatWork, itemName } from './data';
+import { t } from './l10n';
 import type { BuildingKind, CityView, PlayerView, ProductionItem, ProductionOption } from './types';
 
 /** A world wonder this city cannot start now, with its listed cost and the reason. */
@@ -32,17 +33,17 @@ export function lockedWonders(view: PlayerView, city: CityView, options: readonl
   const faction = view.players.find((p) => p.id === city.owner)?.faction;
   const other = otherWonderSite(view, city);
   const blocker = (building: BuildingKind): string => {
-    if (other) return `A world wonder is already being built or queued in ${other.city.name}.`;
+    if (other) return t('ui.city.wonder.lockedOtherBuilding', { city: other.city.name });
     const tech = BUILDING_STATS[building].requires;
-    if (tech && !view.research.known.includes(tech)) return `Needs ${TECH_NAME[tech]}.`;
+    if (tech && !view.research.known.includes(tech)) return t('ui.city.wonder.lockedNeedsTech', { tech: TECH_NAME[tech] });
     const required = greatWorkRequirement(building);
     if (required) {
       const name = itemName({ kind: 'Building', building: required[0] });
-      if (!d.buildings.includes(required[0])) return `Build ${name} in this city first.`;
+      if (!d.buildings.includes(required[0])) return t('ui.city.wonder.lockedBuildFirst', { name });
       const count = view.cities.filter((c) => c.owner === view.me && c.detail?.buildings.includes(required[0])).length;
-      if (count < required[1]) return `Needs ${required[1]} cities with ${name}; you have ${count}.`;
+      if (count < required[1]) return t('ui.city.wonder.lockedNeedCities', { n: required[1], name, have: count });
     }
-    return 'No land tile of yours within 3 tiles can hold it.';
+    return t('ui.city.wonder.lockedNoTile');
   };
   return GREAT_WORKS.filter((b) => !view.great_works?.some((w) => w.completed === b)
     && !options.some((o) => o.item.kind === 'Wonder' && o.item.building === b))
@@ -58,8 +59,9 @@ export function yamRelayHint(view: PlayerView, city: CityView): string | null {
   if (city.detail?.options.some((o) => o.item.kind === 'Wonder' && o.item.building === 'YamRelayStation')) return null;
   const hall = view.courier_halls?.find((h) => h.of === city.owner);
   const nameOf = (id: number, fallback: string) => view.cities.find((c) => c.id === id)?.name ?? fallback;
-  if (hall) return hall.holder === city.owner ? `The Yam Relay Station already stands in ${nameOf(hall.city, 'your city')}.`
-    : `The Yam Relay Station stands in ${nameOf(hall.city, 'a rival city')}; retake the city instead.`;
+  if (hall) return hall.holder === city.owner
+    ? t('ui.city.wonder.yamStandsOwn', { city: nameOf(hall.city, t('ui.city.wonder.yamYourCity')) })
+    : t('ui.city.wonder.yamStandsRival', { city: nameOf(hall.city, t('ui.city.wonder.yamRivalCity')) });
   const building = view.cities.find((c) => c.owner === city.owner && c.id !== city.id && c.detail && madeIn(c).some((i) => i?.kind === 'Wonder' && i.building === 'YamRelayStation'));
-  return building ? `The Yam Relay Station is already being built in ${building.name}.` : 'No tile here can hold the Yam Relay Station.';
+  return building ? t('ui.city.wonder.yamBuilding', { city: building.name }) : t('ui.city.wonder.yamNoTile');
 }

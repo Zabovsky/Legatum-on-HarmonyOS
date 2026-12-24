@@ -8,6 +8,7 @@ import { teamTarget } from './gameSetup';
 import { HOLD_TURNS } from './victoryHold';
 import { buildTracks, type TeamTrack } from './vp';
 import { formatNumber } from './l10n/numbers';
+import { t } from './l10n';
 
 
 export const SCORE_PARTS: readonly ScorePart[] = ['Cities', 'Buildings', 'Technologies', 'Citizens', 'Vp'];
@@ -105,10 +106,12 @@ export const scoreChip = (row: Pick<ScoreRow, 'score' | 'rank'>): string => `${t
 export function blitzCardLines(): string[] {
   const b = RULES.blitz;
   const s = b.score;
-  const research = b.techCostPercent === 50 ? 'half' : `${b.techCostPercent}% of the price`;
+  const research = b.techCostPercent === 50
+    ? t('ui.lobby.blitzResearchHalf')
+    : t('ui.lobby.blitzResearchPercent', { percent: b.techCostPercent });
   return [
-    `Score: ${s.Cities} per city, ${s.Buildings} per building, ${s.Technologies} per technology, ${s.Citizens} per population and ${s.Vp} per VP.`,
-    `Every empire starts with ${b.startSettlers} extra Settlers, and research costs ${research}.`,
+    t('ui.lobby.blitzLineScore', { cities: s.Cities, buildings: s.Buildings, techs: s.Technologies, citizens: s.Citizens, vp: s.Vp }),
+    t('ui.lobby.blitzLineStart', { settlers: b.startSettlers, research }),
   ];
 }
 

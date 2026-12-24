@@ -10,13 +10,15 @@ import type { CityView, Order, PlayerView } from '../types';
 import { empireOfPlayer } from '../empires';
 import { revealBelowStickyHead } from './cityPanelScroll';
 import { BreakdownTable, Icon } from './bits';
-import { Amount, Amounts } from './Amounts';
+import { Amounts } from './Amounts';
 import { Tip } from './Tip';
 import {
   PRIOR_PURCHASE_PERCENT, buyChoice, buyIsPrimary, myCityBuy, priceLines, publicCityBuy,
   renameSeats, withBuy, withoutBuy,
 } from '../buyCity';
 import './CityBuy.css';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 
 const NO_ORDERS: Order[] = [];
 
@@ -24,6 +26,7 @@ const NO_ORDERS: Order[] = [];
 export { buyChoice, buyIsPrimary };
 
 export function CityBuy({ view, city }: { view: PlayerView; city: CityView }) {
+  useLanguage();
   const orders = useGame((s) => s.orders[s.seat]) ?? NO_ORDERS;
   const button = useRef<HTMLDivElement>(null);
   const buyable = !!myCityBuy(view, city.id) && !city.is_capital && !city.original_capital;
@@ -38,25 +41,25 @@ export function CityBuy({ view, city }: { view: PlayerView; city: CityView }) {
   const buy = myCityBuy(view, city.id);
   const choice = buyChoice(view, city, orders);
   if (choice && buy) {
-    if (choice.never) return <section className="city-buy" data-testid="city-buy"><p className="muted city-buy-never">Not for sale: {renameSeats(view, buy.blocker ?? `${city.name} is a capital`)}.</p></section>;
+    if (choice.never) return <section className="city-buy" data-testid="city-buy"><p className="muted city-buy-never">{t('ui.city.look.notForSale', { why: renameSeats(view, buy.blocker ?? t('ui.city.buy.capitalWhy', { city: city.name })) })}</p></section>;
     const edit = useGame.getState().editOrders;
     const buyNow = () => edit((os) => withBuy(os, city.id));
     const undo = () => edit((os) => withoutBuy(os));
     const owner = empireOfPlayer(view, city.owner);
-    const label = `Buy ${city.name} (${choice.price} Gold)`;
+    const label = t('ui.city.buy.buyCity', { city: city.name, price: choice.price });
     return <section className="city-buy" data-testid="city-buy">
-      <Tip as="div" content={<BreakdownTable b={{ total: buy.price, parts: priceLines(buy.breakdown) }} title={`Price of ${city.name}`} unit="Gold" />}>
-        <div className="city-buy-title"><Icon name="yield-gold" size={16} /> Buy for <Amount n={choice.price} unit="Gold" /></div>
+      <Tip as="div" content={<BreakdownTable b={{ total: buy.price, parts: priceLines(buy.breakdown) }} title={t('ui.city.buy.priceOf', { city: city.name })} unit="Gold" />}>
+        <div className="city-buy-title"><Icon name="yield-gold" size={16} /> {t('ui.city.buy.buyFor', { price: choice.price })}</div>
       </Tip>
-      {choice.reason && !choice.queued && <p className="city-buy-why" role="note" data-testid="buy-city-why">{choice.reason}.</p>}
+      {choice.reason && !choice.queued && <p className="city-buy-why" role="note" data-testid="buy-city-why">{t('ui.city.buy.whyPlain', { why: choice.reason })}</p>}
       <div ref={button} className="foreign-city-buttons">
         <button className={`btn${choice.reason || choice.queued ? '' : ' primary'}`} data-testid="buy-city-offer"
           aria-pressed={choice.queued} disabled={!!choice.reason && !choice.queued} onClick={choice.queued ? undo : buyNow}>
-          {choice.queued ? <><Icon name="ui-check" size={13} className="ui-mark" label="Queued" /> {label}</> : label}
+          {choice.queued ? <><Icon name="ui-check" size={13} className="ui-mark" label={t('ui.city.buy.queuedName')} /> {label}</> : label}
         </button>
       </div>
-      {choice.queued && <p className="city-buy-queued" data-testid="buy-city-queued">Queued: {city.name} becomes yours when the turn ends. <button className="link" onClick={undo}>Undo</button></p>}
-      {!choice.reason && <p className="city-buy-rule">The Gold goes to {owner}. Each city you buy raises future prices by {PRIOR_PURCHASE_PERCENT}%.</p>}
+      {choice.queued && <p className="city-buy-queued" data-testid="buy-city-queued">{t('ui.city.buy.queuedLine', { city: city.name })} <button className="link" onClick={undo}>{t('ui.city.common.undo')}</button></p>}
+      {!choice.reason && <p className="city-buy-rule">{t('ui.city.buy.goldGoes', { owner, percent: PRIOR_PURCHASE_PERCENT })}</p>}
     </section>;
   }
   // The owner's own city that a Byzantium could buy now: its price, and how to raise it.
@@ -64,10 +67,10 @@ export function CityBuy({ view, city }: { view: PlayerView; city: CityView }) {
   if (pub) {
     const buyer = empireOfPlayer(view, pub.buyer);
     return <section className="city-buy owner" data-testid="city-buy-owner">
-      <Tip as="div" content={<BreakdownTable b={{ total: pub.price, parts: priceLines(pub.breakdown) }} title={`${possessiveName(buyer)} price for ${city.name}`} unit="Gold" />}>
-        <p className="city-buy-detail"><Icon name="yield-gold" size={14} /> <Amounts text={`${buyer} can buy this city for ${pub.price} Gold.`} /></p>
+      <Tip as="div" content={<BreakdownTable b={{ total: pub.price, parts: priceLines(pub.breakdown) }} title={t('ui.city.buy.priceOfBuyer', { buyer: possessiveName(buyer), city: city.name })} unit="Gold" />}>
+        <p className="city-buy-detail"><Icon name="yield-gold" size={14} /> <Amounts text={t('ui.city.buy.ownerCanBuy', { buyer, price: pub.price })} /></p>
       </Tip>
-      <p className="city-buy-options">Military units in or next to it and Walls raise the price.</p>
+      <p className="city-buy-options">{t('ui.city.buy.raisePrice')}</p>
     </section>;
   }
   return null;

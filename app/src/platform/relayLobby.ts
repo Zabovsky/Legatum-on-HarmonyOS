@@ -71,8 +71,8 @@ export function roomBase(relay: string, room: string): string {
 
 /** Why a seat action waits: the connection to the game is down. Plain words, no mention of servers. */
 export function connectionFirst(action: 'leave' | 'open'): string {
-  if (action === 'open') return 'You can open a seat once you are connected again.';
-  return serverBase() ? 'You can leave once the host is back.' : 'You can leave once you are connected again.';
+  if (action === 'open') return t('ui.lobby.connectionOpen');
+  return serverBase() ? t('ui.lobby.connectionLeaveHost') : t('ui.lobby.connectionLeave');
 }
 
 /** Why this game cannot be joined from this build, in plain words; null when it can. */

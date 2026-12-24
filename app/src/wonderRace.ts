@@ -1,8 +1,11 @@
 import { BUILDING_NAME, itemName, sameItem, theName } from './data';
-import { pluralName } from './plural';
+import { pluralName, counted } from './plural';
 import { empireOfPlayer } from './empires';
 import type { BuildingKind, CityDetail, CityView, Faction, GreatWorkView, PlayerView } from './types';
 import { formatNumber } from './l10n/numbers';
+import { t } from './l10n';
+
+const turnWord = (n: number) => counted(n, t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few'));
 
 
 /**
@@ -11,15 +14,13 @@ import { formatNumber } from './l10n/numbers';
  * (`rules/cities.rs::resolve_wonder_race`: half of it, rounded down, returns as Gold).
  */
 export function wonderLostHeadline(rival: string, building: BuildingKind, city: string, active = true): string {
-  return active
-    ? `${rival} completed ${theName(BUILDING_NAME[building])} first: ${city} stopped building it.`
-    : `${rival} completed ${theName(BUILDING_NAME[building])} first, so it was taken out of ${city}'s queue.`;
+  return t(active ? 'ui.city.wonder.lostActive' : 'ui.city.wonder.lostQueued', { rival, wonder: theName(BUILDING_NAME[building]), city });
 }
 
 /** The refund sentence, or '' when nothing had been put into it. */
 export function wonderLostRefund(production: number, gold: number, city: string): string {
   return production > 0
-    ? `You got ${formatNumber(gold)} Gold back, half the ${formatNumber(production)} Production ${city} had put into it.`
+    ? t('ui.city.wonder.lostRefund', { gold: formatNumber(gold), production: formatNumber(production), city })
     : '';
 }
 
@@ -36,7 +37,7 @@ export function blockedQueueHead(detail: CityDetail, faction?: Faction): string 
   const head = detail.production_queue?.[0];
   if (!head) return '';
   const blocker = detail.options.find((o) => sameItem(o.item, head))?.resource_blocker;
-  return blocker ? `${itemName(head, faction)}, next in its queue, can't start yet: ${blocker.replace(/\.$/, '')}.` : '';
+  return blocker ? t('ui.city.wonder.blockedQueueHead', { name: itemName(head, faction), why: blocker.replace(/\.$/, '') }) : '';
 }
 
 /** The stopped city's decision: why it has nothing to build, and the choice it wants. */
@@ -44,7 +45,11 @@ export function wonderLostDecision(view: Pick<PlayerView, 'players'>, city: Pick
   const loss = detail.wonder_lost;
   if (!loss) return null;
   const blocked = blockedQueueHead(detail, faction);
-  return `${wonderLostLine(empireOfPlayer(view, loss.winner), loss.building, city.name, loss.production, loss.gold)} Choose what ${city.name} builds next.${blocked ? ` ${blocked}` : ''}`;
+  return t('ui.city.wonder.lostChoice', {
+    line: wonderLostLine(empireOfPlayer(view, loss.winner), loss.building, city.name, loss.production, loss.gold),
+    city: city.name,
+    blocked: blocked ? ` ${blocked}` : '',
+  });
 }
 
 /** Turns a rival's public wonder build needs at its public rate, or null when its rate is unknown. */
@@ -67,7 +72,7 @@ export function rivalBuilders(view: Pick<PlayerView, 'players' | 'great_works' |
 
 /** "India (about 2 turns)". */
 export function rivalBuilderText(r: { name: string; turns: number | null }): string {
-  return r.turns === null ? r.name : `${r.name} (about ${r.turns} turn${r.turns === 1 ? '' : 's'})`;
+  return r.turns === null ? r.name : t('ui.city.wonder.rivalTurns', { name: r.name, turns: turnWord(r.turns) });
 }
 
 /**
@@ -79,13 +84,24 @@ export function wonderRaceWarning(view: Pick<PlayerView, 'players' | 'great_work
   if (!rivals.length) return null;
   const first = rivals[0];
   const wonder = BUILDING_NAME[building];
-  const turns = (n: number) => `${n} turn${n === 1 ? '' : 's'}`;
-  const others = rivals.length > 1 ? ` ${rivals.slice(1).map((r) => r.name).join(', ')} ${rivals.length > 2 || pluralName(rivals[1].name) ? 'are' : 'is'} building it too.` : '';
+  const others = rivals.length > 1 ? t('ui.city.wonder.raceOthers', {
+    names: rivals.slice(1).map((r) => r.name).join(', '),
+    verb: rivals.length > 2 || pluralName(rivals[1].name) ? 'are' : 'is',
+  }) : '';
   const own = ownTurns && ownTurns > 0 ? ownTurns : null;
   // Ahead: say so first. Same turn counts as behind, since resolution order decides a tie.
   if (own !== null && first.turns !== null && own < first.turns) {
-    return `${cityName} should finish ${theName(wonder)} first (${turns(own)}; ${first.name} about ${turns(first.turns)}).${others}`;
+    return t('ui.city.wonder.raceAhead', { city: cityName, wonder: theName(wonder), own: turnWord(own), rival: first.name, rivalTurns: turnWord(first.turns!), others });
   }
-  const pace = first.turns === null ? '' : ` and should finish in about ${turns(first.turns)}`;
-  return `${first.name} ${pluralName(first.name) ? 'are' : 'is'} also building ${theName(wonder)}${pace}${own !== null ? `; ${cityName} needs ${own}` : ''}. If ${first.name} ${pluralName(first.name) ? 'finish' : 'finishes'} first, ${cityName} stops and gets half its Production on it back as Gold.${others}`;
+  const pace = first.turns === null ? '' : t('ui.city.wonder.racePace', { turns: turnWord(first.turns) });
+  return t('ui.city.wonder.raceBehind', {
+    rival: first.name,
+    verb: pluralName(first.name) ? 'are' : 'is',
+    wonder: theName(wonder),
+    pace,
+    needs: own !== null ? t('ui.city.wonder.raceNeeds', { city: cityName, n: own }) : '',
+    finish: pluralName(first.name) ? 'finish' : 'finishes',
+    city: cityName,
+    others,
+  });
 }

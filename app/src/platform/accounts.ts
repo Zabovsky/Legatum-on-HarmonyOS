@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { dropKeptTurn, gamesKeptHere, listAutosaves, listNewestTurns, readAutosaveText, type AutosaveDraft, type AutosaveRecord, type AutosaveTurn } from './autosaveStore';
 import { localGet, localSet, safeRemoveItem } from './storage';
+import { t } from '../l10n';
 
 /**
  * Optional Legatum accounts & cross-device cloud saves client (infra/accounts).
@@ -525,7 +526,7 @@ export async function requestSignInCode(
   email: string,
 ): Promise<{ ok: true; devCode?: string } | { ok: false; error: string }> {
   const base = accountsUrl();
-  if (!base) return { ok: false, error: 'Accounts are not enabled in this build.' };
+  if (!base) return { ok: false, error: t('ui.account.notEnabled') };
   try {
     const resp = await fetch(`${base}/v1/auth/request-code`, {
       method: 'POST',
@@ -533,12 +534,12 @@ export async function requestSignInCode(
       body: JSON.stringify({ email: email.trim() }),
     });
     if (!resp.ok) {
-      return { ok: false, error: await readErrorMessage(resp, 'Could not send a sign-in code. Try again.') };
+      return { ok: false, error: await readErrorMessage(resp, t('ui.account.sendCodeFailed')) };
     }
     const data = (await resp.json()) as { ok?: boolean; dev_code?: string };
     return { ok: true, ...(typeof data.dev_code === 'string' ? { devCode: data.dev_code } : {}) };
   } catch {
-    return { ok: false, error: 'Could not reach the accounts service. Check your connection and try again.' };
+    return { ok: false, error: t('ui.account.reachFailed') };
   }
 }
 
@@ -547,7 +548,7 @@ export async function verifySignInCode(
   code: string,
 ): Promise<{ ok: true; session: AccountSession } | { ok: false; error: string }> {
   const base = accountsUrl();
-  if (!base) return { ok: false, error: 'Accounts are not enabled in this build.' };
+  if (!base) return { ok: false, error: t('ui.account.notEnabled') };
   try {
     const resp = await fetch(`${base}/v1/auth/verify-code`, {
       method: 'POST',
@@ -555,11 +556,11 @@ export async function verifySignInCode(
       body: JSON.stringify({ email: email.trim(), code: code.replace(/\s+/g, '') }),
     });
     if (!resp.ok) {
-      return { ok: false, error: await readErrorMessage(resp, 'Could not verify that code. Try again.') };
+      return { ok: false, error: await readErrorMessage(resp, t('ui.account.verifyFailed')) };
     }
     const data = (await resp.json()) as { token?: string; account?: AccountInfo };
     if (!data.token || !data.account?.id || !data.account?.email) {
-      return { ok: false, error: 'Unexpected reply from the accounts service.' };
+      return { ok: false, error: t('ui.account.unexpectedReply') };
     }
     const session: AccountSession = { token: data.token, account: data.account };
     setSession(session);
@@ -567,7 +568,7 @@ export async function verifySignInCode(
     void syncAfterSignIn();
     return { ok: true, session };
   } catch {
-    return { ok: false, error: 'Could not reach the accounts service. Check your connection and try again.' };
+    return { ok: false, error: t('ui.account.reachFailed') };
   }
 }
 
@@ -587,14 +588,14 @@ export async function signOut(): Promise<void> {
 }
 
 /** No certain answer: the account may already be deleted. */
-const DELETE_UNCONFIRMED = 'We could not confirm your account was deleted. Check your connection and try again.';
+const deleteUnconfirmed = () => t('ui.account.deleteUnconfirmed');
 /** Signed out after such an answer: that is also what a deleted account looks like. The iPhone app says the same. */
-const MAYBE_DELETED = 'You have been signed out. Your account may already be deleted.';
+const maybeDeleted = () => t('ui.account.maybeDeleted');
 
 export async function deleteAccount(): Promise<{ ok: true } | { ok: false; error: string }> {
   const current = snapshot.session;
   const base = accountsUrl();
-  if (!current || !base) return { ok: false, error: 'You are not signed in.' };
+  if (!current || !base) return { ok: false, error: t('ui.account.notSignedIn') };
   const gen = sessionGeneration;
   try {
     const resp = await fetch(`${base}/v1/account`, {
@@ -608,22 +609,22 @@ export async function deleteAccount(): Promise<{ ok: true } | { ok: false; error
       forgetAccountGames(current.account.id);
       return { ok: true };
     }
-    if (!still) return { ok: false, error: 'Your session changed.' };
+    if (!still) return { ok: false, error: t('ui.account.sessionChanged') };
     if (resp.status === 401) {
-      const error = deleteInDoubt ? MAYBE_DELETED : 'You were signed out. Sign in again to delete your account.';
+      const error = deleteInDoubt ? maybeDeleted() : t('ui.account.signedOutDelete');
       setSession(null);
       return { ok: false, error };
     }
     // A server error may come after the account is gone.
     if (resp.status >= 500) {
       deleteInDoubt = {};
-      return { ok: false, error: DELETE_UNCONFIRMED };
+      return { ok: false, error: deleteUnconfirmed() };
     }
-    return { ok: false, error: await readErrorMessage(resp, 'Could not delete your account. Try again.') };
+    return { ok: false, error: await readErrorMessage(resp, t('ui.account.deleteFailed')) };
   } catch {
     // Signed out or in as someone else meanwhile: the doubt is not about the account here now.
     if (isCurrentSession(gen, current.account.id)) deleteInDoubt = {};
-    return { ok: false, error: DELETE_UNCONFIRMED };
+    return { ok: false, error: deleteUnconfirmed() };
   }
 }
 

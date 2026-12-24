@@ -36,6 +36,7 @@ import { wonderLostLine } from './wonderRace';
 import { renameSeats } from './buyCity';
 import { pluralName, pluralPeople, verbFor } from './plural';
 import { formatNumber } from './l10n/numbers';
+import { t } from './l10n';
 
 
 /** Core `MOVE_STOPPED_PREFIX`: the MoveBlocked reason that stops a move after repeated blocked turns. */
@@ -508,7 +509,11 @@ export function cityStrengthRule(city: Pick<CityView, 'walls'>, faction?: Factio
   const at = (design: number) => eraScaled(design, era);
   // The owner's own name for its Walls in every sentence ("+ 10 Castrum", "the Castrum bonus"; #2183).
   const walls = itemName({ kind: 'Building', building: 'Walls' }, faction);
-  return `City strength: ${at(10)} + ${at(2)} × population${city.walls ? ` + ${at(wallsStrength(faction))} ${walls}` : ''}, less damage. These numbers grow with its owner's era.`;
+  return t('ui.city.walls.strengthRule', {
+    base: at(10),
+    perPop: at(2),
+    walls: city.walls ? t('ui.city.walls.strengthWallsPart', { bonus: at(wallsStrength(faction)), walls }) : '',
+  });
 }
 /** The design-era strength a city's Walls add: Switzerland's Alpine Redoubt 15, every other Walls 10. */
 const wallsStrength = (faction?: Faction): number => (faction === 'Switzerland' ? 15 : 10);
@@ -519,8 +524,8 @@ const wallsStrength = (faction?: Faction): number => (faction === 'Switzerland' 
  */
 export function cityDefenceTip(city: CityView, faction?: Faction): string {
   const walls = itemName({ kind: 'Building', building: 'Walls' }, faction);
-  const bar = (city.walls_max_hp ?? 0) > 0 ? `Hits land on the ${walls} first. ` : '';
-  return `${bar}The city heals ${CITY_HEAL} health a turn, unless an enemy is next to it or hit it.`;
+  const bar = (city.walls_max_hp ?? 0) > 0 ? t('ui.city.walls.defenceTipBar', { walls }) : '';
+  return `${bar}${t('ui.city.walls.defenceTipHeal', { heal: CITY_HEAL })}`;
 }
 
 export const CITY_HEAL_RULE = `A city regains ${CITY_HEAL} health at the end of each turn, unless it took damage that turn or an enemy military unit is next to it. Empty to full takes ${CITY_HP / CITY_HEAL} turns.`;
@@ -533,7 +538,8 @@ export function wallsBarRule(city?: CityView, walls = 'Walls'): string {
   // with the level line in front (#2103); the Guide and the Walls build card keep the rule.
   // It follows the level line, which names the bar ("Alpine Redoubt 100 of 120 (…). Hits land on it first."); `walls`
   // is the owner's name for them, so the pronoun agrees.
-  return wallsRepairStatus(city) ?? `Hits land on ${walls === 'Walls' ? 'them' : 'it'} first.`;
+  const pluralWalls = walls === t('names.building.Walls');
+  return wallsRepairStatus(city) ?? t('ui.city.walls.hitsFirst', { pronoun: pluralWalls ? t('ui.city.walls.hitsThem') : t('ui.city.walls.hitsIt') });
 }
 function wallsRepairStatus(city?: CityView): string | null {
   const constantinople = Boolean(city?.constantinople_walls);
@@ -541,17 +547,17 @@ function wallsRepairStatus(city?: CityView): string | null {
   const breachedConstantinople = constantinople && (city?.walls_max_hp ?? 0) === 0;
   const damaged = city && (city.walls_max_hp ?? 0) > 0 && (city.walls_hp ?? 0) < (city.walls_max_hp ?? 0);
   if (!city || !d || (!damaged && !breachedConstantinople)) return null;
-  if (d.walls_repair_blocked) return 'Repair paused: an enemy military unit is next to the city.';
+  if (d.walls_repair_blocked) return t('ui.city.walls.repairBlocked');
   if (d.walls_repair_in === 0) {
-    if (breachedConstantinople) return `Rebuilding at ${CONSTANTINOPLE_WALLS_RECOVERY_PERCENT}% this turn.`;
+    if (breachedConstantinople) return t('ui.city.walls.rebuildPercent', { percent: CONSTANTINOPLE_WALLS_RECOVERY_PERCENT });
     const rate = constantinople
       ? Math.floor(((city.walls_max_hp ?? 0) * CONSTANTINOPLE_WALLS_RECOVERY_PERCENT) / 100)
       : WALLS_REPAIR_PER_TURN;
-    return `${constantinople ? 'Mending' : 'Repairing'} +${rate} a turn.`;
+    return t(constantinople ? 'ui.city.walls.mendingRate' : 'ui.city.walls.repairingRate', { rate });
   }
   if (typeof d.walls_repair_in === 'number' && d.walls_repair_in > 0) {
-    const verb = breachedConstantinople ? 'Rebuild' : 'Repair';
-    return `${verb} starts ${d.walls_repair_in === 1 ? 'next turn' : `in ${d.walls_repair_in} turns`}.`;
+    const key = breachedConstantinople ? 'ui.city.walls.rebuildStarts' : 'ui.city.walls.repairStarts';
+    return t(key, { when: d.walls_repair_in === 1 ? t('ui.city.walls.nextTurn') : t('ui.city.walls.inTurns', { n: d.walls_repair_in }) });
   }
   return null;
 }
@@ -562,11 +568,11 @@ function wallsRepairStatus(city?: CityView): string | null {
  */
 export function wallsBarLine(city: Pick<CityView, 'walls' | 'walls_level' | 'walls_upgrades' | 'walls_hp' | 'walls_max_hp'>, walls = 'Walls'): string {
   if ((city.walls_max_hp ?? 0) <= 0) return '';
-  const bar = `${walls} ${city.walls_hp ?? 0} of ${city.walls_max_hp}`;
+  const bar = t('ui.city.walls.barLine', { walls, hp: city.walls_hp ?? 0, max: city.walls_max_hp ?? 0 });
   if (!city.walls) return `${bar}.`;
   const level = wallLevelLabel(Math.max(1, city.walls_level ?? 1));
   const n = Math.min(city.walls_upgrades ?? 0, MAX_WALL_UPGRADES);
-  return `${bar} (level ${level}, ${n} of ${MAX_WALL_UPGRADES} upgrades).`;
+  return t('ui.city.walls.barLineLevel', { bar, level, n, max: MAX_WALL_UPGRADES });
 }
 export const WALLS_UNDER_ATTACK_NOTE = "Not while the city is under attack. Production waits.";
 
@@ -578,9 +584,9 @@ export const WALLS_UNDER_ATTACK_NOTE = "Not while the city is under attack. Prod
 export function cityHealStatus(city: CityView): { blocked: boolean; text: string } | null {
   const d = city.detail;
   if (!d || city.hp >= city.max_hp) return null;
-  if (d.heal_blocked) return { blocked: true, text: 'Not healing: an enemy military unit is next to it' };
+  if (d.heal_blocked) return { blocked: true, text: t('ui.city.walls.healBlocked') };
   const turns = d.turns_to_heal ?? Math.ceil((city.max_hp - city.hp) / CITY_HEAL);
-  return { blocked: false, text: `Heals +${CITY_HEAL} a turn · full ${turns <= 1 ? 'next turn' : `in ${turns} turns`}` };
+  return { blocked: false, text: turns <= 1 ? t('ui.city.walls.healsTurn', { heal: CITY_HEAL }) : t('ui.city.walls.healsTurns', { heal: CITY_HEAL, n: turns }) };
 }
 
 /**
@@ -592,18 +598,20 @@ export function cityFireStatus(view: PlayerView, city: CityView): { fires: boole
   const faction = unmetPlayer(view, city.owner) ? undefined : view.players.find((p) => p.id === city.owner)?.faction;
   const wall = itemName({ kind: 'Building', building: 'Walls' }, faction);
   // Core `data::never_walls`: a Mongol city never has Walls, so the status names the rule, not a fix.
-  if (!city.walls) return { fires: false, text: faction === 'Mongols' ? "Can't fire: Mongols never build Walls" : `No ${wall}: can't fire` };
-  if (!cityCanFire(city.walls, city.hp)) return { fires: false, text: "0 health: can't fire" };
-  return { fires: true, text: `${wall}: fires at units within 2 tiles` };
+  if (!city.walls) return { fires: false, text: faction === 'Mongols' ? t('ui.city.walls.fireNoWallsMongol') : t('ui.city.walls.fireNoWalls', { walls: wall }) };
+  if (!cityCanFire(city.walls, city.hp)) return { fires: false, text: t('ui.city.walls.fireNoHealth') };
+  return { fires: true, text: t('ui.city.walls.fireStatus', { walls: wall }) };
 }
 
 /** Each empire's first 2 military units are free (core `FREE_MILITARY_UNITS`); every extra costs 1 Gold/turn, 3 for Switzerland. Scouts and civilians never cost upkeep.
  * A production card's upkeep line, for a unit not yet built (legatum-ui: "every build card
  * shows its ongoing cost"). Undefined `upkeep` means a Scout or civilian (Settlers included): no upkeep. */
 export function upkeepText(upkeep?: UpkeepPreview | null): string {
-  if (!upkeep) return 'No upkeep';
-  if (upkeep.free) return `Upkeep: free (${upkeep.free_slots_left === 1 ? '1 more free unit' : `${upkeep.free_slots_left} more free units`})`;
-  return `Upkeep: −${upkeep.rate} Gold/turn`;
+  if (!upkeep) return t('ui.city.walls.noUpkeep');
+  if (upkeep.free) return t('ui.city.walls.upkeepFree', {
+    units: upkeep.free_slots_left === 1 ? t('ui.city.walls.oneMoreFreeUnit') : t('ui.city.walls.moreFreeUnits', { n: upkeep.free_slots_left }),
+  });
+  return t('ui.city.walls.upkeepCost', { rate: upkeep.rate });
 }
 
 /** A city's automatic shot (cities fire back): "Levy Reach fired on Switzerland' Spearman at …: −14 HP". */

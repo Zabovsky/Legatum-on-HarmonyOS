@@ -1,5 +1,6 @@
 import { capitalLine, type CapitalMark } from '../capitalMark';
 import { Amounts } from './Amounts';
+import { t } from '../l10n';
 import type { PlayerView } from '../types';
 
 /** The four-point house star, with the narrow waist of the map's filled mark or the wider one of its outlined (scored) form. */
@@ -15,7 +16,7 @@ const starPath = (r: number, waist: number) => {
 export function CapitalStarGlyph({ mark, size = 12 }: { mark: CapitalMark; size?: number }) {
   const scored = mark.scored === 'you';
   return (
-    <svg className="capital-star" width={size} height={size} viewBox="-6 -6 12 12" role="img" aria-label={scored ? 'Original capital, its VP held by you' : 'Original capital'}>
+    <svg className="capital-star" width={size} height={size} viewBox="-6 -6 12 12" role="img" aria-label={scored ? t('ui.city.capital.starScored') : t('ui.city.capital.originalCapital')}>
       <path d={starPath(5.4, scored ? 0.45 : 0.3)} fill={scored ? 'none' : mark.ink} stroke={mark.ink} strokeWidth={scored ? 1.1 : 0.6} strokeLinejoin="round" />
     </svg>
   );

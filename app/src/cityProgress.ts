@@ -5,6 +5,8 @@ import { itemName, projectPercent, sameItem, TERRAIN_NAME, terrainYieldsFor, WOR
 import { bearing } from './empires';
 import { distance, tileIndex } from './hex';
 import { nileYields } from './resources';
+import { t } from './l10n';
+import { counted } from './plural';
 import type { CityDetail, CityView, CityYields, Faction, Hex, PlayerView, ProductionItem, ProductionStall, Terrain, Yields } from './types';
 
 type GrowthState = 'growing' | 'starving' | 'stagnant' | 'shortage' | 'resisting';
@@ -82,14 +84,14 @@ const YIELD_NAMES: [keyof Yields, string][] = [['food', 'Food'], ['production', 
 
 /** "+2 Food, +1 Production" for a tile's yields; "no yield" when it has none. */
 export function yieldsText(y: Yields): string {
-  const parts = YIELD_NAMES.filter(([k]) => y[k] !== 0).map(([k, name]) => `${y[k] > 0 ? '+' : ''}${y[k]} ${name}`);
-  return parts.length ? parts.join(', ') : 'no yield';
+  const parts = YIELD_NAMES.filter(([k]) => y[k] !== 0).map(([k, name]) => `${y[k] > 0 ? '+' : ''}${y[k]} ${t(`ui.city.yields.${name.toLowerCase()}`)}`);
+  return parts.length ? parts.join(', ') : t('ui.city.growth.noYield');
 }
 
 /** Changed yields as before → after (e.g. "Food 2 → 4"). */
 export function yieldChangeText(before: Yields, after: Yields): string {
-  const parts = YIELD_NAMES.filter(([k]) => after[k] !== before[k]).map(([k, name]) => `${name} ${before[k]} → ${after[k]}`);
-  return parts.length ? parts.join(', ') : 'no yield change';
+  const parts = YIELD_NAMES.filter(([k]) => after[k] !== before[k]).map(([k, name]) => `${t(`ui.city.yields.${name.toLowerCase()}`)} ${before[k]} → ${after[k]}`);
+  return parts.length ? parts.join(', ') : t('ui.city.growth.noYieldChange');
 }
 
 /** Before → after yield forecast for building a bare-terrain improvement on a tile (with Egypt Nile rounding). */
@@ -122,7 +124,7 @@ export function claimSummary(city: CityView, view: PlayerView): ClaimSummary | n
   const claim = city.detail?.next_claim;
   if (!claim) return null;
   const terrain = view.tiles[tileIndex(claim.tile, view.width, view.height)]?.terrain;
-  const place = `${terrain ? TERRAIN_NAME[terrain] : 'Unexplored'} ${bearing(city.pos, claim.tile)}`;
+  const place = `${terrain ? TERRAIN_NAME[terrain] : t('ui.city.growth.placeUnexplored')} ${bearing(city.pos, claim.tile)}`;
   const ring = distance(city.pos, claim.tile);
   const recipient = !claim.worked ? view.cities
     .filter((other) => other.owner === city.owner && other.id !== city.id)
@@ -134,8 +136,8 @@ export function claimSummary(city: CityView, view: PlayerView): ClaimSummary | n
   const yields = claim.worked ? tileYields : { food: 0, production: 0, gold: 0, science: 0 };
   return {
     tile: claim.tile, worked: claim.worked, handoffTo: recipient?.name ?? null, ring, place, yields,
-    text: `claims ${place}`,
-    effect: claim.worked ? yieldsText(tileYields) : recipient ? `worked by ${recipient.name} after Ready` : 'no yield · blocks rivals',
+    text: t('ui.city.growth.claims', { place }),
+    effect: claim.worked ? yieldsText(tileYields) : recipient ? t('ui.city.growth.workedBy', { name: recipient.name }) : t('ui.city.growth.noYieldBlocks'),
   };
 }
 
@@ -152,11 +154,11 @@ export function productionStallText(
   if (!stall) return null;
   switch (stall.kind) {
     case 'Population': {
-      const subject = item ? itemName(item, faction) : 'This build';
-      return `Build stalled: ${subject} needs population ${stall.required} (${stall.available} after growth next turn). Its progress stays banked; grow the city or choose another build.`;
+      const subject = item ? itemName(item, faction) : t('ui.city.growth.stallPopulationDefault');
+      return t('ui.city.growth.stallPopulation', { subject, required: stall.required, available: stall.available });
     }
     case 'SpawnBlocked':
-      return 'Build stalled: no room for the new unit. Move a unit away from the city.';
+      return t('ui.city.growth.stallSpawn');
   }
 }
 
@@ -209,9 +211,11 @@ export function projectRate(
 ): string {
   if (project === 'Grow') {
     const gain = yields.total.food - 2 * population;
-    if (gain <= 0) return 'No surplus Food';
+    if (gain <= 0) return t('ui.city.growth.rateNoSurplus');
     const turns = Math.max(1, Math.ceil((growth.growth_threshold - growth.food_stored) / gain));
-    return `Grows in ${turns} turn${turns === 1 ? '' : 's'}`;
+    return t('ui.city.growth.rateGrowsIn', {
+      turns: counted(turns, t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few')),
+    });
   }
   const key = project === 'Gold' ? 'gold' : project === 'Science' ? 'science' : 'food';
   const line = yields.sources?.find((src) => src.label.startsWith(`${project} project (`));
@@ -219,10 +223,12 @@ export function projectRate(
   const made = line ? line.yields[key]
     : yields.sources?.length ? 0
     : Math.floor(Math.max(0, yields.total.production) * projectPercent(faction, project) / 100);
-  return `+${made} ${project}/turn`;
+  return t('ui.city.growth.ratePerTurn', { sign: '+', n: made, what: t(`ui.city.yields.${key}`) });
 }
 
 /** Grow's line when an item waits behind it: the core grows the city once, then starts that item (never, with no surplus). */
 export function growThenText(rate: string, next: string): string {
-  return rate.startsWith('Grows in') ? `${rate}, then ${next}` : `${rate}: ${next} waits`;
+  return rate.startsWith(t('ui.city.growth.growsPrefix')) || rate.startsWith('Grows in')
+    ? t('ui.city.growth.growThenGrows', { rate, next })
+    : t('ui.city.growth.growThenWait', { rate, next });
 }

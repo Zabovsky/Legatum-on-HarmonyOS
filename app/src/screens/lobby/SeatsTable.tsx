@@ -9,8 +9,15 @@ import { Tip } from '../../ui/Tip';
 import { MAX_PLAYERS } from '../../gameSetup';
 import { activeCount, addSlot, lockedFor, slotColorFactions, removeSlot, setSlot, slotKinds, type FactionChoice, type Lobby, type LobbyMode, type Slot, type SlotKind } from '../../lobby';
 import type { StagingState } from '../../staging';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
 
-const KIND_LABEL: Record<SlotKind, string> = { you: 'You', human: 'Human', ai: 'AI', closed: 'Closed' };
+function kindLabel(k: SlotKind): string {
+  if (k === 'you') return t('ui.lobby.kindYou');
+  if (k === 'human') return t('ui.lobby.kindHuman');
+  if (k === 'ai') return t('ui.lobby.kindAi');
+  return t('ui.lobby.kindClosed');
+}
 
 /** The staging room as seen from one browser. */
 export interface RoomView {
@@ -38,24 +45,25 @@ export function SeatsTable({
   onChange?: (l: Lobby) => void;
   room?: RoomView;
 }) {
+  useLanguage();
   const colored = slotColorFactions(lobby);
   // Single Player: only your own seat has a name, so it sits beside "You" and the faction gets the width.
   const compact = lobby.mode === 'solo';
   return (
     <section className="lobby-card lobby-seats">
       <div className="lobby-card-head">
-        <h3>Empires</h3>
+        <h3>{t('ui.lobby.empires')}</h3>
         <span className="muted">
-          {activeCount(lobby)} of {MAX_PLAYERS} seats
+          {t('ui.lobby.seatsCount', { n: activeCount(lobby), max: MAX_PLAYERS })}
         </span>
       </div>
-      <div className={`seat-table ${compact ? 'compact' : ''}`} role="table" aria-label="Seats">
+      <div className={`seat-table ${compact ? 'compact' : ''}`} role="table" aria-label={t('ui.lobby.seats')}>
         <div className="seat-row head" role="row">
           <span />
-          <span className="lbl">Seat</span>
-          {!compact && <span className="lbl">{room ? 'Player' : 'Name'}</span>}
-          <span className="lbl">Faction</span>
-          <span className="lbl">Team</span>
+          <span className="lbl">{t('ui.lobby.seatCol')}</span>
+          {!compact && <span className="lbl">{room ? t('ui.lobby.playerCol') : t('ui.lobby.nameCol')}</span>}
+          <span className="lbl">{t('ui.lobby.factionCol')}</span>
+          <span className="lbl">{t('ui.lobby.teamCol')}</span>
           <span />
         </div>
         {lobby.slots.map((s, i) => (
@@ -75,7 +83,7 @@ export function SeatsTable({
       </div>
       {onChange && lobby.slots.length < MAX_PLAYERS && (
         <button className="btn add-seat" onClick={() => onChange(addSlot(lobby))}>
-          + Add an AI empire
+          + {t('ui.lobby.addAiEmpire')}
         </button>
       )}
     </section>
@@ -89,8 +97,8 @@ function Occupancy({ room, seat }: { room: RoomView; seat: number }) {
   const releaseSeat = useGame((s) => s.releaseStagingSeat);
   const removePlayer = useGame((s) => s.removeStagingPlayer);
   const o = room.state.occupants[seat];
-  if (!o) return <span className="occupant empty">Open · waiting for a player…</span>;
-  const status = !o.connected ? 'disconnected' : o.is_host ? 'host' : o.ready ? 'Ready' : 'not ready';
+  if (!o) return <span className="occupant empty">{t('ui.lobby.openWaiting')}</span>;
+  const status = !o.connected ? t('ui.lobby.statusDisconnected') : o.is_host ? t('ui.lobby.statusHost') : o.ready ? t('ui.lobby.statusReady') : t('ui.lobby.statusNotReady');
   return (
     <span className={`occupant ${o.ready || o.is_host ? 'ready' : ''}`}>
       <span className="occupant-name">{o.name}</span>
@@ -131,10 +139,10 @@ function SeatRow({
 }) {
   const closed = slot.kind === 'closed';
   const kinds = slotKinds(mode);
-  const kindLabel = (k: SlotKind) => (mode === 'host' && k === 'human' ? 'Online player' : KIND_LABEL[k]);
+  const labelFor = (k: SlotKind) => (mode === 'host' && k === 'human' ? t('ui.lobby.kindOnlinePlayer') : kindLabel(k));
   const readOnly = !onChange;
   const networkSeat = !!room && (slot.kind === 'human' || slot.kind === 'you');
-  const youLabel = room?.guest ? 'Host' : mode === 'host' ? 'You · host' : 'You';
+  const youLabel = room?.guest ? t('ui.lobby.host') : mode === 'host' ? t('ui.lobby.youHost') : t('ui.lobby.kindYou');
   const mine = room?.guest && room.mySeat === index;
 
   let nameCell: ReactNode = null;
@@ -149,8 +157,8 @@ function SeatRow({
         className="lobby-input"
         value={slot.name}
         maxLength={24}
-        aria-label={`Seat ${index + 1} name`}
-        placeholder="Name"
+        aria-label={t('ui.lobby.seatNameAria', { n: index + 1 })}
+        placeholder={t('ui.lobby.namePlaceholder')}
         onChange={(e) => onChange?.({ name: e.target.value })}
       />
     );
@@ -160,32 +168,32 @@ function SeatRow({
       <span className="seat-swatch" aria-hidden />
       <span className={compact ? 'seat-who' : undefined}>
         {mine ? (
-          <span className="seat-you">You</span>
+          <span className="seat-you">{t('ui.lobby.kindYou')}</span>
         ) : !readOnly && mode === 'solo' && index === 0 ? (
           <select
             className="lobby-select"
             value={slot.kind}
-            aria-label="Seat 1 type"
+            aria-label={t('ui.lobby.seatTypeAria', { n: 1 })}
             onChange={(e) => onChange?.({ kind: e.target.value as SlotKind })}
           >
             <option value="you">{youLabel}</option>
-            <option value="ai">{kindLabel('ai')}</option>
+            <option value="ai">{labelFor('ai')}</option>
           </select>
         ) : slot.kind === 'you' ? (
           <span className="seat-you">{youLabel}</span>
         ) : readOnly || index === 0 || kinds.length < 2 ? (
           // A Single Player rival seat is always an AI: the × removes it, so there is nothing to choose.
-          <span className="seat-text muted">{kindLabel(slot.kind)}</span>
+          <span className="seat-text muted">{labelFor(slot.kind)}</span>
         ) : (
           <select
             className="lobby-select"
             value={slot.kind}
-            aria-label={`Seat ${index + 1} type`}
+            aria-label={t('ui.lobby.seatTypeAria', { n: index + 1 })}
             onChange={(e) => onChange?.({ kind: e.target.value as SlotKind })}
           >
             {kinds.map((k) => (
               <option key={k} value={k}>
-                {kindLabel(k)}
+                {labelFor(k)}
               </option>
             ))}
           </select>
@@ -196,13 +204,13 @@ function SeatRow({
       <span>
         {/* Every player picks their faction in their own seat's row; everyone else sees it there. */}
         {!closed && (mine && room?.onMyFaction ? (
-          <FactionPicker value={slot.faction} label="Your faction" onChange={room.onMyFaction} locked={lockedFor(slot)} />
+          <FactionPicker value={slot.faction} label={t('ui.lobby.yourFaction')} onChange={room.onMyFaction} locked={lockedFor(slot)} />
         ) : (
           // Online players pick their own faction; the greyed-out picker says so on hover or tap.
-          <Tip content={!readOnly && networkSeat && slot.kind === 'human' ? 'Each online player picks their own faction.' : null}>
+          <Tip content={!readOnly && networkSeat && slot.kind === 'human' ? t('ui.lobby.eachOnlinePicks') : null}>
             <FactionPicker
               value={slot.faction}
-              label={`Seat ${index + 1} faction`}
+              label={t('ui.lobby.seatFactionAria', { n: index + 1 })}
               locked={lockedFor(slot)}
               disabled={readOnly || (networkSeat && slot.kind === 'human')}
               onChange={(faction) => onChange?.({ faction })}
@@ -213,17 +221,17 @@ function SeatRow({
       <span>
         {!closed &&
           (readOnly ? (
-            <span className="seat-text">Team {slot.team + 1}</span>
+            <span className="seat-text">{t('ui.lobby.team', { n: slot.team + 1 })}</span>
           ) : (
             <select
               className="lobby-select"
               value={slot.team}
-              aria-label={`Seat ${index + 1} team`}
+              aria-label={t('ui.lobby.seatTeamAria', { n: index + 1 })}
               onChange={(e) => onChange?.({ team: Number(e.target.value) })}
             >
-              {Array.from({ length: MAX_PLAYERS }, (_, t) => (
-                <option key={t} value={t}>
-                  Team {t + 1}
+              {Array.from({ length: MAX_PLAYERS }, (_, team) => (
+                <option key={team} value={team}>
+                  {t('ui.lobby.team', { n: team + 1 })}
                 </option>
               ))}
             </select>
@@ -231,7 +239,7 @@ function SeatRow({
       </span>
       <span>
         {canRemove && (
-          <button className="x seat-remove" onClick={onRemove} title="Remove this seat" aria-label={`Remove seat ${index + 1}`}>
+          <button className="x seat-remove" onClick={onRemove} title={t('ui.lobby.removeSeatTitle')} aria-label={t('ui.lobby.removeSeatAria', { n: index + 1 })}>
             <Icon name="ui-cross" size={11} />
           </button>
         )}

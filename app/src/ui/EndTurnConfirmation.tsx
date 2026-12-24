@@ -8,6 +8,8 @@ import { closeTips } from './Tip';
 import { Icon } from './bits';
 import { availableWords, pointsAvailable, sourceList } from '../pointsAvailable';
 import { openPoints } from './ageCard/openPoints';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 import './EndTurnConfirmation.css';
 
 
@@ -18,26 +20,27 @@ import './EndTurnConfirmation.css';
 export function endTurnPrimaryLabel(first: PendingDecision | null | undefined, away: readonly Pick<AwayPlayer, 'name'>[]): string {
   if (!first) {
     const who = namesList(away.map((a) => a.name));
-    return away.length ? (away.length === 1 ? `Wait for ${who}` : 'Wait for them') : 'Keep planning';
+    return away.length ? (away.length === 1 ? t('ui.game.endTurn.waitFor', { who }) : t('ui.game.endTurn.waitForThem')) : t('ui.game.common.keepPlanning');
   }
   switch (first.kind) {
-    case 'diplomacy': return first.call ? 'Answer call to arms' : 'Answer offer';
-    case 'siege': return 'Go to the city';
+    case 'diplomacy': return first.call ? t('ui.game.seatbar.answerCall') : t('ui.game.seatbar.answerOffer');
+    case 'siege': return t('ui.game.endTurn.goToCity');
     case 'goal': return first.act ?? first.title;
     case 'freeTechs': return first.label;
     case 'promotion': {
       const unit = (first.label.split(':')[0] ?? '').replace(/^Promote\s+/, '').trim();
-      return unit ? `Promote the ${unit}` : 'Promote the unit';
+      return unit ? t('ui.game.endTurn.promoteThe', { unit }) : t('ui.game.endTurn.promoteTheUnit');
     }
-    case 'treasury': return 'Fix the treasury';
-    case 'unit': return `Give the ${(first.label.split(':')[0] ?? '').replace(/ #\d+$/, '')} orders`;
-    case 'air': return 'Review the aircraft';
-    case 'city': return 'Choose production';
-    case 'research': return 'Choose research';
+    case 'treasury': return t('ui.game.endTurn.fixTreasury');
+    case 'unit': return t('ui.game.endTurn.giveOrders', { unit: (first.label.split(':')[0] ?? '').replace(/ #\d+$/, '') });
+    case 'air': return t('ui.game.endTurn.reviewAircraft');
+    case 'city': return t('ui.game.seatbar.chooseProduction');
+    case 'research': return t('ui.game.seatbar.chooseResearch');
   }
 }
 
 export function EndTurnConfirmation({ onConfirm }: { onConfirm: () => void }) {
+  useLanguage();
   const review = useGame((s) => s.endTurnConfirmation);
   const views = useGame((s) => s.views);
   const orders = useGame((s) => s.orders);
@@ -84,14 +87,14 @@ export function EndTurnConfirmation({ onConfirm }: { onConfirm: () => void }) {
   const go = claim ? claim.title : endTurnPrimaryLabel(first, away);
   return <dialog ref={dialog} className="modal end-turn-confirmation" aria-labelledby={title} aria-describedby={away.length || pending.length ? description : pointsLine}
     onCancel={(e) => { e.preventDefault(); close(); }}>
-    <button className="icon-btn end-turn-close" onClick={close} aria-label="Keep planning" title="Keep planning (Esc)"><Icon name="ui-cross" size={14} /></button>
-    <h2 id={title}>{pending.length ? 'End turn with decisions pending?' : points.vp ? 'End turn with VP unclaimed?' : `End the turn without ${who}?`}</h2>
+    <button className="icon-btn end-turn-close" onClick={close} aria-label={t('ui.game.common.keepPlanning')} title={t('ui.game.endTurn.keepPlanningTitle')}><Icon name="ui-cross" size={14} /></button>
+    <h2 id={title}>{pending.length ? t('ui.game.endTurn.pendingTitle') : points.vp ? t('ui.game.endTurn.vpTitle') : t('ui.game.endTurn.withoutWho', { who })}</h2>
     <p id={description} hidden={!away.length && !pending.length}>
       {away.length > 0 && <>{awayLine(away, 'turn')}{pending.length ? ' ' : ''}</>}
-      {pending.length > 0 && <>{pending.length === 1 ? 'This still needs you.' : `These ${pending.length} still need you.`} Units without orders stay put and come back next turn.</>}
+      {pending.length > 0 && <>{pending.length === 1 ? t('ui.game.endTurn.oneNeeds') : t('ui.game.endTurn.manyNeed', { n: pending.length })} {t('ui.game.endTurn.stayPut')}</>}
     </p>
     {pending.length > 0 && <ul>{pending.map((d) => <li key={`${d.kind}-${'id' in d ? d.id : ''}`}>{keepTurns(d.label)}</li>)}</ul>}
-    {points.vp > 0 && <p id={pointsLine} className="end-turn-points" data-testid="end-turn-points"><b>{availableWords(points.vp)}</b>: you can {sourceList(points)}.</p>}
+    {points.vp > 0 && <p id={pointsLine} className="end-turn-points" data-testid="end-turn-points"><b>{availableWords(points.vp)}</b>: {t('ui.game.endTurn.pointsTail', { sources: sourceList(points) })}</p>}
     {offline && <p className="act-reason" role="status">{noConnectionReason(conn)}</p>}
     <div className="end-turn-actions">
       <button ref={firstButton} className="btn primary" disabled={blocked} onClick={() => {
@@ -99,7 +102,7 @@ export function EndTurnConfirmation({ onConfirm }: { onConfirm: () => void }) {
         if (claim) openPoints(claim);
         else if (first) useGame.getState().openDecision(first);
       }}>{go}</button>
-      <button className="btn" disabled={blocked} onClick={onConfirm}>End turn anyway</button>
+      <button className="btn" disabled={blocked} onClick={onConfirm}>{t('ui.game.endTurn.endAnyway')}</button>
     </div>
   </dialog>;
 }

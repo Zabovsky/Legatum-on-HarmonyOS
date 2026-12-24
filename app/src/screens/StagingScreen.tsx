@@ -10,8 +10,11 @@ import { canTakeSeat, everyoneReady, lobbyFromStaging } from '../staging';
 import { LobbyFrame, Victory } from './LobbyScreen';
 import { SeatsTable } from './lobby/SeatsTable';
 import { Settings } from './lobby/Settings';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 
 export function StagingScreen() {
+  useLanguage();
   const staging = useGame((s) => s.staging);
   const mySeat = useGame((s) => s.stagingSeat);
   const connected = useGame((s) => s.stagingConnected);
@@ -37,10 +40,10 @@ export function StagingScreen() {
 
   if (!staging) {
     return (
-      <LobbyFrame title="Game room" onBack={back} error={error}>
+      <LobbyFrame title={t('ui.lobby.roomTitle')} onBack={back} error={error}>
         <div className="waiting-host staging-wait">
           <div className="spinner" />
-          Waiting for the host to open a game room…
+          {t('ui.lobby.waitingHostOpen')}
         </div>
       </LobbyFrame>
     );
@@ -51,7 +54,7 @@ export function StagingScreen() {
   const allReady = everyoneReady(staging);
   const host = staging.occupants[0]?.name;
   const leaveReason = !connected ? connectionFirst('leave')
-    : leaving ? 'Leaving your seat…' : null;
+    : leaving ? t('ui.lobby.leavingSeat') : null;
 
   const renderOpen = (seat: number) => {
     const o = staging.occupants[seat];
@@ -62,7 +65,7 @@ export function StagingScreen() {
             className="lobby-input"
             value={name}
             maxLength={24}
-            aria-label="Your name"
+            aria-label={t('ui.title.yourName')}
             onChange={(e) => {
               setName(e.target.value);
               rememberPlayerName(e.target.value);
@@ -76,13 +79,13 @@ export function StagingScreen() {
       return (
         <span className={`occupant ${o.ready ? 'ready' : ''}`}>
           <span className="occupant-name">{o.name}</span>
-          <span className="occupant-status">{!o.connected ? 'Reserved — ask the host to open this seat' : o.ready ? <><Icon name="ui-check" size={12} className="ui-mark" /> Ready</> : 'not ready'}</span>
+          <span className="occupant-status">{!o.connected ? t('ui.lobby.reservedAskHost') : o.ready ? <><Icon name="ui-check" size={12} className="ui-mark" /> {t('ui.lobby.statusReady')}</> : t('ui.lobby.statusNotReady')}</span>
         </span>
       );
     }
     return (
       <button className="btn primary take-seat" disabled={mySeat !== null || (locked && !codeText)} onClick={() => g().takeStagingSeat(seat, name.trim() || 'Player')}>
-        Take seat
+        {t('ui.lobby.takeSeat')}
       </button>
     );
   };
@@ -93,23 +96,23 @@ export function StagingScreen() {
       <div className="lobby-dock-status" role="status">
         <div className="lobby-dock-note">
           {mySeat === null
-            ? 'Take an open seat to play.'
+            ? t('ui.lobby.takeOpenSeat')
             : allReady
-              ? 'Everyone is Ready. Waiting for the host to start…'
+              ? t('ui.lobby.everyoneReadyWaitHost')
               : me?.ready
-                ? 'Waiting for the other players to be Ready.'
-                : 'Choose your faction in your row, then press Ready.'}
+                ? t('ui.lobby.waitingOthersReady')
+                : t('ui.lobby.chooseFactionReady')}
         </div>
         {leaveReason && <div id="leave-seat-reason">{leaveReason}</div>}
       </div>
       {mySeat !== null && me && (
         <>
           <button className="btn quiet" disabled={!!leaveReason} aria-describedby={leaveReason ? 'leave-seat-reason' : undefined} onClick={() => g().leaveStagingSeat()}>
-            Leave seat
+            {t('ui.lobby.leaveSeat')}
           </button>
           <button className={`btn big lobby-go ${me.ready ? '' : 'primary needs-ready'}`} onClick={() => g().setStagingReady(!me.ready)}>
-            {me.ready ? <><Icon name="ui-check" size={14} className="ui-mark" /> Ready</> : 'Ready'}
-            <span className="btn-sub">{me.ready ? 'Click to change your mind' : 'Lock in your seat and faction'}</span>
+            {me.ready ? <><Icon name="ui-check" size={14} className="ui-mark" /> {t('ui.lobby.statusReady')}</> : t('ui.lobby.statusReady')}
+            <span className="btn-sub">{me.ready ? t('ui.lobby.clickChangeMind') : t('ui.lobby.lockInTeam')}</span>
           </button>
         </>
       )}
@@ -117,7 +120,7 @@ export function StagingScreen() {
   );
 
   return (
-    <LobbyFrame title="Game room" subtitle={`${host ? `Hosted by ${host}` : 'You joined this game'}. The host sets the map and starts the game.`} onBack={back} error={error} dock={dock}>
+    <LobbyFrame title={t('ui.lobby.roomTitle')} subtitle={`${host ? t('ui.lobby.hostedBy', { host }) : t('ui.lobby.youJoined')}. ${t('ui.lobby.hostSetsMap')}`} onBack={back} error={error} dock={dock}>
       {locked && mySeat === null && <JoinCodeField />}
       <div className="lobby-body">
         <SeatsTable

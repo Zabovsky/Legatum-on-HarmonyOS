@@ -9,9 +9,12 @@ import { Icon } from '../../ui/index';
 import { Page, Portrait } from '../kit/Page';
 import { FactionPager, type PagerSeat } from './FactionPager';
 import { peopleCard, ROSTER_CHOICES } from './peopleCard';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
 import './pregame.css';
 
 export function PeopleRoster({ value, seat, onPick, onClose }: { value: FactionChoice; seat: PagerSeat; onPick: (f: FactionChoice) => void; onClose: () => void }) {
+  useLanguage();
   const [viewing, setViewing] = useState<FactionChoice | null>(null);
   const scrollTop = useRef(0);
   const pageRef = useRef<HTMLDivElement>(null);
@@ -63,8 +66,8 @@ export function PeopleRoster({ value, seat, onPick, onClose }: { value: FactionC
                   </span>
                   <span className="m-tile-name">{name}</span>
                   <span className="m-tile-id">{identity}</span>
-                  {locked && <span className="m-tile-meta"><Icon name="mark-lock" size={11} />Paid</span>}
-                  {!locked && beta && <span className="m-tile-meta">Beta</span>}
+                  {locked && <span className="m-tile-meta"><Icon name="mark-lock" size={11} />{t('ui.setup.paid')}</span>}
+                  {!locked && beta && <span className="m-tile-meta">{t('ui.setup.beta')}</span>}
                 </button>
               </li>
             );

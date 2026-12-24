@@ -10,7 +10,9 @@ import type { Faction } from '../../types';
 import { Amounts } from '../../ui/Amounts';
 import { useGuide } from '../../ui/guideState';
 import { Icon } from '../../ui/index';
-import { peopleCard, ROSTER_CHOICES, RULES_LINK } from './peopleCard';
+import { peopleCard, ROSTER_CHOICES } from './peopleCard';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
 
 export interface PagerSeat {
   /** "Your people", "Choose an opponent", "Choose an empire". */
@@ -28,6 +30,7 @@ export function FactionPager({ value, choices = ROSTER_CHOICES, seat, onPick, on
   onPick: (f: FactionChoice) => void;
   onClose: () => void;
 }) {
+  useLanguage();
   const [at, setAt] = useState(() => Math.max(0, choices.indexOf(value)));
   // Which way the last move went: the painting slides in from that side (pregame.css; off with reduced motion or
   // with Map animations off in Settings).
@@ -54,30 +57,30 @@ export function FactionPager({ value, choices = ROSTER_CHOICES, seat, onPick, on
   const locked = f !== 'Random' && seat.locked?.(f) === true;
   const card = peopleCard(f);
   const art = f === 'Random' ? RANDOM_PORTRAIT_URL : largePortraitUrl(f) ?? leaderPortraitUrl(f);
-  const verb = locked ? `${card.name} is a paid faction` : seat.own ? card.play : card.choose;
+  const verb = locked ? t('ui.setup.paidFactionName', { name: card.name }) : seat.own ? card.play : card.choose;
 
   return (
     <main className="m-page m-pager" data-testid="faction-pager" data-faction={f} onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => { start.current = null; }}
       onKeyDown={(e) => { if (e.key === 'ArrowRight') go(at + 1, 'next'); else if (e.key === 'ArrowLeft') go(at - 1, 'prev'); else if (e.key === 'Escape') onClose(); }}>
       <div className="m-pager-art" aria-hidden="true">{art && <img key={f} src={art} alt="" loading="eager" draggable={false} className={animate && dir ? `m-slide-${dir}` : undefined} />}</div>
       <header className="m-pager-top">
-        <button type="button" className="m-back m-pager-back" aria-label="Back" onClick={() => { touchHaptic('select'); onClose(); }}>
+        <button type="button" className="m-back m-pager-back" aria-label={t('ui.common.back')} onClick={() => { touchHaptic('select'); onClose(); }}>
           <Icon name="ui-chevron-down" size={20} className="m-chev-l" />
         </button>
         <span className="m-pager-seat">{seat.title}</span>
       </header>
       <section className="m-pager-sheet" aria-live="polite" aria-labelledby="m-pager-name">
         <div className="m-pager-read">
-          <h1 id="m-pager-name">{card.name}{card.beta && <span className="m-tag">Beta</span>}</h1>
+          <h1 id="m-pager-name">{card.name}{card.beta && <span className="m-tag">{t('ui.setup.beta')}</span>}</h1>
           {card.motto && <p className="m-pager-motto">{card.motto}</p>}
           <ul className="m-pager-lines">
             {card.note && <li><Icon name="ui-random" size={20} /><span>{card.note}</span></li>}
             {card.strengths.map((text, i) => <li key={`s${i}`}><Icon name="ui-trend-up" size={20} className="m-good" /><span><Amounts text={text} /></span></li>)}
             {card.price && <li><Icon name="ui-trend-down" size={20} className="m-bad" /><span><Amounts text={card.price} /></span></li>}
             {card.goal && <li className="m-pager-goal"><Icon name="vp" size={20} /><span><b>{card.goal.name}</b> · <Amounts text={card.goal.terms} /></span></li>}
-            {locked && <li><Icon name="mark-lock" size={20} /><span>A paid faction. AI empires can play it.</span></li>}
+            {locked && <li><Icon name="mark-lock" size={20} /><span>{t('ui.setup.paidLine')}</span></li>}
           </ul>
-          {f !== 'Random' && <button type="button" className="m-link m-pager-rules" onClick={() => useGuide.getState().show('factions')}>{RULES_LINK}</button>}
+          {f !== 'Random' && <button type="button" className="m-link m-pager-rules" onClick={() => useGuide.getState().show('factions')}>{t('ui.setup.rulesLink')}</button>}
         </div>
         <button type="button" className="m-go" disabled={locked} data-testid="pager-play" onClick={() => { touchHaptic('select'); onPick(f); }}>{verb}</button>
       </section>

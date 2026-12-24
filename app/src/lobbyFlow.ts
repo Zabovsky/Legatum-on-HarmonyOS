@@ -9,6 +9,9 @@ import { rememberedSeat, rememberSeat } from './remote';
 import { buildSetup, newLobby, problems, rememberDifficulty, levelOf, setSlot, type Lobby, type LobbyMode } from './lobby';
 import { closeStaging, configFromLobby, everyoneReady, lobbyFromStaging, withOccupants, stagingEnabled, startStaging, settingsAcknowledged, StagingSettingsWriter, type StagingConfig } from './staging';
 import { randomSeed } from './screens/lobby/randomSeed';
+import { t } from './l10n';
+import { FACTION_INFO } from './data';
+import type { Faction } from './types';
 
 export { randomSeed };
 import { rememberPlayerName, savedPlayerName } from './platform/online';
@@ -26,6 +29,12 @@ function hostNamed(lobby: Lobby, mode: LobbyMode): Lobby {
 
 /** The saved game a new game would replace: asked about before Start goes ahead. */
 export interface Replacing { label: string; turn: number }
+
+function replacingPeoples(faction: string | undefined): string | null {
+  const names = (faction ?? '').split(' & ').filter((f): f is Faction => f in FACTION_INFO).map((f) => FACTION_INFO[f].name);
+  if (!names.length) return null;
+  return names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(t('names.teamJoin'));
+}
 
 export function useLobbyFlow() {
   const mode = useGame((s) => s.setupMode);
@@ -52,7 +61,7 @@ export function useLobbyFlow() {
     // The host's own name is the one offered next time.
     if (mode === 'host' && next.slots[0]?.name !== lobby?.slots[0]?.name) rememberPlayerName(next.slots[0]?.name ?? '');
     const changedLevel = lobby && levelOf(next) !== levelOf(lobby);
-    if (!rememberDifficulty(next) && changedLevel) set({ error: 'AI level could not be saved on this device. It will reset when you leave this lobby.' });
+    if (!rememberDifficulty(next) && changedLevel) set({ error: t('ui.lobby.aiLevelNotSaved') });
     setDraft({
       lobby: next,
       writeSettings: writeSettings || JSON.stringify(configFromLobby(next)) !== JSON.stringify(lobby && configFromLobby(lobby)),
@@ -84,7 +93,7 @@ export function useLobbyFlow() {
     if (useGame.getState().busy) return;
     if (room) {
       const closingRoomId = useGame.getState().staging?.room_id ?? restoringRoomId ?? rememberedSeat()?.roomId;
-      set({ busy: 'Closing the game room…', error: null });
+      set({ busy: t('ui.lobby.closingRoom'), error: null });
       useGame.getState().exitStaging();
       // Drain settings and close before showing Host Game again: a delayed DELETE would
       // otherwise close the next room. Keep the existing best-effort handling of close errors.
@@ -97,16 +106,16 @@ export function useLobbyFlow() {
   // What everyone sees: network players' own names and factions in their seats.
   const shown = lobby && staging ? withOccupants(lobby, staging) : lobby;
   const blockers = lobby ? problems(lobby) : [];
-  if (room && !staging) blockers.push('Opening the game room…');
-  else if (room && !synced) blockers.push('Saving the latest settings…');
-  else if (room && staging && !everyoneReady(staging)) blockers.push('Waiting for every online seat to be taken and Ready.');
+  if (room && !staging) blockers.push(t('ui.lobby.openingRoom'));
+  else if (room && !synced) blockers.push(t('ui.lobby.savingSettings'));
+  else if (room && staging && !everyoneReady(staging)) blockers.push(t('ui.lobby.waitingOnlineReady'));
 
   const begin = (l: Lobby) => startGame(buildSetup(l), { liveFeedback: l.liveFeedback === true });
   const start = () => {
     if (!lobby || blockers.length || busy) return;
     if (room) {
-      set({ busy: 'Starting…', error: null });
-      startStaging().catch((e) => set({ busy: null, error: `Could not start: ${e instanceof Error ? e.message : String(e)}` }));
+      set({ busy: t('ui.lobby.starting'), error: null });
+      startStaging().catch((e) => set({ busy: null, error: t('ui.lobby.couldNotStart', { detail: e instanceof Error ? e.message : String(e) }) }));
       return;
     }
     const setup = buildSetup(lobby);
@@ -118,7 +127,7 @@ export function useLobbyFlow() {
     checking.current = true;
     void listAutosaves().then(([newest]) => {
       checking.current = false;
-      if (newest) setReplacing({ label: newest.faction || newest.label, turn: newest.turn });
+      if (newest) setReplacing({ label: replacingPeoples(newest.faction) ?? newest.label, turn: newest.turn });
       else begin(lobby);
     });
   };
@@ -148,7 +157,7 @@ function useStagingHost(room: boolean, lobby: Lobby | null, writeSettings: boole
       }
       setAcknowledged(saved);
       g.set({ error: null });
-    }, (e) => useGame.getState().set({ error: `Could not open the game room: ${e instanceof Error ? e.message : String(e)}` }));
+    }, (e) => useGame.getState().set({ error: t('ui.lobby.couldNotOpenRoom', { detail: e instanceof Error ? e.message : String(e) }) }));
     return () => { void writer.current?.stop(); };
   }, [room]);
   useEffect(() => {

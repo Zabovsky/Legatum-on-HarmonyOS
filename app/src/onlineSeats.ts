@@ -4,6 +4,7 @@
 import { unmetPlayer } from './empires';
 import type { NetState } from './store';
 import type { Faction, PlayerView } from './types';
+import { t } from './l10n';
 
 export interface SeatRow {
   seat: number;
@@ -26,6 +27,29 @@ export interface SeatRow {
   canOpen: boolean;
   /** The host may take this player out of the seat. */
   canRemove: boolean;
+}
+
+/** The display words for a seat's status; the stored value stays English for the screens' checks. */
+export function seatStatusText(status: SeatRow['status']): string {
+  switch (status) {
+    case 'Ready': return t('ui.game.status.ready');
+    case 'Planning': return t('ui.game.status.planning');
+    case 'Away': return t('ui.game.status.away');
+    case 'Away · AI plays': return t('ui.game.status.awayAi');
+    case 'Observing': return t('ui.game.status.observing');
+  }
+}
+
+/** The connection in a word for the seat list; a player's own name passes through. */
+export function seatConnText(conn: string): string {
+  switch (conn) {
+    case 'online': return t('ui.game.status.online');
+    case 'reconnecting:': return t('ui.game.status.reconnecting');
+    case 'offline': return t('ui.game.status.offline');
+    case 'open': return t('ui.game.status.open');
+    case 'not connected': return t('ui.game.status.notConnected');
+    default: return conn;
+  }
 }
 
 export function seatRows(net: Pick<NetState, 'seats' | 'mySeat' | 'conn' | 'status'>, view: PlayerView | null, myReady: boolean, myOrders: number): SeatRow[] {

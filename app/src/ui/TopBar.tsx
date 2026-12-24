@@ -12,7 +12,7 @@ import { GameMenu } from './GameMenu';
 import { SupplyChips } from './SupplyChips';
 import { Wordmark } from '../brand/ornaments';
 import { itemName } from '../data';
-import { bankruptcyWarning, FORECAST_ASSUMPTIONS } from './forecastWarnings';
+import { bankruptcyWarning } from './forecastWarnings';
 import { ScienceHoverSummary } from './ScienceHover';
 import { Amount, Amounts, Quantity } from './Amounts';
 import { CitiesButton } from './CitiesOverview';
@@ -26,6 +26,8 @@ import './eraChip.css';
 import { PointReadyChip } from './ageCard/PointReadyChip';
 import { counted } from '../plural';
 import { isScoreGame, LAST_TURNS_WARNING } from '../score';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 
 /**
  * Desktop and tablet top bar compaction, in order: each step hides more secondary text (all of it
@@ -69,6 +71,7 @@ function useTopBarCompaction(ref: RefObject<HTMLElement | null>) {
 }
 
 export function TopBar() {
+  useLanguage();
   const view = useGame((s) => (s.views ? s.views[s.seat] : null));
   const observer = useGame((s) => s.observer);
   const spectator = useGame((s) => s.spectator);
@@ -104,26 +107,30 @@ export function TopBar() {
   const decadence = decadenceRules(view.rule_experiments).decadenceSlope > 0 ? mePublic?.decadence_percent ?? 0 : 0;
   const queued = e.gold - gold;
   const goldNotes = <>
-    {queued > 0 && <div className="bd-note" data-testid="queued-gold-note">Treasury {e.gold} · queued this turn −{queued} · left to spend {gold}</div>}
+    {queued > 0 && <div className="bd-note" data-testid="queued-gold-note">{t('ui.game.gold.queuedNote', { gold: e.gold, queued, left: gold })}</div>}
     {decadence > 0 && mePublic && <DecadenceNote percent={decadence} lead={mePublic.lead_percent ?? 0} />}
-    <div className="bd-note" data-testid="desert-note">If your treasury cannot pay your upkeep, a unit deserts.</div>
+    <div className="bd-note" data-testid="desert-note">{t('ui.game.gold.desertNote')}</div>
   </>;
   const goldSummary = [
-    queued > 0 ? `Treasury ${e.gold}, ${queued} queued this turn` : '',
-    decadence > 0 ? `Decadence −${decadence}% of growth, Production, Gold and Science` : '',
+    queued > 0 ? t('ui.game.topbar.queuedSummary', { gold: e.gold, queued }) : '',
+    decadence > 0 ? t('ui.game.topbar.decadenceSummary', { percent: decadence }) : '',
   ].filter(Boolean).join(' · ');
   const warning = bankruptcy && e.bankruptcy ? <>
     <div><Amounts text={bankruptcy} /></div>
-    <BreakdownTable b={e.bankruptcy.gold} title="Next turn Gold before bankruptcy" />
-    <div className="bd-note">{FORECAST_ASSUMPTIONS}</div>
+    <BreakdownTable b={e.bankruptcy.gold} title={t('ui.game.gold.nextTurnBeforeBankruptcy')} />
+    <div className="bd-note">{t('ui.game.gold.forecastAssumptions')}</div>
   </> : null;
   const lastTurn = effectiveTurnLimit(view.turn_limit);
   const continued = !!view.continued_after_victory;
   const shownTurn = endTurn(view);
   const turnTip = continued
-    ? `After victory, VP and the turn limit no longer end play. ${calendarNote()}`
-    : shownTurn >= lastTurn && isScoreGame(view) ? `Final turn. The highest score wins when it ends. ${calendarNote()}`
-    : `${counted(Math.max(0, lastTurn - shownTurn), 'turn')} until turn ${lastTurn}, when the team with the ${isScoreGame(view) ? 'highest score' : 'most VP'} wins. ${calendarNote()}`;
+    ? t('ui.game.topbar.afterVictoryTip', { note: calendarNote() })
+    : shownTurn >= lastTurn && isScoreGame(view) ? t('ui.game.topbar.finalTurnTip', { note: calendarNote() })
+    : t(isScoreGame(view) ? 'ui.game.topbar.turnLimitScore' : 'ui.game.topbar.turnLimitVp', {
+      left: counted(Math.max(0, lastTurn - shownTurn), t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few')),
+      last: lastTurn,
+      note: calendarNote(),
+    });
   return (
     <header ref={bar} className="topbar" data-overlay-slot="top-bar">
       <div className="brand">
@@ -131,19 +138,19 @@ export function TopBar() {
       </div>
       <div className="tb-stats">
         {godView ? (
-          <span className="obs-god-badge" data-testid="obs-god-badge">{observer.active ? 'Observer' : 'Spectating'} · God view</span>
+          <span className="obs-god-badge" data-testid="obs-god-badge">{t('ui.game.topbar.observerGod', { who: t(observer.active ? 'ui.game.topbar.observer' : 'ui.game.topbar.spectating') })}</span>
         ) : <>
         {observer.active && (
           <span className="obs-seat-badge" data-testid="obs-seat-badge">{empireOfPlayer(view, view.me)}</span>
         )}
         {spectatorEmpire && (
-          <span className="obs-seat-badge" data-testid="obs-seat-badge">Viewing {empireOfPlayer(view, view.me)}</span>
+          <span className="obs-seat-badge" data-testid="obs-seat-badge">{t('ui.game.topbar.viewing', { empire: empireOfPlayer(view, view.me) })}</span>
         )}
         {teamFogSpectator && (
-          <span className="obs-seat-badge" data-testid="obs-team-fog-badge">Observing · Team vision</span>
+          <span className="obs-seat-badge" data-testid="obs-team-fog-badge">{t('ui.game.topbar.teamFog')}</span>
         )}
         {view.players.find((p) => p.id === view.me)?.faction !== 'Inca' && (
-          <Tip content={<><BreakdownTable b={e.gold_per_turn} title="Gold per turn" />{goldNotes}</>} summary={goldSummary ? `Gold per turn: ${e.gold_per_turn.total} · ${goldSummary}` : undefined} className="stat gold-stat">
+          <Tip content={<><BreakdownTable b={e.gold_per_turn} title={t('ui.game.gold.goldPerTurn')} />{goldNotes}</>} summary={goldSummary ? t('ui.game.topbar.goldSummary', { total: e.gold_per_turn.total, summary: goldSummary }) : undefined} className="stat gold-stat">
             <YieldIcon k="gold" size={16} />
             <b data-celebration-counter="gold">{gold}<CounterDelta counter="gold" /></b>
             <HoardReadout view={view} gold={gold} />
@@ -153,15 +160,15 @@ export function TopBar() {
         <TombReadout view={view} />
         {warning && e.bankruptcy && (
           <Tip className="gold-warning" content={warning}>
-            <span className="gold-warning-text"><b><Icon name="ui-alert" size={13} className="ui-mark" /> <span className="gw-name">Treasury </span><Quantity value={e.bankruptcy.gold.total} unit="Gold" /><span className="gw-long"> next turn</span></b><span className="gw-long"> {e.bankruptcy.disband ? `${itemName({ kind: 'Unit', unit: e.bankruptcy.disband.kind }, view.players.find((p) => p.id === view.me)?.faction)} will be disbanded` : 'treasury resets to 0'}</span></span>
+            <span className="gold-warning-text"><b><Icon name="ui-alert" size={13} className="ui-mark" /> <span className="gw-name">{t('ui.game.topbar.treasuryName')}</span><Quantity value={e.bankruptcy.gold.total} unit="Gold" /><span className="gw-long">{t('ui.game.topbar.nextTurn')}</span></b><span className="gw-long"> {e.bankruptcy.disband ? t('ui.game.topbar.willBeDisbanded', { unit: itemName({ kind: 'Unit', unit: e.bankruptcy.disband.kind }, view.players.find((p) => p.id === view.me)?.faction) }) : t('ui.game.topbar.treasuryResets')}</span></span>
           </Tip>
         )}
         <Tip
           content={
             <>
-              <BreakdownTable b={e.science_per_turn} title="Science per turn" />
+              <BreakdownTable b={e.science_per_turn} title={t('ui.game.gold.sciencePerTurn')} />
               {decadence > 0 && mePublic && <DecadenceNote percent={decadence} lead={mePublic.lead_percent ?? 0} />}
-              <div className="bd-note"><Amount n={r.progress} unit="Science" /> {notice ? 'stored; it goes to your Treatise first.' : 'stored toward research.'}</div>
+              <div className="bd-note"><Amount n={r.progress} unit="Science" /> {notice ? t('ui.game.topbar.storedTreatise') : t('ui.game.topbar.storedResearch')}</div>
               {notice && <div className="bd-note">{notice}</div>}
               {noScience && <div className="bd-note"><Amounts text={noScience} /></div>}
             </>
@@ -173,12 +180,12 @@ export function TopBar() {
           <span className="pos" data-celebration-counter="science">{signed(e.science_per_turn.total)}<CounterDelta counter="science" /></span>
         </Tip>
         <SupplyChips view={view} />
-        <Tip hoverOnly content="Total population in your cities"><span className="population-counter" data-celebration-counter="population"><Icon name="title-most-populous" size={12} className="count-icon ui-mark" label="Population" /><span className="count-label">Pop. </span><b>{view.cities.filter((c) => c.owner === view.me && c.detail).reduce((n, c) => n + c.population, 0)}</b><CounterDelta counter="population" /></span></Tip>
+        <Tip hoverOnly content={t('ui.game.topbar.populationTip')}><span className="population-counter" data-celebration-counter="population"><Icon name="title-most-populous" size={12} className="count-icon ui-mark" label={t('ui.game.topbar.populationLabel')} /><span className="count-label">{t('ui.game.topbar.popShort')}</span><b>{view.cities.filter((c) => c.owner === view.me && c.detail).reduce((n, c) => n + c.population, 0)}</b><CounterDelta counter="population" /></span></Tip>
         <Tip content={<>
-          <div className="bd-title">{eraName(r.era)} era</div>
-          <div>{r.era_known} of {r.era_total} {eraName(r.era)} technologies known. Finishing all technologies in this era enters the next era.</div>
-        </>} summary={`${eraName(r.era)} era: ${r.era_known} of ${r.era_total} technologies known`} className="era-chip-tip">
-          <span className="era-chip" data-testid="era-chip" aria-label={`${eraName(r.era)} era, ${r.era_known} of ${r.era_total} technologies known`}>
+          <div className="bd-title">{t('ui.game.topbar.eraTitle', { era: eraName(r.era) })}</div>
+          <div>{t('ui.game.topbar.eraTechs', { known: r.era_known, total: r.era_total, era: eraName(r.era) })}</div>
+        </>} summary={t('ui.game.topbar.eraSummary', { era: eraName(r.era), known: r.era_known, total: r.era_total })} className="era-chip-tip">
+          <span className="era-chip" data-testid="era-chip" aria-label={t('ui.game.topbar.eraAria', { era: eraName(r.era), known: r.era_known, total: r.era_total })}>
             <span className="era-chip-numeral" aria-hidden="true">{eraNumeral(r.era)}</span>
             <span className="era-chip-name">{eraName(r.era)}</span>
             <small className="era-chip-count">{r.era_known}/{r.era_total}</small>
@@ -186,13 +193,13 @@ export function TopBar() {
         </Tip>
         <div className="research-slot">
           <button className={`research-chip ${researching || goal ? '' : 'needs'}`}
-            title={notice ?? (!researching && goal ? `Heading for ${TECH_NAME[goal]}` : undefined)} onClick={() => set({ techOpen: true })}>
-            <span className="research-label">Research</span>
+            title={notice ?? (!researching && goal ? t('ui.game.topbar.headingFor', { tech: TECH_NAME[goal] }) : undefined)} onClick={() => set({ techOpen: true })}>
+            <span className="research-label">{t('ui.game.topbar.research')}</span>
             {researching ? <span className="research-chip-plan">
-              {pause && <span className="research-chip-pause" data-testid="research-chip-pause">Treatise <small>{pause.resumes === null ? noScience ? 'No Science yet' : 'Needs Science' : `until T${pause.resumes}`}</small></span>}
-              {forecasts.slice(0, pause ? 1 : 2).map((f, i, shown) => <span key={f.tech}><span className="research-queue-number">{i + 1}</span> {TECH_NAME[f.tech]} <small>{f.arrivalTurn === null ? noScience ? 'No Science yet' : 'Needs Science' : `T${f.arrivalTurn}`}</small>{i === shown.length - 1 && queue.length > shown.length && ` +${queue.length - shown.length}`}</span>)}
-            </span> : <b>{goal ? `Heading for ${TECH_NAME[goal]}` : readOnly ? 'Idle' : 'Choose a technology'}</b>}
-            {pending !== null && <span className="pending-dot" aria-label="Pending until Ready" />}
+              {pause && <span className="research-chip-pause" data-testid="research-chip-pause">{t('ui.game.topbar.treatise')} <small>{pause.resumes === null ? noScience ? t('ui.game.topbar.noScienceYet') : t('ui.game.topbar.needsScience') : t('ui.game.topbar.untilT', { n: pause.resumes })}</small></span>}
+              {forecasts.slice(0, pause ? 1 : 2).map((f, i, shown) => <span key={f.tech}><span className="research-queue-number">{i + 1}</span> {TECH_NAME[f.tech]} <small>{f.arrivalTurn === null ? noScience ? t('ui.game.topbar.noScienceYet') : t('ui.game.topbar.needsScience') : t('ui.game.topbar.Tn', { n: f.arrivalTurn })}</small>{i === shown.length - 1 && queue.length > shown.length && ` +${queue.length - shown.length}`}</span>)}
+            </span> : <b>{goal ? t('ui.game.topbar.headingFor', { tech: TECH_NAME[goal] }) : readOnly ? t('ui.game.topbar.idle') : t('ui.game.topbar.chooseTech')}</b>}
+            {pending !== null && <span className="pending-dot" aria-label={t('ui.game.topbar.pendingReady')} />}
             {/* Progress toward the current technology, as the city panel shows production. */}
             {!pause && researching === r.current && r.current && r.cost ? <span className="research-progress" aria-hidden="true">
               <span style={{ width: `${Math.min(100, Math.max(0, researchProgress(forecastView) / r.cost * 100))}%` }} />
@@ -213,11 +220,11 @@ export function TopBar() {
           <b className="turn-year" data-testid="turn-year">{calendarLabel(shownTurn)}</b>
           <span className="turn-meta">
             <span className="turn-sep" aria-hidden="true">·</span>
-            <span className="turn-label">Turn</span>
+            <span className="turn-label">{t('ui.game.common.turn')}</span>
             <span className="turn-number" data-testid="turn-number">{shownTurn}</span>
-            {!continued && showsTurnLimit(shownTurn, lastTurn) && <span className={`turn-of${isScoreGame(view) && lastTurn - shownTurn < LAST_TURNS_WARNING ? ' last' : ''}`} data-testid="turn-of">of {lastTurn}</span>}
+            {!continued && showsTurnLimit(shownTurn, lastTurn) && <span className={`turn-of${isScoreGame(view) && lastTurn - shownTurn < LAST_TURNS_WARNING ? ' last' : ''}`} data-testid="turn-of">{t('ui.game.common.ofN', { n: lastTurn })}</span>}
           </span>
-          {continued && <span className="turn-continued" data-testid="continued-badge">Post-victory</span>}
+          {continued && <span className="turn-continued" data-testid="continued-badge">{t('ui.game.topbar.postVictory')}</span>}
           <TrainingLine />
         </Tip>
         {!godView && <CitiesButton />}

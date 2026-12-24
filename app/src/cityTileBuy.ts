@@ -6,10 +6,12 @@ import { distance, tileIndex } from './hex';
 import { RESOURCE_INFO } from './resources';
 import type { CityView, Hex, Order, OrderError, PlayerView } from './types';
 import { tilePurchasePreview } from './ui/productionPurchases';
+import { t } from './l10n';
+import { counted } from './plural';
 
 /** A refusal short enough to read at a glance. The full core wording stays on the button's title; an unmapped reason shows whole. */
-export const tileBuyShortReason = (reason: string) => /already bought/.test(reason) ? 'Already bought this turn' : /resisting/.test(reason) ? 'Resisting occupation'
-  : /^Occupied/.test(reason) ? 'Occupied' : /no free tile/.test(reason) ? 'No free tile in reach' : reason;
+export const tileBuyShortReason = (reason: string) => /already bought/.test(reason) ? t('ui.city.tile.alreadyBought') : /resisting/.test(reason) ? t('ui.city.tile.resisting')
+  : /^Occupied/.test(reason) ? t('ui.city.page.occupied') : /no free tile/.test(reason) ? t('ui.city.tile.noFreeTile') : reason;
 
 export interface TileBuyState {
   /** The tile queued for this turn, named as a player would ("Hills (Iron), 2 tiles NE"), with its price. */
@@ -27,7 +29,8 @@ export interface TileBuyState {
 export function tileWhere(view: PlayerView, city: Pick<CityView, 'pos'>, at: Hex): string {
   const tile = view.tiles[tileIndex(at, view.width, view.height)];
   const n = distance(city.pos, at);
-  return `${tile?.terrain ? TERRAIN_NAME[tile.terrain] : 'Tile'}${tile?.resource ? ` (${RESOURCE_INFO[tile.resource].name})` : ''}, ${n} tile${n === 1 ? '' : 's'} ${bearing(city.pos, at)}`;
+  const tiles = counted(n, t('ui.city.counted.tile.one'), t('ui.city.counted.tile.many'), t('ui.city.counted.tile.few'));
+  return `${tile?.terrain ? TERRAIN_NAME[tile.terrain] : t('ui.city.tile.tile')}${tile?.resource ? ` (${RESOURCE_INFO[tile.resource].name})` : ''}, ${tiles} ${bearing(city.pos, at)}`;
 }
 
 export function tileBuyState(city: CityView, view: PlayerView, orders: Order[], errors: OrderError[]): TileBuyState {
@@ -40,9 +43,9 @@ export function tileBuyState(city: CityView, view: PlayerView, orders: Order[], 
   const faction = view.players.find((p) => p.id === city.owner)?.faction;
   const otherName = buy.other?.type === 'BuyItem' ? itemName(buy.other.item, faction) : null;
   const reason = buy.blocker ? tileBuyShortReason(buy.blocker)
-    : otherName ? `Cancel the ${otherName} purchase first`
-    : !buy.tags.length ? 'No free tile in reach'
-    : buy.tags.every((t) => !t.affordable) && buy.cheapest !== null ? `Need ${buy.cheapest - buy.funds} more Gold`
+    : otherName ? t('ui.city.tile.cancelOther', { name: otherName })
+    : !buy.tags.length ? t('ui.city.tile.noFreeTile')
+    : buy.tags.every((tag) => !tag.affordable) && buy.cheapest !== null ? t('ui.city.tile.needMoreGold', { n: buy.cheapest - buy.funds })
     : null;
   return { queued, reason, blocker: buy.blocker, cheapest: buy.cheapest, funds: buy.funds };
 }

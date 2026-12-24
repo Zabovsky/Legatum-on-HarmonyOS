@@ -4,7 +4,7 @@
 // city panel (ui/CityPanel.tsx), which the old phone layout still shows.
 import { isAircraft } from '../../airText';
 import { bearing } from '../../empires';
-import { CLASS_NAME, isNoGoldPlayer, costInFactionYield, costYield, isWallsWork, hasUnlimitedAirRange, isGreatWork, isGrow, itemKey, itemName, itemSummary, MAX_WALL_UPGRADES, sameItem, siegeBonusOf, unitClass, unitStatsFor, WALL_UPGRADE_BONUS_PERCENT, wallsRepairing, wallsUpgradeName } from '../../data';
+import { isNoGoldPlayer, costInFactionYield, costYield, isWallsWork, hasUnlimitedAirRange, isGreatWork, isGrow, itemKey, itemName, itemSummary, MAX_WALL_UPGRADES, sameItem, siegeBonusOf, unitClass, unitStatsFor, WALL_UPGRADE_BONUS_PERCENT, wallsRepairing, wallsUpgradeName } from '../../data';
 import { plannedGrowth } from '../../citiesOverview';
 import { cityAfterTombOrder } from '../../tombForecast';
 import { projectRate } from '../../cityProgress';
@@ -17,11 +17,19 @@ import { shortReason } from '../../whereToBuild';
 import type { CityView, Faction, ImprovementKind, Order, PlayerView, ProductionItem, ProductionOption, UnavailableOption } from '../../types';
 import { hallStands } from '../../ui/goalText';
 import { isPermanentlyUnavailable, unavailableText, unitLines, upgradeChain } from '../../ui/productionChoices';
+import { getLanguage, t } from '../../l10n';
+import { counted } from '../../plural';
 
 export type CardKind = 'unit' | 'building' | 'improvement' | 'wonder' | 'project';
 // Buildings, improvements and wonders before units (Civ's own order); within units, one card per upgrade line.
 const KIND_ORDER: CardKind[] = ['building', 'improvement', 'wonder', 'unit', 'project'];
-export const KIND_WORD: Record<CardKind, string> = { unit: 'Units', building: 'Buildings', improvement: 'Improvements', wonder: 'World wonders', project: 'Projects' };
+export const KIND_WORD: Record<CardKind, string> = {
+  get unit() { return t('ui.city.cards.kind.unit'); },
+  get building() { return t('ui.city.cards.kind.building'); },
+  get improvement() { return t('ui.city.cards.kind.improvement'); },
+  get wonder() { return t('ui.city.cards.kind.wonder'); },
+  get project() { return t('ui.city.cards.kind.project'); },
+};
 
 export interface BuildCard {
   /** `itemKey` of the item the card stands for (a terrain improvement's nearest free tile). */
@@ -85,19 +93,40 @@ export interface CityCtx { view: PlayerView; city: CityView; orders: readonly Or
 /** "Upgrade Alpine Redoubt (+10%)" as a name and a second line: "Upgrade Alpine Redoubt", "+10% Alpine Redoubt health"
  * (the bar under the faction's own name, as on every surface that labels it). */
 export function splitWallsName(label: string): { name: string; note: string | null } {
-  const m = /^(.*) \((max )?\+(\d+)%\)$/.exec(label);
-  return m ? { name: m[1]!, note: m[2] ? null : `+${WALL_UPGRADE_BONUS_PERCENT}% ${m[1]!.replace(/^Upgrade /, '')} health` } : { name: label, note: null };
+  const maxPrefix = t('ui.city.walls.maxPrefix').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m = new RegExp(`^(.*) \\((${maxPrefix})?\\+(\\d+)%\\)$`).exec(label);
+  if (!m) return { name: label, note: null };
+  const prefix = t('ui.city.walls.upgradePrefix');
+  const walls = m[1]!.startsWith(prefix) ? m[1]!.slice(prefix.length) : m[1]!.replace(/^Upgrade /, '');
+  return { name: m[1]!, note: m[2] ? null : t('ui.city.cards.wallsNote', { percent: WALL_UPGRADE_BONUS_PERCENT, walls }) };
 }
+
+const yieldKeys = ['food', 'production', 'gold', 'science'] as const;
+const yieldWord = (key: typeof yieldKeys[number]) => t(`ui.city.yields.${key}`);
 
 /** A project's rate as words ("+3 Gold a turn") and as a card's icon and number. */
 export function rateParts(rate: string): { text: string; fig: BuildCard['fig'] } {
-  const grows = /^Grows in (\d+) turns?$/.exec(rate);
-  if (grows) return { text: rate, fig: { icon: 'grow', value: grows[1]! } };
-  const per = /^([+−-]?\d+) (Gold|Science|Food|Production)\/turn$/.exec(rate);
-  if (per) return { text: `${per[1]} ${per[2]} a turn`, fig: { icon: per[2]!.toLowerCase() as 'gold', value: per[1]! } };
-  return { text: rate.replace(/\/turn\b/g, ' a turn'), fig: null };
+  const growPrefix = t('ui.city.growth.growsPrefix');
+  if (rate.startsWith(growPrefix)) {
+    const grows = new RegExp(`^${growPrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\d+)`).exec(rate);
+    if (grows) return { text: rate, fig: { icon: 'grow', value: grows[1]! } };
+  }
+  const tail = t('ui.city.project.perTurnTail');
+  const per = new RegExp(`^([+−-]?\\d+) (.+?)/${tail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`).exec(rate);
+  if (per) {
+    const key = yieldKeys.find((k) => yieldWord(k) === per[2]! || k === per[2]!.toLowerCase());
+    if (key) return {
+      text: t('ui.city.cards.ratePerTurn', { sign: '', n: per[1]!, what: yieldWord(key) }),
+      fig: { icon: key, value: per[1]! },
+    };
+  }
+  return { text: rate.replace(new RegExp(`/${tail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g'), ` ${t('ui.city.cards.rateATurn')}`), fig: null };
 }
 
+const upgradeWord = (n: number) => counted(n, t('ui.city.counted.upgrade.one'), t('ui.city.counted.upgrade.many'), t('ui.city.counted.upgrade.few'));
+const queueWallsLabel = (name: string, n: number) => t('ui.city.cards.queueWallsPlus', { name, upgrades: upgradeWord(n) });
+const queueUpgradesLabel = (n: number) => t('ui.city.cards.queueUpgrades', { upgrades: upgradeWord(n) });
+const turnWord = (n: number) => counted(n, t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few'));
 const kindOf = (item: ProductionItem): CardKind => item.kind === 'Unit' ? 'unit' : item.kind === 'Building' ? 'building' : item.kind === 'Improvement' ? 'improvement' : item.kind === 'Wonder' ? 'wonder' : 'project';
 const factionOf = (view: PlayerView, owner: number): Faction | undefined => view.players.find((p) => p.id === owner)?.faction;
 const words = (text: string) => text.trim().split(/\s+/).length;
@@ -107,28 +136,28 @@ const resourceAt = (view: PlayerView, item: Extract<ProductionItem, { kind: 'Imp
 /** Why a build cannot be chosen, in two to four words ("Needs 2 population", "Hangar full"), from the core's sentence. */
 export function shortWhy(reason: string, short?: string): string {
   const pop = /population (\d+)/.exec(reason);
-  if (pop) return `Needs ${pop[1]} population`;
-  if (/hangar is full/i.test(reason)) return 'Hangar full';
-  if (/No room for the new unit/i.test(reason)) return 'No room nearby';
-  if (/maximum fortification/i.test(reason)) return 'Walls at full strength';
-  if (/^Already built/i.test(reason) || hallStands(reason)) return 'Already built';
-  if (/under attack/i.test(reason)) return 'Under attack';
-  if (/resist/i.test(reason)) return 'City resisting';
-  if (/world wonder is already being built|already being built/i.test(reason)) return 'Already being built';
-  if (/coast/i.test(reason)) return 'Needs a coast';
+  if (pop) return t('ui.city.cards.whyNeedsPop', { n: pop[1] });
+  if (/hangar is full/i.test(reason)) return t('ui.city.cards.whyHangarFull');
+  if (/No room for the new unit/i.test(reason)) return t('ui.city.cards.whyNoRoom');
+  if (/maximum fortification/i.test(reason)) return t('ui.city.cards.whyWallsFull');
+  if (/^Already built/i.test(reason) || hallStands(reason)) return t('ui.city.cards.whyAlreadyBuilt');
+  if (/under attack/i.test(reason)) return t('ui.city.cards.whyUnderAttack');
+  if (/resist/i.test(reason)) return t('ui.city.cards.whyResisting');
+  if (/world wonder is already being built|already being built/i.test(reason)) return t('ui.city.cards.whyBeingBuilt');
+  if (/coast/i.test(reason)) return t('ui.city.cards.whyNeedsCoast');
   const requires = /^Requires (.+?)\.?$/.exec(reason)?.[1];
-  if (requires && words(requires) <= 3) return `Needs ${requires}`;
+  if (requires && words(requires) <= 3) return t('ui.city.cards.whyNeeds', { what: requires });
   const first = /^Build (.+?) first\.?$/i.exec(short ?? reason)?.[1] ?? /^Build (.+?) here first\.?$/i.exec(short ?? reason)?.[1];
-  if (first && words(first) <= 2) return `Needs ${first}`;
+  if (first && words(first) <= 2) return t('ui.city.cards.whyNeeds', { what: first });
   const plain = (short ?? reason).replace(/\.$/, '');
-  return words(plain) <= 4 ? plain : 'Not available here';
+  return words(plain) <= 4 ? plain : t('ui.city.cards.whyNotHere');
 }
 
 /** Why a purchase is refused, in two to four words, from `purchasePreviews`' sentence. */
 export function shortBuyWhy(reason: string, cost: number | null, gold: number): string {
-  if (/^Not enough Gold|^Costs \d+ Gold\. You have/.test(reason) && cost !== null) return `Need ${cost - gold} more Gold`;
-  if (/^One purchase per city/.test(reason)) return 'Already bought this turn';
-  if (/cannot be bought|can't be bought/i.test(reason)) return "Can't be bought";
+  if (/^Not enough Gold|^Costs \d+ Gold\. You have/.test(reason) && cost !== null) return t('ui.city.cards.whyNeedMoreGold', { n: cost - gold });
+  if (/^One purchase per city/.test(reason)) return t('ui.city.cards.whyBoughtThisTurn');
+  if (/cannot be bought|can't be bought/i.test(reason)) return t('ui.city.cards.whyCantBuy');
   return shortWhy(reason);
 }
 
@@ -195,7 +224,8 @@ export function buildCards(ctx: CityCtx, pick: string | null): BuildCard[] {
     const repair = !!o.improvement?.repair;
     const n = positions(o.item);
     const walls = isUpgradeWalls(o.item) ? splitWallsName(wallsUpgradeName((city.walls_upgrades ?? 0) + n, itemName({ kind: 'Building', building: 'Walls' }, faction), repairing && n === 0)) : null;
-    const name = imp ? `${repair ? 'Repair ' : ''}${improvementName(imp.improvement, o.improvement?.resource ?? resourceAt(view, imp))}`
+    const impName = imp ? improvementName(imp.improvement, o.improvement?.resource ?? resourceAt(view, imp)) : '';
+    const name = imp ? (repair ? t('ui.city.cards.repairName', { name: impName }) : impName)
       : walls ? walls.name : itemName(o.item, faction);
     const rate = o.item.kind === 'Project' ? rateParts(projectRate(o.item.project, o.yields, faction, city.population, d)) : null;
     const role = lineRole.get(itemKey(o.item));
@@ -217,12 +247,12 @@ export function buildCards(ctx: CityCtx, pick: string | null): BuildCard[] {
       kept: !active && o.production_banked > 0 ? costInFactionYield(faction ?? 'India', o.production_stored) : 0,
       olderOf: role?.olderOf ?? null, betterOf: role?.betterOf ?? null, queueable: false,
       state: active ? 'active' : stopped ? 'blocked' : 'ready',
-      why: wallsUnderAttack ? 'Under attack' : blocked ? shortReason(o.resource_blocker!, o.supply_need) : null,
+      why: wallsUnderAttack ? t('ui.city.cards.whyUnderAttack') : blocked ? shortReason(o.resource_blocker!, o.supply_need) : null,
       underAttack: wallsUnderAttack && !blocked,
       pick: false, queued: n,
       duplicate: !terrainList && (o.item.kind === 'Building' || o.item.kind === 'Improvement' || o.item.kind === 'Wonder') && n >= (isUpgradeWalls(o.item) ? wallsLeft : 1),
       all: all.length > 1 ? all : [],
-      allLabel: wallsUpgrades > 0 && all.length > 1 ? `Queue ${name} + ${all.length - 1} upgrade${all.length === 2 ? '' : 's'}` : isUpgradeWalls(o.item) && all.length > 1 ? `Queue ${all.length} upgrades` : null,
+      allLabel: wallsUpgrades > 0 && all.length > 1 ? queueWallsLabel(name, all.length - 1) : isUpgradeWalls(o.item) && all.length > 1 ? queueUpgradesLabel(all.length) : null,
       chain: [], after: null,
       unplaced: o.item.kind === 'Wonder' && !placedSite(o),
     });
@@ -241,7 +271,7 @@ export function buildCards(ctx: CityCtx, pick: string | null): BuildCard[] {
       cost: u.item.kind === 'Project' ? null : costInFactionYield(faction ?? 'India', u.cost), costUnit: unit, turns: null, rate: null, fig: null, note: null, tiles: 0,
       kept: u.production_banked > 0 ? costInFactionYield(faction ?? 'India', u.production_banked) : 0,
       olderOf: null, betterOf: null, queueable: (!!before && n === 0) || !!chain?.missing.length,
-      state: 'notyet', why: before ? `After ${itemName(before, faction)}` : shortWhy(u.reason, text.short), pick: false, queued: n, duplicate: n > 0 && !chain?.missing.length,
+      state: 'notyet', why: before ? t('ui.city.cards.whyAfter', { name: itemName(before, faction) }) : shortWhy(u.reason, text.short), pick: false, queued: n, duplicate: n > 0 && !chain?.missing.length,
       all: [], allLabel: null, chain: chain?.missing.length ? chain.missing : [], after: chain ? itemLabel(view, city, chain.parent) : null, unplaced: false,
     });
   }
@@ -312,17 +342,17 @@ export function cityNow(ctx: CityCtx, automated = false): CityNow {
   const item = producing ?? queue[0] ?? null;
   const tomb = city.owner === view.me && tombOnAfterOrders(view, orders);
   const walls = !!d.walls_blocked && isWallsWork(producing);
-  const status = !item ? '' : tomb ? 'Waits for the tomb' : walls ? 'Under attack' : waiting ? `Waiting: ${waitReason(city, item)}`
+  const status = !item ? '' : tomb ? t('ui.city.cards.nowTomb') : walls ? t('ui.city.cards.nowUnderAttack') : waiting ? t('ui.city.cards.nowWaiting', { what: waitReason(city, item) })
     : item.kind === 'Project' ? rateParts(projectRate(item.project, yields, faction, city.population, d)).text
-    : !changed && d.production_stall ? 'Stalled'
-    : turns && turns > 0 ? `${turns} turn${turns === 1 ? '' : 's'}` : 'No output';
+    : !changed && d.production_stall ? t('ui.city.cards.nowStalled')
+    : turns && turns > 0 ? turnWord(turns) : t('ui.city.cards.nowNoOutput');
   const stored = changed ? option?.production_stored ?? 0 : d.production_stored;
   const cost = item?.kind === 'Project' ? null : changed ? option?.cost ?? null : d.production_cost ?? option?.cost ?? d.options.find((o) => sameItem(o.item, item))?.cost ?? null;
   let walled = 0;
   // Several Walls upgrades in one queue share a name, so each says what it brings the Walls to.
   const manyWalls = queue.filter(isUpgradeWalls).length > 1;
   // "To", because the build page's "+10% health" is what one upgrade adds and this is the total after it.
-  const level = (nth: number) => manyWalls ? `To +${Math.min(MAX_WALL_UPGRADES, (city.walls_upgrades ?? 0) + nth) * WALL_UPGRADE_BONUS_PERCENT}% health` : '';
+  const level = (nth: number) => manyWalls ? t('ui.city.cards.levelTo', { percent: Math.min(MAX_WALL_UPGRADES, (city.walls_upgrades ?? 0) + nth) * WALL_UPGRADE_BONUS_PERCENT }) : '';
   // Banked progress is said once, on an item's first queued copy.
   const rows0 = new Set<string>();
   // A queued item is done after everything before it: the turns add up (at today's yields).
@@ -334,17 +364,19 @@ export function cityNow(ctx: CityCtx, automated = false): CityNow {
     // Walls can't finish under attack, so nothing from them on has a turn to give.
     const underAttack = !!d.walls_blocked && isWallsWork(q);
     done = done !== null && o && o.turns > 0 && !o.resource_blocker && !underAttack && q.kind !== 'Project' ? done + o.turns : null;
-    const when = o?.resource_blocker ? shortReason(o.resource_blocker, o.supply_need) : underAttack ? 'Under attack' : isGrow(q) ? (i < queue.length - 1 ? 'Grow once' : 'Keeps growing')
-      : done !== null ? `Done in ${done} turns` : o && o.turns > 0 ? `${o.turns} turn${o.turns === 1 ? '' : 's'} once started` : '';
+    const when = o?.resource_blocker ? shortReason(o.resource_blocker, o.supply_need) : underAttack ? t('ui.city.cards.nowUnderAttack') : isGrow(q) ? (i < queue.length - 1 ? t('ui.city.cards.statusGrowOnce') : t('ui.city.cards.statusKeepsGrowing'))
+      : done !== null ? t('ui.city.cards.statusDoneIn', { turns: turnWord(done) }) : o && o.turns > 0 ? t('ui.city.cards.statusOnceStarted', { turns: turnWord(o.turns) }) : '';
     const bank = (d.production_banked ?? []).find((b) => sameItem(b.item, q));
-    const kept = bank && o && !rows0.has(itemKey(q)) ? `${costInFactionYield(faction ?? 'India', bank.progress)} of ${costInFactionYield(faction ?? 'India', o.cost)} kept` : '';
+    const kept = bank && o && !rows0.has(itemKey(q)) ? t('ui.city.cards.keptProgress', { kept: costInFactionYield(faction ?? 'India', bank.progress), cost: costInFactionYield(faction ?? 'India', o.cost) }) : '';
     rows0.add(itemKey(q));
     const note = [isUpgradeWalls(q) ? level(walled) : '', kept, when].filter(Boolean).join(' · ');
     return [{ index: i, item: q, key: `${i}-${itemKey(q)}`, name: itemLabel(view, city, q, isUpgradeWalls(q) ? walled : 1), note }];
   });
   const occupied = city.occupation_lock != null;
   const first = rows[0];
-  const next = first ? `then ${first.name}${rows.length > 1 ? ` and ${rows.length - 1} more` : ''}` : null;
+  const next = first ? rows.length > 1
+    ? t('ui.city.cards.thenMore', { name: first.name, n: rows.length - 1 })
+    : t('ui.city.cards.thenFirst', { name: first.name }) : null;
   const inQueue = (i: ProductionItem) => queue.some((q) => sameItem(q, i));
   const banked = (d.production_banked ?? []).filter((b) => b.progress > 0 && !inQueue(b.item) && !sameItem(b.item, item)).map((b) => {
     const u = (d.unavailable ?? []).find((x) => sameItem(x.item, b.item));
@@ -368,7 +400,7 @@ export function cityNow(ctx: CityCtx, automated = false): CityNow {
  */
 export function nowNext(now: Pick<CityNow, 'rows' | 'next'>, onStrip: (item: ProductionItem) => boolean, fits = true): string | null {
   if (!now.rows.length || now.rows.every((r) => onStrip(r.item))) return null;
-  return fits && now.next && !onStrip(now.rows[0]!.item) ? now.next : `${now.rows.length} more queued`;
+  return fits && now.next && !onStrip(now.rows[0]!.item) ? now.next : t('ui.city.cards.moreQueued', { n: now.rows.length });
 }
 
 /** Why the head of the queue has not started, in a few words, from what the view says the core checks: supply, the
@@ -377,12 +409,12 @@ export function waitReason(city: CityView, item: ProductionItem): string {
   const d = city.detail!;
   const o = d.options.find((x) => sameItem(x.item, item));
   if (o?.resource_blocker) { const w = shortReason(o.resource_blocker, o.supply_need); return w.charAt(0).toLowerCase() + w.slice(1); }
-  if (d.walls_blocked && isWallsWork(item)) return 'under attack';
+  if (d.walls_blocked && isWallsWork(item)) return t('ui.city.cards.waitAttacking');
   const u = (d.unavailable ?? []).find((x) => sameItem(x.item, item));
   if (u) { const w = shortWhy(u.reason); return w.charAt(0).toLowerCase() + w.slice(1); }
-  if (!o) return "can't be built here";
-  if (o.no_room) return item.kind === 'Unit' && isAircraft(item.unit) ? 'hangar full' : 'needs room nearby';
-  return 'starts at turn end';
+  if (!o) return t('ui.city.cards.waitCantBuildHere');
+  if (o.no_room) return item.kind === 'Unit' && isAircraft(item.unit) ? t('ui.city.cards.waitHangarFull') : t('ui.city.cards.waitNeedsRoom');
+  return t('ui.city.cards.waitTurnEnd');
 }
 
 /** The queue after the Now row's ×: the next queued item that can start moves up (a Settler needs population 2, an item
@@ -401,7 +433,10 @@ export function queueAfterStop(city: CityView, queue: ProductionItem[]): Product
 /** Whether a world wonder card is for the great works (only one empire completes it, and it cannot be bought). */
 export const greatWork = (item: ProductionItem) => item.kind === 'Wonder' && isGreatWork(item.building);
 
-const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th'}`;
+const ordinal = (n: number) => getLanguage() === 'ru'
+  ? `${n}-й`
+  : `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th'}`;
+const yieldName = (k: string) => t(`ui.city.yields.${k.toLowerCase()}`);
 
 /** A build detail's facts: the class in words, icon-and-number tiles (each with its one-line rule) and one line of effect. */
 export interface DetailTile { key: string; icon: string; yieldIcon?: 'food' | 'production' | 'gold' | 'science'; value: string; word: string; tip: string; bad?: boolean }
@@ -410,43 +445,45 @@ export function detailFacts(card: BuildCard, view: PlayerView, city: CityView): 
   const item = card.item;
   const tiles: DetailTile[] = [];
   const o = card.option;
-  if (card.fig) tiles.push({ key: 'rate', icon: card.fig.icon === 'grow' ? 'grow' : card.fig.icon, yieldIcon: card.fig.icon === 'grow' ? undefined : card.fig.icon, value: card.fig.value, word: card.fig.icon === 'grow' ? 'turns to grow' : 'a turn', tip: `${card.name}: ${card.rate}.` });
-  else if (card.rate) tiles.push({ key: 'rate', icon: 'turns', value: card.rate, word: '', tip: `${card.name}: ${card.rate}.` });
+  if (card.fig) tiles.push({ key: 'rate', icon: card.fig.icon === 'grow' ? 'grow' : card.fig.icon, yieldIcon: card.fig.icon === 'grow' ? undefined : card.fig.icon, value: card.fig.value, word: card.fig.icon === 'grow' ? t('ui.city.cards.rateTurnsToGrow') : t('ui.city.cards.rateATurn'), tip: t('ui.city.cards.tipRate', { name: card.name, rate: card.rate ?? '' }) });
+  else if (card.rate) tiles.push({ key: 'rate', icon: 'turns', value: card.rate, word: '', tip: t('ui.city.cards.tipRate', { name: card.name, rate: card.rate ?? '' }) });
   if (card.cost !== null) {
-    const stored = o && o.production_stored > 0 ? ` ${o.production_stored} of it is ${o.production_banked > 0 ? 'banked' : 'stored'}.` : '';
-    tiles.push({ key: 'cost', icon: 'cost', yieldIcon: card.costUnit === 'Food' ? 'food' : 'production', value: String(card.cost), word: card.costUnit, tip: `Costs ${card.cost} ${card.costUnit}.${stored}` });
+    const stored = o && o.production_stored > 0 ? t(o.production_banked > 0 ? 'ui.city.cards.tipStoredBanked' : 'ui.city.cards.tipStored', { n: o.production_stored }) : '';
+    const unitWord = yieldName(card.costUnit ?? 'Production');
+    tiles.push({ key: 'cost', icon: 'cost', yieldIcon: card.costUnit === 'Food' ? 'food' : 'production', value: String(card.cost), word: unitWord, tip: t('ui.city.cards.tipCost', { n: card.cost, unit: unitWord, stored }) });
   }
-  if (card.turns !== null) tiles.push({ key: 'turns', icon: 'turns', value: String(card.turns), word: card.turns === 1 ? 'turn' : 'turns', tip: `Done in ${card.turns} turn${card.turns === 1 ? '' : 's'} if started now, at today's yields.` });
+  if (card.turns !== null) tiles.push({ key: 'turns', icon: 'turns', value: String(card.turns), word: turnWord(card.turns).replace(/^\d+ /, ''), tip: t('ui.city.cards.tipDone', { turns: turnWord(card.turns) }) });
   if (o?.upkeep) tiles.push(o.upkeep.free
-    ? { key: 'upkeep', icon: 'gold', yieldIcon: 'gold', value: 'Free', word: 'upkeep', tip: `No upkeep: ${o.upkeep.free_slots_left === 1 ? '1 more free unit' : `${o.upkeep.free_slots_left} more free units`} before units cost Gold.` }
-    : { key: 'upkeep', icon: 'gold', yieldIcon: 'gold', value: `−${o.upkeep.rate}`, word: 'a turn', bad: true, tip: `Costs ${o.upkeep.rate} Gold a turn. Your income would then be ${o.upkeep.gold_per_turn_after > 0 ? '+' : ''}${o.upkeep.gold_per_turn_after} Gold a turn.` });
+    ? { key: 'upkeep', icon: 'gold', yieldIcon: 'gold', value: t('ui.city.cards.rateFree'), word: t('ui.city.cards.upkeepWord'), tip: o.upkeep.free_slots_left === 1 ? t('ui.city.cards.tipNoUpkeepOne') : t('ui.city.cards.tipNoUpkeepMany', { n: o.upkeep.free_slots_left }) }
+    : { key: 'upkeep', icon: 'gold', yieldIcon: 'gold', value: `−${o.upkeep.rate}`, word: t('ui.city.cards.rateATurn'), bad: true, tip: t('ui.city.cards.tipCostsGold', { n: o.upkeep.rate, sign: o.upkeep.gold_per_turn_after > 0 ? '+' : '', after: o.upkeep.gold_per_turn_after }) });
   // A Settler's city costs upkeep once founded (the old panel's Settler line, ui/cityUpkeepForecast.ts).
   const cityUpkeep = view.added_city_upkeep ?? 0;
   if (item.kind === 'Unit' && item.unit === 'Settler' && cityUpkeep > 0 && !isNoGoldPlayer(view)) {
     const nth = view.cities.filter((c) => c.owner === view.me).length + 1;
-    tiles.push({ key: 'city-upkeep', icon: 'city', yieldIcon: 'gold', value: `−${cityUpkeep}`, word: 'city upkeep', bad: true, tip: `Your ${ordinal(nth)} city would cost ${cityUpkeep} Gold a turn in upkeep.` });
+    tiles.push({ key: 'city-upkeep', icon: 'city', yieldIcon: 'gold', value: `−${cityUpkeep}`, word: t('ui.city.cards.cityUpkeepWord'), bad: true, tip: t('ui.city.cards.cityUpkeepTip', { ordinal: ordinal(nth), n: cityUpkeep }) });
   }
-  let classLine = KIND_WORD[card.kind].replace(/s$/, '');
+  const kindKey = kindOf(item);
+  let classLine = t(`ui.city.cards.kindSingular.${kindKey}`);
   if (item.kind === 'Unit') {
     const stats = unitStatsFor(faction ?? 'India', item.unit);
     const cls = unitClass(item.unit);
-    classLine = cls ? CLASS_NAME[cls] : stats.military ? 'Military unit' : 'Civilian';
-    if (stats.military && stats.strength > 0) tiles.push({ key: 'strength', icon: 'fortify', value: String(stats.strength), word: 'strength', tip: `Strength ${stats.strength} in attack and defence.` });
-    if (stats.ranged > 0) tiles.push({ key: 'ranged', icon: 'unit-archer', value: String(stats.ranged), word: hasUnlimitedAirRange(item.unit) ? 'map range' : `range ${stats.range}`,
-      tip: `Ranged strength ${stats.ranged}${hasUnlimitedAirRange(item.unit) ? '. Strikes anywhere on the map' : `, up to ${stats.range} tile${stats.range === 1 ? '' : 's'} away`}.` });
+    classLine = cls ? t(`ui.city.cards.class.${cls.toLowerCase()}`) : stats.military ? t('ui.city.cards.class.military') : t('ui.city.cards.class.civilian');
+    if (stats.military && stats.strength > 0) tiles.push({ key: 'strength', icon: 'fortify', value: String(stats.strength), word: t('ui.city.common.strength'), tip: t('ui.city.cards.strengthTip', { n: stats.strength }) });
+    if (stats.ranged > 0) tiles.push({ key: 'ranged', icon: 'unit-archer', value: String(stats.ranged), word: hasUnlimitedAirRange(item.unit) ? t('ui.city.cards.rangedWordMap') : t('ui.city.cards.rangedWord', { n: stats.range }),
+      tip: hasUnlimitedAirRange(item.unit) ? t('ui.city.cards.rangedTipMap', { n: stats.ranged }) : t(stats.range === 1 ? 'ui.city.cards.rangedTipOne' : stats.range >= 2 && stats.range <= 4 ? 'ui.city.cards.rangedTipFew' : 'ui.city.cards.rangedTipMany', { n: stats.ranged, range: stats.range }) });
     // An aircraft flies from its hangar and never moves on the map: its reach is its range.
-    if (cls !== 'Air') tiles.push({ key: 'moves', icon: 'mark-move', value: String(stats.moves), word: 'moves', tip: `${stats.moves} moves a turn.` });
+    if (cls !== 'Air') tiles.push({ key: 'moves', icon: 'mark-move', value: String(stats.moves), word: t('ui.city.cards.movesWord'), tip: t('ui.city.cards.movesTip', { n: stats.moves }) });
   } else if (item.kind === 'Improvement') {
-    classLine = `Tile improvement · ${improvementWhere(item, city.pos).replace(/ /g, ' ')}`;
+    classLine = t('ui.city.cards.tileImprovement', { where: improvementWhere(item, city.pos).replace(/\u00a0/g, ' ') });
     // The Nile's Food counted, as the tile's own text does (`tileAimText.ts`).
     const gain = o?.improvement && nileYields(faction, o.improvement.gain);
-    for (const k of ['food', 'production', 'gold', 'science'] as const) if (gain?.[k]) tiles.push({ key: k, icon: k, yieldIcon: k, value: `+${gain[k]}`, word: k.charAt(0).toUpperCase() + k.slice(1), tip: `+${gain[k]} ${k.charAt(0).toUpperCase() + k.slice(1)} on this tile when built.` });
+    for (const k of ['food', 'production', 'gold', 'science'] as const) if (gain?.[k]) tiles.push({ key: k, icon: k, yieldIcon: k, value: `+${gain[k]}`, word: yieldName(k), tip: t('ui.city.cards.yieldOnTile', { n: gain[k], yield: yieldName(k) }) });
   } else if (item.kind === 'Wonder') {
-    classLine = isGreatWork(item.building) ? 'World wonder · one in the world' : 'Built on a tile';
-  } else if (item.kind === 'Project') classLine = 'Project · runs until you change it';
+    classLine = isGreatWork(item.building) ? t('ui.city.cards.worldWonderLine') : t('ui.city.cards.builtOnTile');
+  } else if (item.kind === 'Project') classLine = t('ui.city.cards.projectLine');
   const wallsName = itemName({ kind: 'Building', building: 'Walls' }, faction);
-  const effect = isUpgradeWalls(item) ? (wallsRepairing(city, view.players.find((p) => p.id === city.owner)?.era ?? 1) ? `Repairs the ${wallsName} to ${city.walls_max_hp}` : `+${WALL_UPGRADE_BONUS_PERCENT}% ${wallsName} health, up to +${MAX_WALL_UPGRADES * WALL_UPGRADE_BONUS_PERCENT}%`)
-    : itemSummary(item, faction) + (item.kind === 'Unit' && unitClass(item.unit) === 'Air' && siegeBonusOf(item.unit) > 0 ? `. +${siegeBonusOf(item.unit)} against city health` : '');
+  const effect = isUpgradeWalls(item) ? (wallsRepairing(city, view.players.find((p) => p.id === city.owner)?.era ?? 1) ? t('ui.city.cards.effectRepair', { walls: wallsName, hp: city.walls_max_hp ?? 0 }) : t('ui.city.cards.effectWallsBonus', { percent: WALL_UPGRADE_BONUS_PERCENT, walls: wallsName, max: MAX_WALL_UPGRADES * WALL_UPGRADE_BONUS_PERCENT }))
+    : itemSummary(item, faction) + (item.kind === 'Unit' && unitClass(item.unit) === 'Air' && siegeBonusOf(item.unit) > 0 ? t('ui.city.cards.airSiegeTail', { n: siegeBonusOf(item.unit) }) : '');
   return { classLine, tiles: tiles.slice(0, 5), effect };
 }
 
@@ -459,15 +496,15 @@ export function cityStats(view: PlayerView, city: CityView, orders: readonly Ord
   const egypt = faction === 'Egypt';
   const builds = egypt && !!producing && !isGrow(producing) ? Math.max(0, y.total.production) : 0;
   const stats: CityStat[] = [
-    { key: 'food', value: `${surplus > 0 ? '+' : ''}${surplus}`, bad: surplus < 0, tip: `Food ${y.total.food}, ${2 * city.population} eaten: ${surplus < 0 ? `${-surplus} short` : `${surplus} left over`}.` },
-    egypt ? { key: 'production', value: String(builds), tip: `Egypt has no Production. Surplus Food builds what ${city.name} is working on.` }
-      : { key: 'production', value: String(y.total.production), tip: `Production ${y.total.production} a turn.` },
-    ...(faction === 'Inca' ? [] : [{ key: 'gold' as const, value: String(y.total.gold), tip: `Gold ${y.total.gold} a turn.` }]),
-    { key: 'science', value: String(y.total.science), tip: `Science ${y.total.science} a turn.` },
+    { key: 'food', value: `${surplus > 0 ? '+' : ''}${surplus}`, bad: surplus < 0, tip: t('ui.city.cards.statsFoodTip', { food: y.total.food, eaten: 2 * city.population, left: surplus < 0 ? t('ui.city.cards.statsShort', { n: -surplus }) : t('ui.city.cards.statsLeft', { n: surplus }) }) },
+    egypt ? { key: 'production', value: String(builds), tip: t('ui.city.cards.statsEgyptProduction', { city: city.name }) }
+      : { key: 'production', value: String(y.total.production), tip: t('ui.city.cards.statsProduction', { n: y.total.production }) },
+    ...(faction === 'Inca' ? [] : [{ key: 'gold' as const, value: String(y.total.gold), tip: t('ui.city.cards.statsGold', { n: y.total.gold }) }]),
+    { key: 'science', value: String(y.total.science), tip: t('ui.city.cards.statsScience', { n: y.total.science }) },
   ];
-  const grow = growth?.state === 'growing' && growth.turns !== null ? { value: String(growth.turns), tip: `${city.name} grows to ${city.population + 1} in ${growth.turns} turn${growth.turns === 1 ? '' : 's'}.` }
-    : growth?.state === 'starving' && growth.turns !== null ? { value: `−1`, bad: true, tip: `${city.name} is starving: it loses 1 population in ${growth.turns} turn${growth.turns === 1 ? '' : 's'}.` }
-    : { value: '—', tip: growth?.state === 'resisting' ? `${city.name} does not grow while it resists.` : taken?.why ?? `${city.name} is not growing.` };
+  const grow = growth?.state === 'growing' && growth.turns !== null ? { value: String(growth.turns), tip: t('ui.city.cards.statsGrowing', { city: city.name, to: city.population + 1, turns: turnWord(growth.turns) }) }
+    : growth?.state === 'starving' && growth.turns !== null ? { value: `−1`, bad: true, tip: t('ui.city.cards.statsStarving', { city: city.name, turns: turnWord(growth.turns) }) }
+    : { value: '—', tip: growth?.state === 'resisting' ? t('ui.city.cards.statsResisting', { city: city.name }) : taken?.why ?? t('ui.city.cards.statsNotGrowing', { city: city.name }) };
   stats.push({ key: 'grow', ...grow });
   return stats;
 }

@@ -6,7 +6,7 @@
 // The desktop's full city panel is not opened from here: everything it lets you do is on this page or the tray.
 import { useMemo, useState, type ReactNode } from 'react';
 import { cityAutomationFocus } from '../../automation';
-import { BOMBARD_RULE, cityExposedLine } from '../../bombard';
+import { cityExposedLine } from '../../bombard';
 import { capitalFallLine, publicCityBuy } from '../../buyCity';
 import { capitalLine, capitalMark } from '../../capitalMark';
 import { plannedGrowth } from '../../citiesOverview';
@@ -34,7 +34,11 @@ import { buildCards, cityNow, KIND_WORD, itemLabel, type BuildCard, type CardKin
 import { CityStats, ItemPicture } from '../trays/CityTray';
 import type { CityOrders } from '../trays/useCityOrders';
 import { formatNumber } from '../../l10n/numbers';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
+import { counted } from '../../plural';
 
+const turnWord = (n: number) => counted(n, t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few'));
 
 const Chev = () => <Icon name="ui-chevron-down" size={14} className="m-chev" />;
 
@@ -47,6 +51,7 @@ function Row({ art, line, sub, end, onClick, testId, advisor, tone }: { art: Rea
 const Emblem = ({ children, tone }: { children: ReactNode; tone?: 'alarm' | 'good' }) => <span className={`m-row-art m-emblem${tone ? ` ${tone}` : ''}`}>{children}</span>;
 
 export function CityPage({ city, view, act, onClose, onDetail }: { city: CityView; view: PlayerView; act: CityOrders; onClose: () => void; onDetail: (key: string) => void }) {
+  useLanguage();
   const client = useGame((s) => s.client);
   const orders = useGame((s) => s.orders[s.seat]) ?? [];
   const errors = useGame((s) => s.errors[s.seat]) ?? [];
@@ -102,7 +107,7 @@ export function CityPage({ city, view, act, onClose, onDetail }: { city: CityVie
     if (list.filter((c) => !c.olderOf).length > 1 || (kind === 'wonder' && wonderRows)) groups.push({ key: kind, title: KIND_WORD[kind], list });
     else singles.push(...list);
   }
-  if (singles.length) groups.push({ key: 'other', title: groups.length ? 'Other builds' : 'Builds', list: singles });
+  if (singles.length) groups.push({ key: 'other', title: groups.length ? t('ui.city.page.otherBuilds') : t('ui.city.page.builds'), list: singles });
   // Projects come last, whatever order the cards arrived in.
   groups.sort((a, b) => Number(a.key === 'project') - Number(b.key === 'project'));
   const yamHome = groups.find((g) => g.key === 'building')?.key ?? groups.find((g) => g.key !== 'project')?.key ?? null;
@@ -116,7 +121,7 @@ export function CityPage({ city, view, act, onClose, onDetail }: { city: CityVie
   const razeRefused = refusedOf((o) => o.type === 'Raze');
   const goldRefused = refusedOf((o) => o.type === 'BuyTile' || o.type === 'BuyItem');
   const otherRefused = refusedOf((o) => o.type !== 'Raze' && o.type !== 'BuyTile' && o.type !== 'BuyItem');
-  const refusedRows = (list: string[], key: string) => list.map((m, i) => <Row key={`${key}-${i}`} testId="city-order-refused" tone="alarm" art={<Emblem tone="alarm"><Icon name="ui-alert" size={18} /></Emblem>} line={<b>Order refused</b>} sub={refusalLine(m)} />);
+  const refusedRows = (list: string[], key: string) => list.map((m, i) => <Row key={`${key}-${i}`} testId="city-order-refused" tone="alarm" art={<Emblem tone="alarm"><Icon name="ui-alert" size={18} /></Emblem>} line={<b>{t('ui.city.page.orderRefused')}</b>} sub={refusalLine(m)} />);
   // A Byzantium that could buy this city now: its price, and what raises it (the old panel's offer line).
   const offer = publicCityBuy(view, city.id);
   // Raze (rules 151 and 160): only a city you captured, never an original capital.
@@ -124,21 +129,21 @@ export function CityPage({ city, view, act, onClose, onDetail }: { city: CityVie
   const step = razeStep(city, orders);
   const razePop = projectedPopulationForRaze(city, orders, tombOnAfterOrders(view, orders), view);
   const razeTurns = Math.max(1, razePop);
-  const razeLeft = `${razeTurns} turn${razeTurns === 1 ? '' : 's'}`;
+  const razeLeft = turnWord(razeTurns);
   const goldPerPop = RULES.razeGoldPerPopulation;
   const razeLoss = razeAsk ? razeLossLines(razeLosses(view, city, orders)) : [];
   const editOrders = useGame.getState().editOrders;
-  const meter = (value: number, max: number, color: string) => <span className="m-meter m-row-meter" role="img" aria-label={`${value} of ${max}`}><i style={{ width: `${Math.min(100, Math.round((100 * value) / Math.max(1, max)))}%`, background: color }} /></span>;
-  const kicker = `${city.is_capital ? 'Your capital' : 'Your city'} · ${city.population} population`;
+  const meter = (value: number, max: number, color: string) => <span className="m-meter m-row-meter" role="img" aria-label={t('ui.city.cards.xOfY', { a: value, b: max })}><i style={{ width: `${Math.min(100, Math.round((100 * value) / Math.max(1, max)))}%`, background: color }} /></span>;
+  const kicker = t(city.is_capital ? 'ui.city.page.kickerCapital' : 'ui.city.page.kickerCity', { pop: city.population });
   const gold = formatNumber(purchases.gold);
   // A row past the fold stays mounted, hidden, so the advisor can find it and ring the All row first.
   const buildRow = (c: BuildCard, older = false, hidden = false) => <li key={c.key} hidden={hidden}><button type="button" className={`m-row${c.state === 'notyet' || older ? ' quiet' : ''}${older ? ' m-row-older' : ''}`} data-advisor-build="" data-item={c.key} data-name={c.name} data-unavailable={c.state === 'notyet' || undefined}
     onClick={() => { onDetail(c.key); feel.select(); }}>
     <ItemPicture item={c.item} faction={faction} size={40} className="m-row-art" />
-    <span className="m-row-text"><span className="m-row-line"><b>{c.name}</b>{c.state === 'active' ? ' · building' : c.queued ? ' · queued' : ''}</span>
-      <small>{c.state === 'notyet' ? (c.queueable ? c.why : `Not yet · ${c.why}`) : c.state === 'blocked' ? c.why
-        : c.rate ?? <span className="m-figs"><YieldIcon k={c.costUnit === 'Food' ? 'food' : 'production'} size={13} />{c.cost}{c.noOutput ? ' · No output' : c.turns !== null && <><LineIcon name="turns" size={13} />{c.turns}</>}
-          {c.note ? ` · ${c.note}` : ''}{c.where ? ` · ${c.where}` : ''}{c.tiles > 1 ? ` · ${c.tiles} tiles to choose from` : ''}</span>}</small></span>
+    <span className="m-row-text"><span className="m-row-line"><b>{c.name}</b>{c.state === 'active' ? t('ui.city.page.buildingSuffix') : c.queued ? t('ui.city.page.queuedSuffix') : ''}</span>
+      <small>{c.state === 'notyet' ? (c.queueable ? c.why : t('ui.city.page.notYetDot', { why: c.why ?? '' })) : c.state === 'blocked' ? c.why
+        : c.rate ?? <span className="m-figs"><YieldIcon k={c.costUnit === 'Food' ? 'food' : 'production'} size={13} />{c.cost}{c.noOutput ? t('ui.city.page.noOutputSuffix') : c.turns !== null && <><LineIcon name="turns" size={13} />{c.turns}</>}
+          {c.note ? ` · ${c.note}` : ''}{c.where ? ` · ${c.where}` : ''}{c.tiles > 1 ? t('ui.city.page.tilesToChoose', { n: c.tiles }) : ''}</span>}</small></span>
     <Chev />
   </button></li>;
   const SHOWN = 3;
@@ -153,13 +158,13 @@ export function CityPage({ city, view, act, onClose, onDetail }: { city: CityVie
         {leads.flatMap((c, i) => [buildRow(c, false, !all && i >= SHOWN), ...g.list.filter((o) => o.olderOf === c.key).map((o) => buildRow(o, true, !all))])}
         {!all && <li><button type="button" className="m-row" data-testid={`city-page-all-${g.key}`} data-advisor-unfold="" onClick={() => setOpen(new Set([...open, g.key]))}>
           <span className="m-row-art m-emblem"><Icon name="ui-chevron-down" size={16} /></span>
-          <span className="m-row-text"><span className="m-row-line"><b>All {g.list.length}</b> {g.title.toLowerCase()}</span><small>{folded.map((c) => c.name).join(', ')}</small></span>
+          <span className="m-row-text"><span className="m-row-line"><b>{t('ui.city.page.allOf', { n: g.list.length, title: '' }).trim()}</b> {g.title.toLowerCase()}</span><small>{folded.map((c) => c.name).join(', ')}</small></span>
         </button></li>}
         {extra}
       </ul>
     </section>;
   };
-  const yamRow = yam && <Row key="yam" testId="city-yam" art={<ItemPicture item={{ kind: 'Building', building: 'YamRelayStation' }} faction={faction} size={40} className="m-row-art" />} line={<b>Yam Relay Station</b>} sub={yam} />;
+  const yamRow = yam && <Row key="yam" testId="city-yam" art={<ItemPicture item={{ kind: 'Building', building: 'YamRelayStation' }} faction={faction} size={40} className="m-row-art" />} line={<b>{t('ui.city.page.yamStation')}</b>} sub={yam} />;
   const wonderExtra = <>
     {locked.length > 0 && (open.has('locked') ? locked.map((w) => <li key={w.building} data-testid="wonder-locked" data-wonder={w.building}><div className="m-row quiet">
       <ItemPicture item={{ kind: 'Building', building: w.building }} faction={faction} size={40} className="m-row-art" />
@@ -167,12 +172,12 @@ export function CityPage({ city, view, act, onClose, onDetail }: { city: CityVie
     </div></li>)
       : <li><button type="button" className="m-row" data-testid="city-page-locked" onClick={() => setOpen(new Set([...open, 'locked']))}>
         <span className="m-row-art m-emblem"><Icon name="mark-lock" size={18} /></span>
-        <span className="m-row-text"><span className="m-row-line"><b>{locked.length} world wonder{locked.length === 1 ? '' : 's'}</b> you can't build yet</span>
-          <small>{otherWonder ? `${otherWonder.city.name} ${otherWonder.now ? 'is building' : 'has queued'} ${itemName({ kind: 'Building', building: otherWonder.building }, faction)}` : 'Tap to see what each needs'}</small></span>
+        <span className="m-row-text"><span className="m-row-line"><b>{t(locked.length === 1 ? 'ui.city.page.lockedWondersOne' : locked.length % 10 >= 2 && locked.length % 10 <= 4 && (locked.length % 100 < 12 || locked.length % 100 > 14) ? 'ui.city.page.lockedWondersFew' : 'ui.city.page.lockedWondersMany', { n: locked.length })}</b></span>
+          <small>{otherWonder ? t(otherWonder.now ? 'ui.city.page.otherWonderBuilding' : 'ui.city.page.otherWonderQueued', { city: otherWonder.city.name, building: itemName({ kind: 'Building', building: otherWonder.building }, faction) }) : t('ui.city.page.tapSeeNeeds')}</small></span>
         <Icon name="ui-chevron-down" size={16} />
       </button></li>)}
-    {built && <Row testId="wonder-limit-used" art={<ItemPicture item={{ kind: 'Building', building: built }} faction={faction} size={40} className="m-row-art" />} line={<>You built <b>{itemName({ kind: 'Building', building: built }, faction)}</b></>}
-      sub="Each empire builds one world wonder" />}
+    {built && <Row testId="wonder-limit-used" art={<ItemPicture item={{ kind: 'Building', building: built }} faction={faction} size={40} className="m-row-art" />} line={<b>{t('ui.city.page.youBuilt', { building: itemName({ kind: 'Building', building: built }, faction) })}</b>}
+      sub={t('ui.city.page.oneWonder')} />}
   </>;
 
   // It covers the map but asks no decision (data-dismissible, as the unit page): the advisor keeps teaching and rings
@@ -185,110 +190,110 @@ export function CityPage({ city, view, act, onClose, onDetail }: { city: CityVie
           <h2>{city.name}</h2>
           <span className="m-mut">{kicker}</span>
         </span>
-        <button type="button" className="m-x" aria-label={`Close ${city.name}`} data-testid="city-page-close" onClick={onClose}><Icon name="ui-cross" size={16} /></button>
+        <button type="button" className="m-x" aria-label={t('ui.city.common.closeNamed', { name: city.name })} data-testid="city-page-close" onClick={onClose}><Icon name="ui-cross" size={16} /></button>
       </header>
       <div className="m-sheet-body">
         <div className="m-cstats big" data-testid="city-page-yields"><CityStats city={city} view={view} big /></div>
 
-        <h3 className="m-sec">Production</h3>
+        <h3 className="m-sec">{t('ui.city.yields.production')}</h3>
         <ul className="m-rows" data-testid="city-page-production">
-          {occupied && <Row testId="city-occupied" tone="alarm" art={<Emblem tone="alarm"><Icon name="mark-lock" size={18} /></Emblem>} line={<b>Occupied</b>} sub={occupied} />}
-          {refused && <Row testId="production-refused" tone="alarm" art={<Emblem tone="alarm"><Icon name="ui-alert" size={18} /></Emblem>} line={<b>Build refused</b>} sub={`${refusalLine(refused)} Choose another build.`} />}
+          {occupied && <Row testId="city-occupied" tone="alarm" art={<Emblem tone="alarm"><Icon name="mark-lock" size={18} /></Emblem>} line={<b>{t('ui.city.page.occupied')}</b>} sub={occupied} />}
+          {refused && <Row testId="production-refused" tone="alarm" art={<Emblem tone="alarm"><Icon name="ui-alert" size={18} /></Emblem>} line={<b>{t('ui.city.page.buildRefused')}</b>} sub={t('ui.city.page.refusalTail', { line: refusalLine(refused) })} />}
           {refusedRows(otherRefused, 'other')}
           {now.item ? <li data-testid="city-page-now"><div className="m-row">
             <ItemPicture item={now.item} faction={faction} size={40} className="m-row-art" />
-            <span className="m-row-text"><span className="m-row-line"><b>{now.name}</b></span><small>{now.level ? `${now.level} · ` : now.cost !== null ? `${now.stored} of ${now.cost} · ` : ''}{now.status}</small></span>
+            <span className="m-row-text"><span className="m-row-line"><b>{now.name}</b></span><small>{now.level ? `${now.level} · ` : now.cost !== null ? `${t('ui.city.cards.xOfY', { a: now.stored, b: now.cost })} · ` : ''}{now.status}</small></span>
             {now.cost !== null && meter(now.stored, now.cost, now.underAttack ? 'var(--muted)' : 'var(--y-production)')}
-            {!done && <button type="button" className="m-x m-qx" aria-label={`Stop building ${now.name}`} onClick={act.stop}><Icon name="ui-cross" size={12} /></button>}
+            {!done && <button type="button" className="m-x m-qx" aria-label={t('ui.city.page.stopBuilding', { name: now.name })} onClick={act.stop}><Icon name="ui-cross" size={12} /></button>}
           </div></li>
-            : !occupied && <Row art={<Emblem><Icon name="city" size={18} /></Emblem>} line={now.choose ? <b>Choose what {city.name} builds</b> : <b>{automated ? 'Automate picks at turn end' : 'Nothing to build'}</b>} sub={now.choose ? 'Pick from the builds below' : undefined} />}
+            : !occupied && <Row art={<Emblem><Icon name="city" size={18} /></Emblem>} line={now.choose ? <b>{t('ui.city.tray.chooseBuilds', { city: city.name })}</b> : <b>{automated ? t('ui.city.cards.nowAutomateAtEnd') : t('ui.city.cards.nowNothing')}</b>} sub={now.choose ? t('ui.city.cards.nowPickBelow') : undefined} />}
           {now.rows.map((r) => <li key={r.key} data-testid="city-page-queue-row"><div className="m-row">
             <ItemPicture item={r.item} faction={faction} size={40} className="m-row-art" />
             <span className="m-row-text"><span className="m-row-line">{r.index + 1}. <b>{r.name}</b></span>{r.note && <small>{r.note}</small>}</span>
-            {!done && <button type="button" className="m-x m-qx" aria-label={`Move ${r.name} up`} onClick={() => act.moveUp(r.index)}><LineIcon name="up" size={16} /></button>}
-            {!done && <button type="button" className="m-x m-qx" aria-label={`Remove ${r.name} from queue`} onClick={() => act.remove(r.index)}><Icon name="ui-cross" size={12} /></button>}
+            {!done && <button type="button" className="m-x m-qx" aria-label={t('ui.city.page.moveUp', { name: r.name })} onClick={() => act.moveUp(r.index)}><LineIcon name="up" size={16} /></button>}
+            {!done && <button type="button" className="m-x m-qx" aria-label={t('ui.city.page.removeFromQueue', { name: r.name })} onClick={() => act.remove(r.index)}><Icon name="ui-cross" size={12} /></button>}
           </div></li>)}
-          {now.setAside && <Row testId="city-set-aside" art={<Emblem><Icon name="ui-check" size={18} /></Emblem>} line={<><b>{now.setAside.name}</b> keeps {now.setAside.progress} {faction === 'Egypt' ? 'Food' : 'Production'}</>}
-            sub="Kept for when you build it again" />}
-          {now.banked.length > 0 && <Row testId="city-banked" art={<Emblem><YieldIcon k="production" size={18} /></Emblem>} line={<b>Kept for later</b>}
-            sub={now.banked.map((b) => `${b.name}: ${b.progress}${b.cost === null ? '' : ` of ${b.cost}`} kept${b.why ? ` (${b.why.charAt(0).toLowerCase()}${b.why.slice(1)})` : ''}`).join(' · ')} />}
-          {d.wonder_lost && !now.item && act.queue.length > 0 && <Row art={<Emblem><Icon name="ui-alert" size={18} /></Emblem>} line={<><b>{itemName({ kind: 'Building', building: d.wonder_lost.building }, faction)}</b> lost to {empireOfPlayer(view, d.wonder_lost.winner)}</>}
-            sub={`Resume ${itemLabel(view, city, act.queue[0]!)}`} onClick={done ? undefined : act.resume} />}
-          {growOption && <Row advisor="egyptGrow" testId="egypt-grow-instead" art={<ItemPicture item={growOption.item} faction={faction} size={40} className="m-row-art" />} line={<b>Grow instead</b>}
-            sub={`Surplus Food goes into the ${act.producing ? itemName(act.producing, faction) : 'build'} now`} onClick={done ? undefined : () => act.build(growOption.item)} end={<Chev />} />}
+          {now.setAside && <Row testId="city-set-aside" art={<Emblem><Icon name="ui-check" size={18} /></Emblem>} line={<b>{t('ui.city.page.setAside', { name: now.setAside.name, progress: now.setAside.progress, what: t(faction === 'Egypt' ? 'ui.city.yields.food' : 'ui.city.yields.production') })}</b>}
+            sub={t('ui.city.page.setAsideSub')} />}
+          {now.banked.length > 0 && <Row testId="city-banked" art={<Emblem><YieldIcon k="production" size={18} /></Emblem>} line={<b>{t('ui.city.page.bankedTitle')}</b>}
+            sub={now.banked.map((b) => t('ui.city.page.bankedRow', { name: b.name, progress: b.progress, cost: b.cost === null ? '' : t('ui.city.page.bankedCost', { cost: b.cost }), why: b.why ? t('ui.city.page.bankedWhy', { why: `${b.why.charAt(0).toLowerCase()}${b.why.slice(1)}` }) : '' })).join(' · ')} />}
+          {d.wonder_lost && !now.item && act.queue.length > 0 && <Row art={<Emblem><Icon name="ui-alert" size={18} /></Emblem>} line={<b>{t('ui.city.page.lostTo', { building: itemName({ kind: 'Building', building: d.wonder_lost.building }, faction), winner: empireOfPlayer(view, d.wonder_lost.winner) })}</b>}
+            sub={t('ui.city.page.resume', { name: itemLabel(view, city, act.queue[0]!) })} onClick={done ? undefined : act.resume} />}
+          {growOption && <Row advisor="egyptGrow" testId="egypt-grow-instead" art={<ItemPicture item={growOption.item} faction={faction} size={40} className="m-row-art" />} line={<b>{t('ui.city.page.growInstead')}</b>}
+            sub={t('ui.city.page.surplusInto', { item: act.producing ? itemName(act.producing, faction) : t('ui.city.page.buildWord') })} onClick={done ? undefined : () => act.build(growOption.item)} end={<Chev />} />}
           {!occupied && <li data-testid="city-automate"><button type="button" className="m-row" data-advisor-target="automate" aria-pressed={automated} disabled={done}
             onClick={() => { act.automate(!automated); feel.select(); }}>
             <span className="m-row-art m-emblem"><YieldIcon k="production" size={18} /></span>
-            <span className="m-row-text"><span className="m-row-line"><b>Automate</b></span><small>{automated ? 'Your queue first, then builds that grow your economy' : 'Picks builds that grow your economy when the queue is empty'}</small></span>
+            <span className="m-row-text"><span className="m-row-line"><b>{t('ui.city.page.automate')}</b></span><small>{automated ? t('ui.city.page.automateOnSub') : t('ui.city.page.automateOffSub')}</small></span>
             <span className={`m-switch${automated ? ' on' : ''}`} aria-hidden="true"><i /></span>
           </button></li>}
         </ul>
 
         {!noGold && <>
-          <h3 className="m-sec">Gold</h3>
+          <h3 className="m-sec">{t('ui.city.page.goldSection')}</h3>
           <ul className="m-rows" data-testid="city-page-gold">
-            {buying && <Row testId="pending-purchase" art={<ItemPicture item={buying.item} faction={faction} size={40} className="m-row-art" />} line={<>Buying <b>{itemLabel(view, city, buying.item)}</b></>}
-              sub={`Arrives at turn end${buyingPrice ? ` · ${buyingPrice} Gold` : ''} · tap to cancel`} onClick={done ? undefined : () => act.cancelBuy(buying.item)} />}
-            {occupied ? <Row art={<Emblem><YieldIcon k="gold" size={20} /></Emblem>} line={<><b>{gold}</b> Gold to spend</>} sub="One purchase per city each turn" />
+            {buying && <Row testId="pending-purchase" art={<ItemPicture item={buying.item} faction={faction} size={40} className="m-row-art" />} line={t('ui.city.page.buyingItem', { item: itemLabel(view, city, buying.item) })}
+              sub={`${buyingPrice ? t('ui.city.page.arrivesTurnEndPrice', { price: buyingPrice }) : t('ui.city.page.arrivesTurnEnd')} · ${t('ui.city.page.tapCancel')}`} onClick={done ? undefined : () => act.cancelBuy(buying.item)} />}
+            {occupied ? <Row art={<Emblem><YieldIcon k="gold" size={20} /></Emblem>} line={t('ui.city.page.goldToSpend', { gold })} sub={t('ui.city.page.onePurchasePerCity')} />
               : tile.queued
-              ? <Row testId="city-buy-tile" advisor="buyTile" art={<Emblem><Icon name="ui-check" size={18} /></Emblem>} line={<>Buying <b>{tile.queued.what}</b></>} sub={`${tile.queued.price} Gold at turn end · tap to cancel`}
+              ? <Row testId="city-buy-tile" advisor="buyTile" art={<Emblem><Icon name="ui-check" size={18} /></Emblem>} line={t('ui.city.page.buyTilePrice', { what: tile.queued.what })} sub={t('ui.city.page.buyTileQueuedSub', { price: tile.queued.price })}
                 onClick={done ? undefined : () => useGame.getState().editOrders((o) => toggleBuyTile(o, city.id, tile.queued!.tile))} />
               : <li data-testid="city-buy-tile"><button type="button" className="m-row" data-advisor-target="buyTile" disabled={done || !!tile.reason} onClick={() => { onClose(); act.buyTile(); }}>
                 <span className="m-row-art m-emblem"><YieldIcon k="gold" size={18} /></span>
-                <span className="m-row-text"><span className="m-row-line"><b>Buy a tile</b></span><small>{tile.reason ? `${tile.reason} · ${gold} Gold to spend` : `From ${tile.cheapest} Gold (you have ${gold}) · pick it on the map`}</small></span>
+                <span className="m-row-text"><span className="m-row-line"><b>{t('ui.city.page.buyTile')}</b></span><small>{tile.reason ? t('ui.city.page.buyTileReason', { reason: tile.reason, gold }) : t('ui.city.page.buyTileFrom', { cheapest: tile.cheapest ?? '—', gold })}</small></span>
                 {!tile.reason && <Chev />}
               </button></li>}
             {refusedRows(goldRefused, 'gold')}
           </ul>
         </>}
 
-        <h3 className="m-sec">Growth and defence</h3>
+        <h3 className="m-sec">{t('ui.city.page.growthDefence')}</h3>
         <ul className="m-rows" data-testid="city-page-city">
-          {growth && <li><Tip as="div" className="m-row" content={growth.state === 'growing' ? `Grows at ${d.growth_threshold} Food; ${d.food_stored} stored. Each growth claims one more tile.` : razing ? `Growth is paused while ${city.name} is being razed.` : foodTaken ? foodTaken.why : 'A city grows when it has Food left after its people eat.'}>
+          {growth && <li><Tip as="div" className="m-row" content={growth.state === 'growing' ? t('ui.city.page.growTip', { threshold: d.growth_threshold, stored: d.food_stored }) : razing ? t('ui.city.page.razingPaused', { city: city.name }) : foodTaken ? foodTaken.why : t('ui.city.page.growTipRule')}>
             <span className="m-row-art m-emblem"><LineIcon name="grow" size={20} /></span>
-            <span className="m-row-text"><span className="m-row-line"><b>{growth.state === 'growing' && growth.turns !== null ? `Grows to ${city.population + 1} in ${growth.turns} turn${growth.turns === 1 ? '' : 's'}` : growth.state === 'starving' ? 'Starving' : growth.state === 'resisting' ? 'Not growing while it resists' : razing ? 'Paused' : foodTaken ? foodTaken.word : growth.state === 'shortage' ? 'Short of Food' : 'Not growing'}</b></span>
-              <small>{growth.state === 'starving' && growth.turns !== null ? `Loses 1 population in ${growth.turns} turn${growth.turns === 1 ? '' : 's'}` : claim ? `Next tile ${claim.place}` : `${d.food_stored} of ${d.growth_threshold} Food`}</small></span>
+            <span className="m-row-text"><span className="m-row-line"><b>{growth.state === 'growing' && growth.turns !== null ? t('ui.city.page.growIn', { to: city.population + 1, turns: turnWord(growth.turns) }) : growth.state === 'starving' ? t('ui.city.growth.starving') : growth.state === 'resisting' ? t('ui.city.page.notGrowingResist') : razing ? t('ui.city.common.paused') : foodTaken ? foodTaken.word : growth.state === 'shortage' ? t('ui.city.growth.shortFood') : t('ui.city.growth.notGrowing')}</b></span>
+              <small>{growth.state === 'starving' && growth.turns !== null ? t('ui.city.growth.losesOneIn', { turns: turnWord(growth.turns) }) : claim ? t('ui.city.page.nextTilePlace', { place: claim.place }) : t('ui.city.page.foodStoredOf', { stored: d.food_stored, threshold: d.growth_threshold })}</small></span>
             {meter(d.food_stored, d.growth_threshold, growth.state === 'starving' ? 'var(--bad)' : 'var(--y-food)')}
           </Tip></li>}
-          {d.resistance > 0 && <Row tone="alarm" art={<Emblem tone="alarm"><Icon name="mark-lock" size={18} /></Emblem>} line={<b>Resisting</b>} sub={`${d.resistance} turn${d.resistance === 1 ? '' : 's'} left: no Food, Production or growth`} />}
+          {d.resistance > 0 && <Row tone="alarm" art={<Emblem tone="alarm"><Icon name="mark-lock" size={18} /></Emblem>} line={<b>{t('ui.city.page.resisting')}</b>} sub={t('ui.city.page.resistingSub', { turns: turnWord(d.resistance) })} />}
           <li data-testid="city-defence"><Tip as="div" className="m-row" content={cityDefenceTip(city, faction)}>
             <span className="m-row-art m-emblem"><Icon name="building-walls" size={20} /></span>
             {/* The bar in front is the title; health moves to the line under it, so 320 px never breaks after a dot. */}
             <span className="m-row-text">{(city.walls_max_hp ?? 0) > 0
               ? <><span className="m-row-line" data-testid="city-defence-line">{wallsName} <b>{city.walls_hp ?? 0}</b></span>
-                <small>Health {city.hp} · Strength {city.strength}{heal ? ` · ${heal.text}` : ''}</small></>
-              : <><span className="m-row-line" data-testid="city-defence-line">Health <b>{city.hp}</b></span>
-                <small>Strength {city.strength}{heal ? ` · ${heal.text}` : ''}</small></>}</span>
+                <small>{t('ui.city.page.healthStrengthHeal', { hp: city.hp, strength: city.strength, heal: heal ? ` · ${heal.text}` : '' })}</small></>
+              : <><span className="m-row-line" data-testid="city-defence-line">{t('ui.city.common.health')} <b>{city.hp}</b></span>
+                <small>{t('ui.city.page.strengthOnly', { strength: city.strength, heal: heal ? ` · ${heal.text}` : '' })}</small></>}</span>
             {(city.walls_max_hp ?? 0) > 0 ? meter(city.walls_hp ?? 0, city.walls_max_hp ?? 0, WALLS_STONE) : meter(city.hp, city.max_hp, 'var(--good)')}
           </Tip></li>
-          {bounty !== null && <Row testId="city-bounty" tone={danger ? 'alarm' : undefined} art={<Emblem tone={danger ? 'alarm' : undefined}><YieldIcon k="gold" size={18} /></Emblem>} line={<>A captor takes about <b>{formatNumber(bounty)}</b> Gold</>}
-            sub={city.is_capital ? 'Doubled: it is your capital' : 'Its share of your treasury'} />}
-          <Row art={<Emblem><Icon name="city" size={18} /></Emblem>} line={<><b>{counts.worked}</b> tiles worked · {counts.owned} owned</>} sub="Works every tile it owns" />
+          {bounty !== null && <Row testId="city-bounty" tone={danger ? 'alarm' : undefined} art={<Emblem tone={danger ? 'alarm' : undefined}><YieldIcon k="gold" size={18} /></Emblem>} line={t('ui.city.page.captorTakes', { gold: formatNumber(bounty) })}
+            sub={city.is_capital ? t('ui.city.page.captorDoubled') : t('ui.city.page.captorShare')} />}
+          <Row art={<Emblem><Icon name="city" size={18} /></Emblem>} line={t('ui.city.page.tilesWorked', { worked: counts.worked, owned: counts.owned })} sub={t('ui.city.page.worksEveryTile')} />
           {fire && <Row art={<Emblem><Icon name="mark-autofire" size={18} /></Emblem>} line={fire.text} />}
-          {exposed && <li><Tip as="div" className="m-row alarm" content={BOMBARD_RULE}><span className="m-row-art m-emblem alarm"><Icon name="ui-alert" size={18} /></span><span className="m-row-text"><span className="m-row-line">{exposed}</span></span></Tip></li>}
-          {mark && <Row art={<Emblem><Icon name="capital" size={18} /></Emblem>} line={<b>Original capital</b>} sub={capitalLine(view, mark)} />}
+          {exposed && <li><Tip as="div" className="m-row alarm" content={t('ui.city.walls.bombardRule')}><span className="m-row-art m-emblem alarm"><Icon name="ui-alert" size={18} /></span><span className="m-row-text"><span className="m-row-line">{exposed}</span></span></Tip></li>}
+          {mark && <Row art={<Emblem><Icon name="capital" size={18} /></Emblem>} line={<b>{t('ui.city.capital.originalCapital')}</b>} sub={capitalLine(view, mark)} />}
           {goalCitiesAt(view, city.id).map((g) => <Row key={g.kind} testId={`city-goal-${g.kind}`} art={<Emblem><Icon name={GOAL_CITY_ICON[g.kind]} size={18} /></Emblem>} line={goalCityLine(view, g)} />)}
-          {now.tomb && <Row testId="city-tomb-work" art={<Emblem><Icon name="goal-royal-tomb" size={18} /></Emblem>} line={<b>Royal Tomb</b>} sub={tombCityNote(growth?.state === 'growing', buildTurns === 1)} />}
+          {now.tomb && <Row testId="city-tomb-work" art={<Emblem><Icon name="goal-royal-tomb" size={18} /></Emblem>} line={<b>{t('ui.city.goal.tombTitle')}</b>} sub={tombCityNote(growth?.state === 'growing', buildTurns === 1)} />}
           {fall && <Row art={<Emblem><Icon name="capital" size={18} /></Emblem>} line={fall} />}
-          {offer && <Row testId="city-buy-owner" art={<Emblem><YieldIcon k="gold" size={18} /></Emblem>} line={<>{empireOfPlayer(view, offer.buyer)} can buy it for <b>{formatNumber(offer.price)}</b> Gold</>}
-            sub="Units in or next to it and Walls raise the price" />}
-          {city.greece_captive_at_risk && <Row tone="alarm" art={<Emblem tone="alarm"><Icon name="ui-alert" size={18} /></Emblem>} line="If a rival takes it, they get a free technology" />}
-          {based.map((a) => <Row key={a.id} art={<ItemPicture item={{ kind: 'Unit', unit: a.kind }} faction={faction} size={40} className="m-row-art" />} line={<b>{itemName({ kind: 'Unit', unit: a.kind }, faction)}</b>} sub={`In the hangar · health ${a.hp}`}
+          {offer && <Row testId="city-buy-owner" art={<Emblem><YieldIcon k="gold" size={18} /></Emblem>} line={t('ui.city.page.buyOwnerCan', { buyer: empireOfPlayer(view, offer.buyer), price: formatNumber(offer.price) })}
+            sub={t('ui.city.page.raisePrice')} />}
+          {city.greece_captive_at_risk && <Row tone="alarm" art={<Emblem tone="alarm"><Icon name="ui-alert" size={18} /></Emblem>} line={t('ui.city.page.freeTechRival')} />}
+          {based.map((a) => <Row key={a.id} art={<ItemPicture item={{ kind: 'Unit', unit: a.kind }} faction={faction} size={40} className="m-row-art" />} line={<b>{itemName({ kind: 'Unit', unit: a.kind }, faction)}</b>} sub={t('ui.city.page.hangarRow', { hp: a.hp })}
             onClick={() => useGame.getState().select({ kind: 'air', id: a.id }, true)} end={<Chev />} />)}
           {wonders.map((w) => <li key={`${w.hex.q},${w.hex.r}`}><div className="m-row">
             <img className="m-row-art" src={wonderArt(w.wonder, 'b', 128)} alt="" width={40} height={40} />
             <span className="m-row-text"><span className="m-row-line"><b>{WONDER_INFO[w.wonder].name}</b></span><small>+{WONDER_PERCENT}% {wonderYieldWord(w.wonder)}{w.amount ? ` (+${w.amount})` : ''}</small></span>
           </div></li>)}
         </ul>
-        <h3 className="m-sec">Built</h3>
+        <h3 className="m-sec">{t('ui.city.page.built')}</h3>
         {d.buildings.length ? <ul className="m-chips m-city-buildings" data-testid="city-buildings">
           {d.buildings.map((b) => {
             const off = idle.find((x) => x.building === b);
-            return <li key={b}><span className={`m-chip${off ? ' off' : ''}`}>{itemName({ kind: 'Building', building: b }, faction)}{off ? ` · idle, no ${off.resource}` : ''}</span></li>;
+            return <li key={b}><span className={`m-chip${off ? ' off' : ''}`}>{itemName({ kind: 'Building', building: b }, faction)}{off ? t('ui.city.page.idleNoResource', { resource: off.resource }) : ''}</span></li>;
           })}
-        </ul> : <p className="m-empty">Nothing yet</p>}
+        </ul> : <p className="m-empty">{t('ui.city.page.nothingYet')}</p>}
         <button type="button" className="m-link m-city-compare" data-testid="city-page-compare" onClick={() => { onClose(); useGame.getState().set({ citiesOpen: true }); feel.select(); }}>
-          Cities<span aria-hidden="true"> ›</span></button>
+          {t('ui.city.page.citiesLink')}<span aria-hidden="true"> ›</span></button>
 
         {groups.map((g) => groupView(g, <>{g.key === 'wonder' && wonderExtra}{g.key === yamHome && yamRow}</>))}
         {!yamHome && yamRow && <ul className="m-rows">{yamRow}</ul>}
@@ -298,30 +303,30 @@ export function CityPage({ city, view, act, onClose, onDetail }: { city: CityVie
         {raze !== 'no' && <>
           <ul className="m-rows m-city-raze" data-testid="city-raze">
             {raze === 'capital'
-              ? <Row testId="city-raze-never" art={<Emblem><Icon name="capital" size={18} /></Emblem>} line={<b>Can't be razed</b>}
-                sub="An original capital is never razed or burnt." />
+              ? <Row testId="city-raze-never" art={<Emblem><Icon name="capital" size={18} /></Emblem>} line={<b>{t('ui.city.page.cantBeRazed')}</b>}
+                sub={t('ui.city.page.capitalNeverRazed')} />
               : step === 'on' ? <li data-testid="city-raze-row"><div className="m-row alarm">
                 <span className="m-row-art m-emblem alarm"><Icon name="ui-alert" size={18} /></span>
-                <span className="m-row-text"><span className="m-row-line"><b>Being razed</b></span><small>{razeLeft} left · growth paused{noGold ? '' : ` · +${goldPerPop} Gold a turn`}</small></span>
-                <button type="button" className="m-btn" data-testid="raze-stop" disabled={done} onClick={() => { editOrders((list) => withRaze(list, city.id, false), 'commit'); feel.commit(); }}>Stop</button>
+                <span className="m-row-text"><span className="m-row-line"><b>{t('ui.city.page.beingRazed')}</b></span><small>{t('ui.city.page.razeLeft', { turns: razeLeft })}{noGold ? '' : t('ui.city.page.razeGoldTurn', { gold: goldPerPop })}</small></span>
+                <button type="button" className="m-btn" data-testid="raze-stop" disabled={done} onClick={() => { editOrders((list) => withRaze(list, city.id, false), 'commit'); feel.commit(); }}>{t('ui.city.common.stop')}</button>
               </div></li>
-              : step === 'starting' ? <Row testId="city-raze-row" tone="alarm" art={<Emblem tone="alarm"><Icon name="ui-alert" size={18} /></Emblem>} line={<b>Razing starts this turn</b>}
-                sub={`Loses 1 population a turn, ${razeLeft} left · tap to undo`} onClick={() => editOrders((list) => withoutRaze(list, city.id))} />
-              : step === 'stopping' ? <Row testId="city-raze-row" art={<Emblem><Icon name="ui-check" size={18} /></Emblem>} line={<b>Razing stops this turn</b>}
-                sub={`Keeps its ${city.population} population · tap to undo`} onClick={() => editOrders((list) => withoutRaze(list, city.id))} />
-              : razeAsk ? <li data-testid="raze-confirm" role="group" aria-label={`Raze ${city.name}?`}><div className="m-raze-ask">
-                <p className="m-raze-q"><b>Raze {city.name}?</b> {razePop <= 1 ? 'It is destroyed at the end of this turn.' : `It loses 1 population a turn and is destroyed in ${razeLeft}.`}</p>
-                {(razeLoss.length > 0 || !noGold) && <p className="m-raze-loses">{razeLoss.length > 0 && `It also destroys: ${razeLoss.join('; ')}.`}{razeLoss.length > 0 && !noGold && ' '}{!noGold && `+${razePop * goldPerPop} Gold in all.`}</p>}
+              : step === 'starting' ? <Row testId="city-raze-row" tone="alarm" art={<Emblem tone="alarm"><Icon name="ui-alert" size={18} /></Emblem>} line={<b>{t('ui.city.page.razeStarts')}</b>}
+                sub={t('ui.city.page.razeStartingSub', { turns: razeLeft })} onClick={() => editOrders((list) => withoutRaze(list, city.id))} />
+              : step === 'stopping' ? <Row testId="city-raze-row" art={<Emblem><Icon name="ui-check" size={18} /></Emblem>} line={<b>{t('ui.city.page.razeStops')}</b>}
+                sub={t('ui.city.page.razeStoppingSub', { pop: city.population })} onClick={() => editOrders((list) => withoutRaze(list, city.id))} />
+              : razeAsk ? <li data-testid="raze-confirm" role="group" aria-label={t('ui.city.page.razeQuestion', { city: city.name })}><div className="m-raze-ask">
+                <p className="m-raze-q"><b>{t('ui.city.page.razeQuestion', { city: city.name })}</b> {razePop <= 1 ? t('ui.city.page.razeDestroyedEnd') : t('ui.city.page.razeDestroyedIn', { turns: razeLeft })}</p>
+                {(razeLoss.length > 0 || !noGold) && <p className="m-raze-loses">{razeLoss.length > 0 && t('ui.city.page.razeAlsoDestroys', { losses: razeLoss.join('; ') })}{razeLoss.length > 0 && !noGold && ' '}{!noGold && t('ui.city.page.razeGoldAll', { gold: razePop * goldPerPop })}</p>}
                 <div className="m-raze-buttons">
-                  <button type="button" className="m-btn grow" data-testid="raze-keep" autoFocus onClick={() => setRazeAsk(false)}>Keep it</button>
+                  <button type="button" className="m-btn grow" data-testid="raze-keep" autoFocus onClick={() => setRazeAsk(false)}>{t('ui.city.page.razeKeep')}</button>
                   <button type="button" className="m-btn grow danger" data-testid="raze-confirm-go" disabled={done}
-                    onClick={() => { editOrders((list) => withRaze(list, city.id, true), 'commit'); setRazeAsk(false); feel.commit(); }}>Raze {city.name}</button>
+                    onClick={() => { editOrders((list) => withRaze(list, city.id, true), 'commit'); setRazeAsk(false); feel.commit(); }}>{t('ui.city.page.razeDo', { city: city.name })}</button>
                 </div>
               </div></li>
               : <li data-testid="city-raze-row"><button type="button" className="m-row" disabled={done || !!d.raze_blocker} onClick={() => { setRazeAsk(true); feel.select(); }}>
                 <span className="m-row-art m-emblem"><Icon name="ui-alert" size={18} /></span>
-                <span className="m-row-text"><span className="m-row-line"><b>Raze {city.name}</b></span>
-                  <small>{d.raze_blocker ?? `Gone in ${razeLeft}${noGold ? '' : ` · +${goldPerPop} Gold a turn`}`}</small></span>
+                <span className="m-row-text"><span className="m-row-line"><b>{t('ui.city.page.razeDo', { city: city.name })}</b></span>
+                  <small>{d.raze_blocker ?? t('ui.city.page.razeGoneIn', { turns: razeLeft, gold: noGold ? '' : t('ui.city.page.razeGoneInGold', { gold: goldPerPop }) })}</small></span>
                 {!d.raze_blocker && <Chev />}
               </button></li>}
             {refusedRows(razeRefused, 'raze')}

@@ -1050,14 +1050,17 @@ export const GERMANY_FACTORY_NOTE = `The city keeps its Ruhr Foundry, and it sti
 const MONGOLS_MARKET_NOTE = 'A city at least 8 tiles from your capital also earns +2 Gold, once for the Market and its upgrades.';
 
 export function itemName(item: ProductionItem, faction?: Faction): string {
-  if (item.kind === 'Project') return item.project === 'Grow' ? 'Grow' : `${item.project} project`;
+  if (item.kind === 'Project') {
+    const key = item.project === 'Grow' ? 'grow' : item.project === 'Gold' ? 'gold' : item.project === 'Science' ? 'science' : item.project === 'Food' ? 'food' : 'other';
+    return t(`ui.city.projects.${key}`, { project: item.project });
+  }
   // An old save can hold an item this build no longer has: its id is the readable fallback, never "undefined".
   if (item.kind === 'Improvement') return improvementName(item.improvement) || IMPROVEMENT_INFO[item.improvement]?.name || String(item.improvement);
   const replacement = faction && factionItemName(faction, item.kind === 'Unit' ? item.unit : item.building);
   if (replacement) return replacement;
   // A faction that renames its Walls upgrades them under that name ("Upgrade Alpine Redoubt"), on every screen (#2152).
   const ownWalls = item.kind === 'Building' && item.building === 'UpgradeWalls' && faction && factionItemName(faction, 'Walls');
-  if (ownWalls) return `Upgrade ${ownWalls}`;
+  if (ownWalls) return t('ui.city.walls.upgradeOwn', { walls: ownWalls });
   return (item.kind === 'Unit' ? UNIT_NAME[item.unit] : BUILDING_NAME[item.building]) ?? String(item.kind === 'Unit' ? item.unit : item.building);
 }
 
@@ -1279,7 +1282,9 @@ export const wallLevelLabel = (level: number): string => WALL_LEVEL_NUMERALS[lev
 export const upgradeWallsCost = (upgrades: number): number => 80 * (Math.min(upgrades, MAX_WALL_UPGRADES - 1) + 3);
 /** The build list name of Upgrade Walls for a city with `upgrades` stacks (0..MAX_WALL_UPGRADES). */
 export const wallsUpgradeName = (upgrades = 0, walls = 'Walls', repair = false): string =>
-  repair ? `Repair ${walls}` : upgrades >= MAX_WALL_UPGRADES ? `Upgrade ${walls} (max +${MAX_WALL_UPGRADES * WALL_UPGRADE_BONUS_PERCENT}%)` : `Upgrade ${walls} (+${(upgrades + 1) * WALL_UPGRADE_BONUS_PERCENT}%)`;
+  repair ? t('ui.city.walls.repair', { walls })
+    : upgrades >= MAX_WALL_UPGRADES ? t('ui.city.walls.upgradeMax', { walls, percent: MAX_WALL_UPGRADES * WALL_UPGRADE_BONUS_PERCENT })
+      : t('ui.city.walls.upgrade', { walls, percent: (upgrades + 1) * WALL_UPGRADE_BONUS_PERCENT });
 /**
  * Upgrade Walls repairs instead of adding a stack: the bar is damaged and the city is already at
  * `MAX_WALL_UPGRADES` (+50%). Core `rules::cities::complete_item`.

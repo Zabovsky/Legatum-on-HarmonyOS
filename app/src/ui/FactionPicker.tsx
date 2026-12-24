@@ -13,11 +13,13 @@ import { Amounts } from './Amounts';
 import { MedallionRow, PieceCard, PortraitFrame, PortraitRoundel, StarDivider } from './premium';
 import { RANDOM_PORTRAIT_URL } from '../brand/ornaments';
 import { useCoarsePointer } from './useCoarsePointer';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 import './FactionPicker.css';
 
 function Pips({ label, value, max = 5 }: { label: string; value: number; max?: number }) {
   return (
-    <span className="fs-pips" aria-label={`${label} ${value} of ${max}`}>
+    <span className="fs-pips" aria-label={t('ui.setup.pipsAria', { label, value, max })}>
       <span className="fs-pips-label">{label}</span>
       <span className="fs-pips-dots" aria-hidden="true">
         {Array.from({ length: max }, (_, i) => (
@@ -43,6 +45,7 @@ export function FactionPicker({
    *  say "Paid" in place of their tagline, and open their sheet to read without becoming the seat's choice. */
   locked?: (f: Faction) => boolean;
 }) {
+  useLanguage();
   const [open, setOpen] = useState(false);
   /** A paid faction this seat can't start with, opened to read its sheet: shown, never chosen. */
   const [preview, setPreview] = useState<Faction | null>(null);
@@ -56,7 +59,7 @@ export function FactionPicker({
   const current = choices.indexOf(value);
   const isLocked = (f: FactionChoice | undefined) => f !== undefined && f !== 'Random' && locked?.(f) === true;
   /** A locked tile's tagline: it says the faction is paid, on every layout, in place of its identity. */
-  const paidLine = <span className="fs-paid" data-testid="fs-paid"><Icon name="mark-lock" size={10} className="ui-mark" /> Paid</span>;
+  const paidLine = <span className="fs-paid" data-testid="fs-paid"><Icon name="mark-lock" size={10} className="ui-mark" /> {t('ui.setup.paid')}</span>;
 
   useEffect(() => {
     const el = dialog.current;
@@ -97,15 +100,15 @@ export function FactionPicker({
         ref={trigger}
         className="lobby-select faction-current"
         aria-haspopup="dialog"
-        aria-label={`${label}: ${value === 'Random' ? value : FACTION_INFO[value].name}`}
+        aria-label={`${label}: ${value === 'Random' ? t('ui.setup.random') : FACTION_INFO[value].name}`}
         disabled={disabled}
         onClick={() => setOpen(true)}
       >
         {/* Eager: a lazy image in a button that is on screen from the first frame can stay blank in iOS WebKit. */}
         <PortraitRoundel faction={value} size={48} eager />
         <span className="faction-current-text">
-          <span className="faction-current-name">{value === 'Random' ? value : FACTION_INFO[value].name}</span>
-          <span className="faction-current-identity">{value === 'Random' ? 'Decided by the map seed' : isLocked(value) ? paidLine : FACTION_SHEETS[value].identity}</span>
+          <span className="faction-current-name">{value === 'Random' ? t('ui.setup.random') : FACTION_INFO[value].name}</span>
+          <span className="faction-current-identity">{value === 'Random' ? t('ui.setup.randomMotto') : isLocked(value) ? paidLine : FACTION_SHEETS[value].identity}</span>
         </span>
       </button>
       <dialog
@@ -136,13 +139,13 @@ export function FactionPicker({
         }}
       >
         <header className="fs-head">
-          <h1 id={titleId}>Choose your empire</h1>
+          <h1 id={titleId}>{t('ui.setup.chooseYourEmpire')}</h1>
           <span className="fs-chosen" role="status" data-testid="faction-chosen">
             <Icon name="ui-check" size={14} className="ui-mark" />
-            <span>Chosen: <strong>{value === 'Random' ? 'Random' : FACTION_INFO[value].name}</strong></span>
+            <span>{t('ui.setup.chosen')}<strong>{value === 'Random' ? t('ui.setup.random') : FACTION_INFO[value].name}</strong></span>
           </span>
-          <button className="btn primary fs-close" onClick={close} aria-label="Close faction picker">
-            Close {!touch && <Kbd>Return</Kbd>}
+          <button className="btn primary fs-close" onClick={close} aria-label={t('ui.setup.closePicker')}>
+            {t('ui.common.close')} {!touch && <Kbd>Return</Kbd>}
           </button>
         </header>
         <div className="fs-body">
@@ -174,8 +177,8 @@ export function FactionPicker({
               >
                 <PortraitRoundel faction={f} size={36} className="fs-thumb" />
                 <span className="fs-tile-text">
-                  <span className="fs-tile-name">{f === 'Random' ? 'Random' : FACTION_INFO[f].name}{f !== 'Random' && FACTION_SHEETS[f].early && <span className="fs-early-tag">Early design</span>}{f !== 'Random' && FACTION_SHEETS[f].beta && <span className="fs-early-tag" data-testid="fs-beta" title="Beta factions are excluded from Random.">Beta</span>}</span>
-                  <span className="fs-tile-identity">{f === 'Random' ? 'Decided by the map seed' : isLocked(f) ? paidLine : FACTION_SHEETS[f].identity}</span>
+                  <span className="fs-tile-name">{f === 'Random' ? t('ui.setup.random') : FACTION_INFO[f].name}{f !== 'Random' && FACTION_SHEETS[f].early && <span className="fs-early-tag">{t('ui.setup.earlyDesign')}</span>}{f !== 'Random' && FACTION_SHEETS[f].beta && <span className="fs-early-tag" data-testid="fs-beta" title={t('ui.setup.betaExcluded')}>{t('ui.setup.beta')}</span>}</span>
+                  <span className="fs-tile-identity">{f === 'Random' ? t('ui.setup.randomMotto') : isLocked(f) ? paidLine : FACTION_SHEETS[f].identity}</span>
                 </span>
                 {current === i && <Icon name="ui-check" size={14} className="ui-mark fs-tile-check" />}
               </button>
@@ -188,14 +191,14 @@ export function FactionPicker({
                   {RANDOM_PORTRAIT_URL ? <img src={RANDOM_PORTRAIT_URL} alt="" draggable={false} /> : <Icon name="ui-random" size={72} className="random-mark" />}
                 </PortraitFrame>
                 <div className="fs-hero-text">
-                  <div className="fs-sheet-name">Random</div>
-                  <div className="fs-sheet-motto">Decided by the map seed</div>
+                  <div className="fs-sheet-name">{t('ui.setup.random')}</div>
+                  <div className="fs-sheet-motto">{t('ui.setup.randomMotto')}</div>
                   <StarDivider />
-                  <p className="fs-lore">A faction picked from the map seed when the game begins.</p>
+                  <p className="fs-lore">{t('ui.setup.randomLore')}</p>
                 </div>
               </div>
-              <section className="fs-random-candidates" aria-label="Possible factions">
-                <div className="fs-random-label">Could be any of these</div>
+              <section className="fs-random-candidates" aria-label={t('ui.setup.possibleFactions')}>
+                <div className="fs-random-label">{t('ui.setup.couldBeAny')}</div>
                 <div className="fs-random-seals">
                   {FACTIONS.filter((f) => !FACTION_SHEETS[f].beta && !isLocked(f)).map((f) => <span key={f} className="fs-random-seal">
                     <PortraitRoundel faction={f} size={52} />
@@ -205,7 +208,7 @@ export function FactionPicker({
                     </span>
                   </span>)}
                 </div>
-                <p>The seed chooses one when the game begins.</p>
+                <p>{t('ui.setup.seedChooses')}</p>
               </section>
             </div>
           ) : (
@@ -223,9 +226,9 @@ const FACT_ICONS = { lose: 'ui-trend-down', counter: 'unit-spearman' } as const;
 /** Where in the game a goal is acted on (only goals with an action of their own). */
 const goalWhere = (faction: Exclude<FactionChoice, 'Random'>, goal: FactionGoal, noKeys = false): string | null => {
   const key = noKeys ? '' : ' (G)';
-  if (faction === 'Sparta') return `In the game: Retire this veteran on its unit card, or use the Victory race${key}.`;
-  if (faction === 'Rome') return `In the game: select a level ${RULES.coloniaLevel} melee veteran and open the Settle lens; gilt rings mark the sites.`;
-  return goal.action ? `In the game: ${goal.action} in the Victory race${key}.` : null;
+  if (faction === 'Sparta') return t('ui.setup.goalWhereSparta', { key });
+  if (faction === 'Rome') return t('ui.setup.goalWhereRome', { level: RULES.coloniaLevel });
+  return goal.action ? t('ui.setup.goalWhereAction', { action: goal.action, key }) : null;
 };
 
 export function FactionSheetView({
@@ -241,6 +244,7 @@ export function FactionSheetView({
   /** A paid faction this seat can't start with: one line under the name says so. */
   paid?: boolean;
 }) {
+  useLanguage();
   const info = FACTION_INFO[faction];
   const sheet = FACTION_SHEETS[faction];
   const cards = sheetCards(faction);
@@ -252,30 +256,30 @@ export function FactionSheetView({
       <div className="fs-hero">
         <PortraitFrame faction={faction} className="fs-portrait" />
         <div className="fs-hero-text">
-          <div className="fs-sheet-name">{info.name}{sheet.early && <span className="fs-early-tag" data-testid="fs-early">Early design</span>}{sheet.beta && <span className="fs-early-tag" data-testid="fs-beta" title="Beta factions are excluded from Random.">Beta</span>}</div>
+          <div className="fs-sheet-name">{info.name}{sheet.early && <span className="fs-early-tag" data-testid="fs-early">{t('ui.setup.earlyDesign')}</span>}{sheet.beta && <span className="fs-early-tag" data-testid="fs-beta" title={t('ui.setup.betaExcluded')}>{t('ui.setup.beta')}</span>}</div>
           <div className="fs-sheet-motto">{sheet.identity}</div>
-          {paid && <p className="fs-paid fs-paid-note" data-testid="fs-paid-note"><Icon name="mark-lock" size={12} className="ui-mark" /> A paid faction. AI empires can play it.</p>}
+          {paid && <p className="fs-paid fs-paid-note" data-testid="fs-paid-note"><Icon name="mark-lock" size={12} className="ui-mark" /> {t('ui.setup.paidLine')}</p>}
           <p className="fs-lore">{sheet.lore}</p>
           <div className="fs-ratings">
-            <Pips label="Aggression" value={sheet.ratings.aggression} />
-            <Pips label="Economy" value={sheet.ratings.economy} />
-            <Pips label="Complexity" value={sheet.ratings.complexity} />
+            <Pips label={t('ui.setup.aggression')} value={sheet.ratings.aggression} />
+            <Pips label={t('ui.setup.economy')} value={sheet.ratings.economy} />
+            <Pips label={t('ui.setup.complexity')} value={sheet.ratings.complexity} />
           </div>
         </div>
       </div>
       <div className="fs-pairs">
         <div className="fs-col fs-col-good" data-testid="fs-strengths">
-          <span className="fs-col-lbl good">Strengths</span>
-          {sheet.pairs.filter((p) => !p.onCard).map((p, i) => p.strength && p.strengthIcon && <MedallionRow key={i} icon={p.strengthIcon} tone="good" sign="Strength" className="fs-trait">{p.strength}</MedallionRow>)}
+          <span className="fs-col-lbl good">{t('ui.setup.strengths')}</span>
+          {sheet.pairs.filter((p) => !p.onCard).map((p, i) => p.strength && p.strengthIcon && <MedallionRow key={i} icon={p.strengthIcon} tone="good" sign={t('ui.setup.signStrength')} className="fs-trait">{p.strength}</MedallionRow>)}
         </div>
         <div className="fs-col fs-col-bad" data-testid="fs-prices">
-          <span className="fs-col-lbl bad">Drawbacks</span>
-          {sheet.pairs.filter((p) => !p.onCard).map((p, i) => p.price && p.priceIcon && <MedallionRow key={i} icon={p.priceIcon} tone="bad" sign="Price" className="fs-trait">{p.price}</MedallionRow>)}
+          <span className="fs-col-lbl bad">{t('ui.setup.drawbacks')}</span>
+          {sheet.pairs.filter((p) => !p.onCard).map((p, i) => p.price && p.priceIcon && <MedallionRow key={i} icon={p.priceIcon} tone="bad" sign={t('ui.setup.signPrice')} className="fs-trait">{p.price}</MedallionRow>)}
         </div>
       </div>
       <div className="fs-lower">
         <div className="fs-pieces-band">
-          <span className="fs-col-lbl">{cards.length === 1 ? 'Unique unit' : 'Unique pieces'}</span>
+          <span className="fs-col-lbl">{cards.length === 1 ? t('ui.setup.uniqueUnit') : t('ui.setup.uniquePieces')}</span>
           <div className="fs-cards" data-count={cards.length}>
             {cards.map((card) => <PieceCard
               key={card.name}
@@ -291,7 +295,7 @@ export function FactionSheetView({
         <div className="fs-facts">
           {goal && (
             <div className="fs-fact fs-goal">
-              <span className="lbl"><Icon name={goal.icon} size={13} />Goal</span>
+              <span className="lbl"><Icon name={goal.icon} size={13} />{t('ui.setup.goal')}</span>
               <div className="fs-goal-head"><b>{goal.name}</b><span><Amounts text={factionGoalTerms(faction)} /></span></div>
               <p><Amounts text={`${(goal.sheet ?? goal.detail)()}.`} /></p>
               {where && <p className="fs-goal-location">{where}</p>}
@@ -299,21 +303,21 @@ export function FactionSheetView({
           )}
           {!goal && sheet.early && (
             <div className="fs-fact fs-goal fs-goal-early" data-testid="fs-goal-early">
-              <span className="lbl"><Icon name="ui-alert" size={13} />Goal</span>
-              <p>Early design: no faction goal yet.</p>
+              <span className="lbl"><Icon name="ui-alert" size={13} />{t('ui.setup.goal')}</span>
+              <p>{t('ui.setup.earlyNoGoal')}</p>
             </div>
           )}
           {(sheet.counteredBy || sheet.lose) && (
             <div className="fs-facts-col">
               {sheet.lose && (
                 <div className="fs-fact">
-                  <span className="lbl"><Icon name={FACT_ICONS.lose} size={13} />How you lose</span>
+                  <span className="lbl"><Icon name={FACT_ICONS.lose} size={13} />{t('ui.setup.howLose')}</span>
                   <p><Amounts text={sheet.lose} /></p>
                 </div>
               )}
               {sheet.counteredBy && (
                 <div className="fs-fact">
-                  <span className="lbl"><Icon name={FACT_ICONS.counter} size={13} />Countered by</span>
+                  <span className="lbl"><Icon name={FACT_ICONS.counter} size={13} />{t('ui.setup.counteredBy')}</span>
                   <p><Amounts text={sheet.counteredBy} /></p>
                 </div>
               )}

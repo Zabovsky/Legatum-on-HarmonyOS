@@ -5,6 +5,7 @@
 import type { State } from './store';
 import { empireOfPlayer, unmetPlayer } from './empires';
 import { factionName } from './data';
+import { t } from './l10n';
 
 export interface AwayPlayer {
   /** The seat name, e.g. "Alice". */
@@ -22,11 +23,11 @@ export function awayPlayers(s: Pick<State, 'client' | 'net' | 'views' | 'seat'>)
     .filter((st) => st.seat !== s.net!.mySeat && !st.connected)
     .filter((st) => view?.players.find((p) => p.id === st.player)?.alive !== false)
     .map((st) => {
-      const name = st.name || 'A player';
+      const name = st.name || t('ui.game.common.aPlayer');
       return {
         name,
         empire: !view?.players.some((p) => p.id === st.player) ? factionName(st.faction)
-          : unmetPlayer(view, st.player) ? `${name}'s empire` : empireOfPlayer(view, st.player),
+          : unmetPlayer(view, st.player) ? t('ui.game.common.empireOfPlayer', { name }) : empireOfPlayer(view, st.player),
         standIn: !!st.stand_in,
       };
     });
@@ -34,7 +35,7 @@ export function awayPlayers(s: Pick<State, 'client' | 'net' | 'views' | 'seat'>)
 
 /** "Alice", "Alice and Bo", "Alice, Bo and Cy". */
 export function namesList(names: string[]): string {
-  return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  return names.length <= 1 ? (names[0] ?? '') : t('ui.game.common.namesList', { list: names.slice(0, -1).join(', '), last: names[names.length - 1] });
 }
 
 /** One line on who is away and what that means for their empires. */
@@ -44,12 +45,12 @@ export function awayLine(away: AwayPlayer[], when: 'until' | 'turn'): string {
     const one = group.length === 1;
     const who = namesList(group.map((a) => a.name));
     const empires = namesList(group.map((a) => a.empire));
-    const verb = one ? 'is' : 'are';
-    const no = `${empires} get${one ? 's' : ''} no`;
-    if (when === 'turn') return `${who} ${verb} not connected, so ${standIn ? `a Hard AI plays ${empires}` : `${no} orders`} this turn.`;
-    return standIn
-      ? `${who} ${verb} not connected, so a Hard AI plays ${empires} until ${one ? who : 'they'} rejoin${one ? 's' : ''}.`
-      : `${who} ${verb} not connected, so ${no} new orders.`;
+    if (when === 'turn') {
+      if (standIn) return t(one ? 'ui.game.away.turnAiOne' : 'ui.game.away.turnAiMany', { who, empires });
+      return t(one ? 'ui.game.away.turnOne' : 'ui.game.away.turnMany', { who, empires });
+    }
+    if (standIn) return t(one ? 'ui.game.away.untilAiOne' : 'ui.game.away.untilAiMany', { who, empires });
+    return t(one ? 'ui.game.away.untilOne' : 'ui.game.away.untilMany', { who, empires });
   };
   return [line(away.filter((a) => a.standIn), true), line(away.filter((a) => !a.standIn), false)].filter(Boolean).join(' ');
 }

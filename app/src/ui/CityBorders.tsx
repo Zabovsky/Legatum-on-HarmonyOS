@@ -5,6 +5,8 @@ import { useGame } from '../store';
 import type { CityView, PlayerView } from '../types';
 import { CostChip } from './CostChip';
 import { Amounts } from './Amounts';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 import './CityBorders.css';
 
 /**
@@ -17,6 +19,7 @@ import './CityBorders.css';
  * occupation lock) shows no control: its banner already says it buys nothing.
  */
 export function CityBorders({ city, view, onChoose, slot }: { city: CityView; view: PlayerView; onChoose: () => void; slot: 'row' | 'inline' | 'territory' }) {
+  useLanguage();
   const orders = useGame((s) => s.orders[s.seat]) ?? [];
   const errors = useGame((s) => s.errors[s.seat]) ?? [];
   const editOrders = useGame((s) => s.editOrders);
@@ -27,10 +30,10 @@ export function CityBorders({ city, view, onChoose, slot }: { city: CityView; vi
     const { tile, what, price, goldBefore, error } = buy.queued;
     return <div className="city-borders" data-testid="city-buy-tile">
       <div className="city-borders-buy">
-        <span className="city-borders-queued">Buying {what}</span>
-        <CostChip spends={[{ unit: 'Gold', amount: price, from: goldBefore, to: goldBefore - price }]} when="after Ready" />
-        <button className="btn" disabled={view.finished} aria-label={`Cancel buying the tile: ${what}`}
-          onClick={() => editOrders((o) => toggleBuyTile(o, city.id, tile))}>Cancel</button>
+        <span className="city-borders-queued">{t('ui.city.tile.buyingWhat', { what })}</span>
+        <CostChip spends={[{ unit: 'Gold', amount: price, from: goldBefore, to: goldBefore - price }]} when={t('ui.city.tile.afterReady')} />
+        <button className="btn" disabled={view.finished} aria-label={t('ui.city.tile.cancelBuying', { what })}
+          onClick={() => editOrders((o) => toggleBuyTile(o, city.id, tile))}>{t('ui.city.common.cancel')}</button>
         {error ? <span className="hint bad">{error}</span> : null}
       </div>
     </div>;
@@ -40,7 +43,7 @@ export function CityBorders({ city, view, onChoose, slot }: { city: CityView; vi
   const wide = slot === 'territory';
   const button = <button className={`btn city-borders-button${wide ? ' wide' : ''}`} disabled={view.finished || !!reason} title={buy.blocker ?? undefined}
     data-testid="city-buy-tile" aria-describedby={reason ? `city-buy-tile-reason-${city.id}` : undefined} onClick={onChoose}>
-    {reason ? 'Buy a tile' : <>Buy a tile · from <Amounts text={`${buy.cheapest} Gold`} /></>}
+    {reason ? t('ui.city.page.buyTile') : <>{t('ui.city.tile.buyTileFromPrefix')}<Amounts text={`${buy.cheapest} Gold`} /></>}
   </button>;
   const control = <>{button}{reason ? <span className="city-borders-reason" id={`city-buy-tile-reason-${city.id}`}>{reason}</span> : null}</>;
   return slot === 'inline' ? control : <div className={`city-borders${wide ? ' wide' : ''}`}>{control}</div>;

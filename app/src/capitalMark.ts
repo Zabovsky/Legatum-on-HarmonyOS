@@ -4,6 +4,12 @@
 import { empireIfMet, empireOfPlayer } from './empires';
 import { playerInk } from './theme';
 import type { CityView, PlayerId, PlayerView } from './types';
+import { getLanguage, t } from './l10n';
+import { peopleCase } from './l10n/people';
+
+const possessive = (name: string) => getLanguage() === 'ru'
+  ? peopleCase(name, 'gen')
+  : `${name}'${name.endsWith('s') ? '' : 's'}`;
 
 export interface CapitalMark {
   /** The empire that founded the city: whose ink the star wears. */
@@ -47,9 +53,6 @@ export function capitalMark(view: MarkView, city: MarkCity): CapitalMark | null 
   return { founder, ink: playerInk(founder), own, teammate, scored, heldByTeam };
 }
 
-/** "Switzerland's", "Mongols'". */
-const possessive = (name: string) => (name.endsWith('s') ? `${name}'` : `${name}'s`);
-
 type NameView = Pick<PlayerView, 'players'> & Partial<Pick<PlayerView, 'team' | 'diplomacy'>>;
 
 /** The empire's name, or "an unknown empire" before this seat has met it. Someone who only watches knows them all. */
@@ -58,13 +61,13 @@ const founderName = (view: NameView & { me?: PlayerId }, id: PlayerId): string =
 
 /** The one plain line every surface prints for a mark. */
 export function capitalLine(view: NameView & { me?: PlayerId }, mark: CapitalMark): string {
-  if (mark.own) return 'Your original capital. A rival scores 1 VP while it holds it.';
+  if (mark.own) return t('ui.city.capital.ownLine');
   const empire = founderName(view, mark.founder).replace(/^an /, 'An ');
-  if (mark.teammate) return `Your teammate's original capital (${empire}). A rival scores 1 VP while it holds it.`;
-  if (isUnseated(view)) return `${possessive(empire)} original capital. A rival scores 1 VP while it holds it.`;
-  if (mark.scored === 'you') return `${possessive(empire)} original capital. You score 1 VP while you hold it.`;
-  if (mark.scored === 'teammate') return `${possessive(empire)} original capital. Your teammate scores 1 VP while holding it.`;
-  return `${possessive(empire)} original capital. Hold it to score 1 VP.`;
+  if (mark.teammate) return t('ui.city.capital.teammateLine', { empire });
+  if (isUnseated(view)) return t('ui.city.capital.otherUnseated', { empire });
+  if (mark.scored === 'you') return t('ui.city.capital.scoredYou', { empire });
+  if (mark.scored === 'teammate') return t('ui.city.capital.scoredTeammate', { empire });
+  return t('ui.city.capital.otherLine', { empire });
 }
 
 /** What the map draws: a filled star in the founder's ink, outlined while you hold its point. */
@@ -89,14 +92,15 @@ function originalOf(view: Pick<PlayerView, 'cities'>, owner: PlayerId) {
 export function replacementKickerLine(view: Pick<PlayerView, 'cities'>, city: CityView): string | null {
   if (!isReplacementCapital(city)) return null;
   const original = originalOf(view, city.owner);
-  return `Capital since ${original ? `${original.name} fell` : 'the original capital was lost'}. Capturing it scores no VP.`;
+  const what = original ? t('ui.city.capital.replacementFell', { city: original.name }) : t('ui.city.capital.replacementLost');
+  return t('ui.city.capital.replacementLine', { what });
 }
 
 /** Tile-card line for a replacement capital; null for any other city. */
 export function replacementTileLine(view: Pick<PlayerView, 'cities' | 'me'> & NameView, city: CityView): string | null {
   if (!isReplacementCapital(city)) return null;
   const original = originalOf(view, city.owner);
-  if (!original) return 'Capturing it scores no VP: it is not an original capital.';
-  const whose = city.owner === view.me ? 'your' : possessive(founderName(view, city.owner));
-  return `Capturing it scores no VP: ${whose} original capital is ${original.name}.`;
+  if (!original) return t('ui.city.capital.replacementTile');
+  const whose = city.owner === view.me ? t('ui.city.capital.replacementOwn') : possessive(founderName(view, city.owner));
+  return t('ui.city.capital.replacementTileNamed', { whose, city: original.name });
 }

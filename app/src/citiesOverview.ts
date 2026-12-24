@@ -11,6 +11,8 @@ import { cityAutomationFocus } from './automation';
 import { foodTakenBy, tombOnAfterOrders } from './goalCities';
 import { razeStep } from './razeOrders';
 import { cityAfterTombOrder } from './tombForecast';
+import { t } from './l10n';
+import { counted } from './plural';
 import type { CityBuildFocus, CityView, Faction, Order, PlayerView, ProductionItem, Yields } from './types';
 
 export type CitySortKey = 'name' | 'population' | 'food' | 'production' | 'gold' | 'science' | 'defence' | 'build';
@@ -67,17 +69,17 @@ export interface CityRow {
   idle: boolean;
 }
 
-const plural = (n: number) => `${n} turn${n === 1 ? '' : 's'}`;
+const plural = (n: number) => counted(n, t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few'));
 
 function growthText(g: GrowthProgress | null, tribute: boolean, taken: string | undefined): string {
   if (!g) return '—';
-  if (tribute && g.state !== 'starving' && g.state !== 'resisting' && g.state !== 'shortage') return 'Tribute';
+  if (tribute && g.state !== 'starving' && g.state !== 'resisting' && g.state !== 'shortage') return t('ui.city.overview.growthTraitTribute');
   switch (g.state) {
     case 'growing': return g.turns === null ? '—' : plural(g.turns);
-    case 'starving': return g.turns === null ? 'Starving' : `Starving: −1 in ${plural(g.turns)}`;
-    case 'resisting': return 'Paused';
-    case 'shortage': return 'Short of Food';
-    default: return taken ?? 'Not growing';
+    case 'starving': return g.turns === null ? t('ui.city.overview.growthTraitStarving') : t('ui.city.overview.growthStarvingTail', { turns: plural(g.turns) });
+    case 'resisting': return t('ui.city.overview.growthTraitPaused');
+    case 'shortage': return t('ui.city.overview.growthTraitShort');
+    default: return taken ?? t('ui.city.overview.growthTraitNotGrowing');
   }
 }
 
@@ -143,7 +145,7 @@ export function cityRows(view: PlayerView, orders: Order[]): CityRow[] {
     }
     return {
       id: city.id, name: city.name, isCapital: city.is_capital, population: city.population,
-      growth, growthText: razing ? 'Paused' : growthText(growth, tribute && d.resistance === 0, taken?.word), growthBad: growth?.state === 'starving' || growth?.state === 'shortage', foodNet: surplus,
+      growth, growthText: razing ? t('ui.city.overview.growthTraitPaused') : growthText(growth, tribute && d.resistance === 0, taken?.word), growthBad: growth?.state === 'starving' || growth?.state === 'shortage', foodNet: surplus,
       food: yields.food, production: yields.production, gold: yields.gold, science: yields.science,
       strength: city.strength, hp: city.hp, maxHp: city.max_hp, fort: fortName(city, faction), strengthRule: cityStrengthRule(city, faction, (view.players.find((p) => p.id === city.owner)?.era ?? 1) - 1),
       build, focus, idle: !producing && !focus,

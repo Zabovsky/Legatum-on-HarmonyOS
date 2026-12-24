@@ -28,7 +28,12 @@ import { TileAim } from './TileAim';
 import { useCityOrders, type CityOrders } from './useCityOrders';
 import { CityPage } from '../pages/CityPage';
 import { WherePage } from '../pages/WherePage';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
+import { counted } from '../../plural';
 import './city.css';
+
+const turnWord = (n: number) => counted(n, t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few'));
 
 /** A build's painting: a unit's figure, a building's or improvement's miniature; an engraved icon while unpainted. */
 export function ItemPicture({ item, faction, size, className = '' }: { item: ProductionItem; faction?: Faction; size: number; className?: string }) {
@@ -62,6 +67,7 @@ const NO_ORDERS: Order[] = [];
 
 /** The city's yields as painted icons with numbers, then growth; each opens its breakdown. How the city picks its next tile is said once, under growth. */
 export function CityStats({ city, view, big = false }: { city: CityView; view: PlayerView; big?: boolean }) {
+  useLanguage();
   const orders = useGame((s) => s.orders[s.seat]) ?? [];
   const { growth, planned } = plannedGrowth(view, city, orders);
   const growing = growth?.state === 'growing';
@@ -79,16 +85,21 @@ const WIDE_NAME = 20;
 
 function CardButton({ card, faction, onOpen }: { card: BuildCard; faction?: Faction; onOpen: () => void }) {
   const no = card.state === 'notyet' || card.state === 'blocked';
+  const unitWord = card.costUnit === 'Food' ? t('ui.city.yields.food') : t('ui.city.yields.production');
+  const detail = card.state === 'notyet' ? t('ui.city.tray.ariaNotYet', { name: card.name, why: card.why ?? '' })
+    : card.why ? t('ui.city.tray.ariaWhy', { name: card.name, why: card.why })
+    : card.rate ? t('ui.city.tray.ariaRate', { name: card.name, rate: card.rate })
+    : `${card.name}: ${card.cost} ${unitWord}${card.noOutput ? t('ui.city.tray.ariaNoOutputTail') : card.turns === null ? '' : card.turns === 1 ? t('ui.city.tray.ariaTurnTailOne') : t(card.turns % 10 >= 2 && card.turns % 10 <= 4 && (card.turns % 100 < 12 || card.turns % 100 > 14) ? 'ui.city.tray.ariaTurnTailFew' : 'ui.city.tray.ariaTurnTailMany', { n: card.turns })}`;
   return (
     <button type="button" className={`m-bcard ${card.state}${card.pick ? ' pick' : ''}${card.name.length > WIDE_NAME ? ' wide' : ''}`} data-testid="build-card" data-advisor-build="" data-item={card.key} data-name={card.name} data-unavailable={card.state === 'notyet' || undefined}
-      aria-label={`${card.name}: ${card.state === 'notyet' ? `not yet, ${card.why}` : card.why ?? (card.rate ?? `${card.cost} ${card.costUnit}${card.noOutput ? ', no output' : card.turns === null ? '' : `, ${card.turns} turn${card.turns === 1 ? '' : 's'}`}`)}`} aria-current={card.state === 'active' || undefined}
+      aria-label={detail} aria-current={card.state === 'active' || undefined}
       onClick={() => { onOpen(); feel.select(); }}>
       <ItemPicture item={card.item} faction={faction} size={36} />
       <b>{card.name}</b>
-      {card.state === 'notyet' ? <span className="m-bcard-no">{card.queueable ? card.why : 'Not yet'}</span>
+      {card.state === 'notyet' ? <span className="m-bcard-no">{card.queueable ? card.why : t('ui.city.tray.notYet')}</span>
         : card.state === 'blocked' ? <span className="m-bcard-no">{card.why}</span>
         : <CardFig card={card} />}
-      {no ? null : card.queued > 0 && card.state !== 'active' ? <i className="m-bcard-q" aria-hidden="true">{card.queued > 1 ? `×${card.queued}` : 'Queued'}</i> : null}
+      {no ? null : card.queued > 0 && card.state !== 'active' ? <i className="m-bcard-q" aria-hidden="true">{card.queued > 1 ? `×${card.queued}` : t('ui.city.tray.queued')}</i> : null}
     </button>
   );
 }
@@ -116,6 +127,7 @@ function NowLine({ status, next }: { status: string; next: (fits: boolean) => st
 }
 
 export function CityTray({ city, view, act, onDetail, onPage }: { city: CityView; view: PlayerView; act: CityOrders; onDetail: (key: string) => void; onPage: () => void }) {
+  useLanguage();
   const orders = useGame((s) => s.orders[s.seat]) ?? [];
   const errors = useGame((s) => s.errors[s.seat]) ?? [];
   const pick = useAdvisorPick(city, view);
@@ -136,38 +148,38 @@ export function CityTray({ city, view, act, onDetail, onPage }: { city: CityView
   // One line, the most pressing: what just happened with Undo (G17; the floating notice steps back while the tray is
   // up), frozen, refused, being razed, under attack, a wonder race lost, a purchase waiting for the turn's end, a captured city to keep or raze.
   const line: ReactNode = notice ? <p className="m-line m-buying" role="status" data-testid="city-notice"><span>{notice.text}</span>
-      <button type="button" className="m-link" onClick={undoNotice}>Undo</button></p>
+      <button type="button" className="m-link" onClick={undoNotice}>{t('ui.city.common.undo')}</button></p>
     : occupied ? <p className="m-line warn" data-testid="city-occupied">{occupied}</p>
-    : refused ? <p className="m-line warn" role="alert" data-testid="production-refused">{refusalLine(refused)} Choose another build.</p>
-    : city.razing ? <p className="m-line warn" data-testid="city-razing-status">Being razed: {Math.max(1, city.population)} turn{city.population === 1 ? '' : 's'} left</p>
-    : alarm ? <p className={`m-line ${alarm.kind === 'attack' ? 'warn' : 'closing'}`} data-testid="city-alarm">{alarm.kind === 'attack' ? `${city.name} is under attack` : `Army closing on ${city.name}`}</p>
-    : d.wonder_lost && !now.item ? <p className="m-line warn">{itemName({ kind: 'Building', building: d.wonder_lost.building }, faction)} was completed elsewhere. Choose a new build.</p>
-    : buying ? <p className="m-line m-buying" data-testid="pending-purchase"><span>Buying <b>{itemLabel(view, city, buying.item)}</b> at turn end</span>
-      <button type="button" className="m-link" disabled={view.finished} onClick={() => act.cancelBuy(buying.item)}>Cancel</button></p>
+    : refused ? <p className="m-line warn" role="alert" data-testid="production-refused">{t('ui.city.page.refusalTail', { line: refusalLine(refused) })}</p>
+    : city.razing ? <p className="m-line warn" data-testid="city-razing-status">{t('ui.city.tray.beingRazed', { turns: turnWord(Math.max(1, city.population)) })}</p>
+    : alarm ? <p className={`m-line ${alarm.kind === 'attack' ? 'warn' : 'closing'}`} data-testid="city-alarm">{alarm.kind === 'attack' ? t('ui.city.tray.underAttack', { city: city.name }) : t('ui.city.tray.armyClosing', { city: city.name })}</p>
+    : d.wonder_lost && !now.item ? <p className="m-line warn">{t('ui.city.tray.wonderCompleted', { building: itemName({ kind: 'Building', building: d.wonder_lost.building }, faction) })}</p>
+    : buying ? <p className="m-line m-buying" data-testid="pending-purchase"><span>{t('ui.city.tray.buyingAtEnd', { item: itemLabel(view, city, buying.item) })}</span>
+      <button type="button" className="m-link" disabled={view.finished} onClick={() => act.cancelBuy(buying.item)}>{t('ui.city.common.cancel')}</button></p>
     : razeOffered(city) === 'yes' && razeStep(city, orders) === 'off' ? <p className="m-line" data-testid="city-captured-status">
-      <button type="button" className="m-link" onClick={() => { onPage(); feel.select(); }}>Captured: keep or raze on its page<span aria-hidden="true"> ›</span></button></p>
+      <button type="button" className="m-link" onClick={() => { onPage(); feel.select(); }}>{t('ui.city.tray.capturedKeepOrRaze')}<span aria-hidden="true"> ›</span></button></p>
     : null;
-  const title = now.choose ? `Choose what ${city.name} builds` : automated && !now.item ? `${city.name} · automated` : city.name;
+  const title = now.choose ? t('ui.city.tray.chooseBuilds', { city: city.name }) : automated && !now.item ? t('ui.city.cards.nowTitleAutomated', { city: city.name }) : city.name;
   return (
     <section className={`m-fl m-tray m-city${now.choose ? ' choose' : ''}`} data-testid="city-tray" data-advisor-actions="" aria-label={title}>
       <div className="m-th">
         <h2 data-testid="city-tray-title">{title}</h2>
         <span className="m-grow" />
-        <button type="button" className="m-x" aria-label={`Close ${city.name}`} data-testid="city-tray-close" onClick={close}><Icon name="ui-cross" size={16} /></button>
+        <button type="button" className="m-x" aria-label={t('ui.city.common.closeNamed', { name: city.name })} data-testid="city-tray-close" onClick={close}><Icon name="ui-cross" size={16} /></button>
       </div>
       <div className="m-cstats">
         <CityStats city={city} view={view} />
         <span className="m-grow" />
-        <button type="button" className="m-link m-city-link" data-testid="city-tray-page" onClick={() => { onPage(); feel.select(); }}>City<span aria-hidden="true"> ›</span></button>
+        <button type="button" className="m-link m-city-link" data-testid="city-tray-page" onClick={() => { onPage(); feel.select(); }}>{t('ui.city.tray.cityLink')}<span aria-hidden="true"> ›</span></button>
       </div>
       {line}
       {now.item && !occupied && <div className="m-now" data-testid="city-now">
         <ItemPicture item={now.item} faction={faction} size={28} className="round" />
         <span className="m-now-name"><b>{now.name}</b><NowLine status={now.status} next={(fits) => nowNext(now, onStrip, fits)} /></span>
-        {now.cost !== null && <span className={`m-meter${now.waiting ? ' low' : ''}`} role="img" aria-label={`${now.stored} of ${now.cost}`}><i style={{ width: `${Math.min(100, Math.round((100 * now.stored) / Math.max(1, now.cost)))}%`, background: now.underAttack ? 'var(--muted)' : 'var(--y-production)' }} /></span>}
-        {!view.finished && <button type="button" className="m-x m-qx" aria-label={`Stop building ${now.name}`} data-testid="production-stop" onClick={act.stop}><Icon name="ui-cross" size={12} /></button>}
+        {now.cost !== null && <span className={`m-meter${now.waiting ? ' low' : ''}`} role="img" aria-label={t('ui.city.cards.xOfY', { a: now.stored, b: now.cost })}><i style={{ width: `${Math.min(100, Math.round((100 * now.stored) / Math.max(1, now.cost)))}%`, background: now.underAttack ? 'var(--muted)' : 'var(--y-production)' }} /></span>}
+        {!view.finished && <button type="button" className="m-x m-qx" aria-label={t('ui.city.page.stopBuilding', { name: now.name })} data-testid="production-stop" onClick={act.stop}><Icon name="ui-cross" size={12} /></button>}
       </div>}
-      {cards.length > 0 && <div className="m-bcards" role="group" aria-label={`What ${city.name} can build`} data-testid="build-cards">
+      {cards.length > 0 && <div className="m-bcards" role="group" aria-label={t('ui.city.tray.canBuild', { city: city.name })} data-testid="build-cards">
         {cards.map((c) => <CardButton key={c.key} card={c} faction={faction} onOpen={() => onDetail(c.key)} />)}
       </div>}
     </section>
@@ -179,6 +191,7 @@ export function CityTray({ city, view, act, onDetail, onPage }: { city: CityView
  * chosen. An advisor step that names a control only the page has (Automate, Buy a tile) opens the page.
  */
 export function CitySurface({ city: standing, view }: { city: CityView; view: PlayerView }) {
+  useLanguage();
   const [detail, setDetail] = useState<string | null>(null);
   const [page, setPage] = useState<'player' | 'advisor' | null>(null);
   // Where to build a costly building, over its detail (pages/WherePage.tsx).

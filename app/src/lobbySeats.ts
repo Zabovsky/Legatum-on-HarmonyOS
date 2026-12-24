@@ -1,6 +1,7 @@
 // How the phone's Single Player setup (mobile/pregame/SoloSetup.tsx) names its seats and numbers its teams. No JSX.
 import { FACTION_INFO } from './data';
 import { MAX_PLAYERS } from './gameSetup';
+import { t } from './l10n';
 import type { Lobby } from './lobby';
 
 /** Teams are on when any two empires share one. */
@@ -23,13 +24,15 @@ export const watchingAll = (l: Lobby): boolean => l.slots[0]?.kind !== 'you';
 export function seatName(l: Lobby, i: number): string {
   const f = l.slots[i]?.faction ?? 'Random';
   const watching = watchingAll(l);
-  if (!watching && i === 0) return 'your empire';
+  if (!watching && i === 0) return t('ui.lobby.seatYourEmpire');
   if (f !== 'Random') return FACTION_INFO[f].name;
-  return watching ? `empire ${i + 1}` : `opponent ${i}`;
+  return watching ? t('ui.lobby.seatEmpire', { n: i + 1 }) : t('ui.lobby.seatOpponent', { n: i });
 }
 
 /** A seat at the start of a label ("Opponent 2 faction", "Your team", "Empire 3 team"). */
-export const seatLabel = (l: Lobby, i: number): string => watchingAll(l) ? `Empire ${i + 1}` : i === 0 ? 'Your' : `Opponent ${i}`;
+export const seatLabel = (l: Lobby, i: number): string => watchingAll(l)
+  ? t('ui.lobby.seatEmpireCap', { n: i + 1 })
+  : i === 0 ? t('ui.lobby.seatYour') : t('ui.lobby.seatOpponentCap', { n: i });
 
 const used = (l: Lobby, team: number) => l.slots.some((s) => s.team === team);
 

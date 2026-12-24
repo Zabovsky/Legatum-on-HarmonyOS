@@ -3,10 +3,11 @@
 // with, one line per way to score. Pure: no JSX, no store.
 import { relationWith, warDeclaration } from './diplomacy';
 import { RULES } from './data';
-import { pluralPeople } from './plural';
+import { counted, pluralPeople } from './plural';
 import type { Faction, Order, OrderError, PlayerView } from './types';
 import { UNMET_NAME, type Progress, type VpEmpire, type VpModel, type VpRow } from './vpModel';
 import { formatNumber } from './l10n/numbers';
+import { t } from './l10n';
 
 
 /** What a race row says about the relation with its empire: a pin on the roundel, the words in its tooltip and name. */
@@ -48,18 +49,22 @@ export function rowRelation(
 export const rowIsPlural = (row: Pick<VpRow, 'label' | 'members' | 'unmet'>) => !row.unmet && (row.members.length > 1 || pluralPeople(row.label));
 
 /** When a hold wins, in words: "in 7 turns", "in 1 turn", "this turn". */
-export const holdWhen = (left: number): string => (left === 0 ? 'this turn' : `in ${left} turn${left === 1 ? '' : 's'}`);
+export const holdWhen = (left: number): string => (left === 0 ? t('ui.game.race.thisTurn') : t('ui.game.race.inTurns', {
+  turns: counted(left, t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few')),
+}));
 
 /** The countdown wording, one place: "You win in 7 turns" / "Rome wins in 1 turn" / "Mongols win this turn". */
 export function holdWords(row: VpRow): string {
-  const wins = rowIsPlural(row) ? 'win' : 'wins';
+  const wins = rowIsPlural(row) ? t('ui.game.race.win') : t('ui.game.race.wins');
   // An unmet holder's name is not public: only its VP is.
-  return `${row.isMine ? (row.members.length > 1 ? 'Your team wins' : 'You win') : `${row.unmet ? UNMET_NAME : row.label} ${wins}`} ${holdWhen(row.hold!.left)}`;
+  const mine = row.isMine ? (row.members.length > 1 ? t('ui.game.race.yourTeamWins') : t('ui.game.race.youWin')) : `${row.unmet ? UNMET_NAME : row.label} ${wins}`;
+  return `${mine} ${holdWhen(row.hold!.left)}`;
 }
 
 /** The countdown with the fact first, for a narrow strip that must never cut it: "Wins in 7 turns", "You win in 1 turn". */
 export function holdHeadline(row: VpRow): string {
-  return `${row.isMine ? (row.members.length > 1 ? 'Your team wins' : 'You win') : 'Wins'} ${holdWhen(row.hold!.left)}`;
+  const lead = row.isMine ? (row.members.length > 1 ? t('ui.game.race.yourTeamWins') : t('ui.game.race.youWin')) : t('ui.game.race.winsHeadline');
+  return `${lead} ${holdWhen(row.hold!.left)}`;
 }
 
 /** One way an empire scores, in words: its icon, what it is, what it holds or has done, its VP, and your own progress. */

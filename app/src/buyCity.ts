@@ -6,6 +6,7 @@ import { isUnseated } from './capitalMark';
 import { RULES } from './data';
 import { freeGold } from './deals';
 import { empireOfPlayer } from './empires';
+import { t } from './l10n';
 import type { Breakdown, CityBuyView, CityView, CapitalFallView, Order, PlayerView } from './types';
 
 /** Core `buy_city` constants (exported with the rules). */
@@ -58,8 +59,8 @@ export function capitalFallOf(view: Partial<Pick<PlayerView, 'byzantine_capitals
 export function capitalFallLine(view: Pick<PlayerView, 'me' | 'players' | 'cities'> & Partial<Pick<PlayerView, 'byzantine_capitals'>>, city: CityView | number): string | null {
   const fall = capitalFallOf(view, typeof city === 'number' ? city : city.id);
   if (!fall) return null;
-  if (isUnseated(view)) return 'Whoever takes it takes every Byzantine city.';
-  return fall.player === view.me ? 'Lose this city and you lose every city.' : 'Take it and you take every Byzantine city.';
+  if (isUnseated(view)) return t('ui.city.buy.fallUnseated');
+  return fall.player === view.me ? t('ui.city.buy.fallOwn') : t('ui.city.buy.fallOther');
 }
 
 /**
@@ -68,7 +69,7 @@ export function capitalFallLine(view: Pick<PlayerView, 'me' | 'players' | 'citie
  */
 export function buyBlocker(view: Pick<PlayerView, 'players' | 'me' | 'team'>, city: Pick<CityView, 'owner'>, buy: Pick<CityBuyView, 'blocker'>): string {
   const reason = renameSeats(view, buy.blocker ?? '');
-  return /at War with/.test(reason) ? `Make Peace with ${empireOfPlayer(view, city.owner)} to buy it` : reason.replace(/\.$/, '');
+  return /at War with/.test(reason) ? t('ui.city.buy.makePeace', { who: empireOfPlayer(view, city.owner) }) : reason.replace(/\.$/, '');
 }
 
 /** The tile card's lines about a city (each `key` becomes a `tile-<key>` test id): the fall of Constantinople and the price. */
@@ -80,16 +81,17 @@ export function cityBuyTileLines(view: PlayerView, city: CityView): { key: strin
   if (mine) {
     // A capital is never for sale: its line is the fall above, not a price.
     if (!city.is_capital && !city.original_capital) {
-      out.push({ key: 'city-buy', text: mine.blocker ? `${/^Make Peace/.test(buyBlocker(view, city, mine)) ? '' : 'Not now: '}${buyBlocker(view, city, mine)}.` : `Buy for ${mine.price} Gold. Select the city to buy it.`, icon: 'yield-gold' });
+      const why = mine.blocker ? buyBlocker(view, city, mine) : null;
+      out.push({ key: 'city-buy', text: why
+        ? t(/^Make Peace/.test(why) ? 'ui.city.buy.whyPlain' : 'ui.city.buy.whyNow', { why })
+        : t('ui.city.buy.priceLine', { price: mine.price }), icon: 'yield-gold' });
     }
     return out;
   }
   const pub = publicCityBuy(view, city.id);
   if (pub) {
     const buyer = empireOfPlayer(view, pub.buyer);
-    out.push({ key: 'city-buy', text: city.owner === view.me
-      ? `${buyer} can buy this city for ${pub.price} Gold. Military units and Walls raise the price.`
-      : `${buyer} can buy it for ${pub.price} Gold.`, icon: 'yield-gold' });
+    out.push({ key: 'city-buy', text: t(city.owner === view.me ? 'ui.city.buy.ownerLine' : 'ui.city.buy.otherLine', { buyer, price: pub.price }), icon: 'yield-gold' });
   }
   return out;
 }
@@ -108,8 +110,8 @@ export function buyChoice(view: PlayerView, city: CityView, orders: readonly Ord
   const free = freeGold(view, withoutBuy(orders));
   let reason = buy.blocker ? buyBlocker(view, city, buy) : null;
   if (!reason && !queued) {
-    if (mine) reason = `Already buying ${view.cities.find((c) => c.id === mine.city)?.name ?? 'another city'}: one purchase per turn`;
-    else if (free < buy.price) reason = `Costs ${buy.price} Gold. You have ${Math.max(0, free)}.`;
+    if (mine) reason = t('ui.city.buy.alreadyBuying', { city: view.cities.find((c) => c.id === mine.city)?.name ?? t('ui.city.buy.anotherCity') });
+    else if (free < buy.price) reason = t('ui.city.buy.costs', { price: buy.price, have: Math.max(0, free) });
   }
   return { price: buy.price, gold: buy.price, free, reason, queued, never };
 }

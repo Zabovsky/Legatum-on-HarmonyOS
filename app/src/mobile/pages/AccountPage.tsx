@@ -14,9 +14,12 @@ import { Icon } from '../../ui/index';
 import { LineIcon } from '../kit/lineIcons';
 import { Page, Portrait } from '../kit/Page';
 import { useTwoTap } from '../kit/useTwoTap';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
 import './turnPages.css';
 
 export function AccountPage({ onClose, onHostSave, modal = true }: { onClose: () => void; onHostSave?: (save: SaveFile) => void; modal?: boolean }) {
+  useLanguage();
   const flow = useAccountFlow({ onClose, onHostSave });
   const { session, cloudSaves, loadingSaves, step, email, code, devCode, busy, resumingId, importable, importing, error } = flow;
   // Delete account and a synced game's × are asked by a second tap (never a double tap: kit/useTwoTap.ts).
@@ -39,8 +42,8 @@ export function AccountPage({ onClose, onHostSave, modal = true }: { onClose: ()
   const importRow = importable && <li data-testid="import-local-save">
     <div className="m-row">
       <span className="m-row-art m-emblem"><LineIcon name="save" /></span>
-      <span className="m-row-text"><span className="m-row-line"><b>Turn {importable.turn}</b> on this phone</span><small>{cloudPeoplesLabel(importable)} · not synced</small></span>
-      <button type="button" className="m-btn m-row-btn" disabled={importing || busy} onClick={() => void flow.importLocal()}>{importing ? 'Syncing…' : 'Sync'}</button>
+      <span className="m-row-text"><span className="m-row-line"><b>{t('ui.common.turn', { n: importable.turn })}</b> {t('ui.account.onThisPhone')}</span><small>{cloudPeoplesLabel(importable)} · {t('ui.account.notSynced')}</small></span>
+      <button type="button" className="m-btn m-row-btn" disabled={importing || busy} onClick={() => void flow.importLocal()}>{importing ? t('ui.account.syncing') : t('ui.account.sync')}</button>
     </div>
   </li>;
   const alert = error && <p className="m-alert" role="alert">{error}</p>;
@@ -49,38 +52,38 @@ export function AccountPage({ onClose, onHostSave, modal = true }: { onClose: ()
     const onEmail = step === 'email';
     const submit = (e: React.FormEvent) => { e.preventDefault(); feel.select(); void (onEmail ? flow.sendCode() : flow.submitCode()); };
     return (
-      <Page modal={modal} title="Sign in" backLabel="Close sign in" onBack={back} className="m-account" testid="account-page"
+      <Page modal={modal} title={t('ui.common.signIn')} backLabel={t('ui.account.closeSignIn')} onBack={back} className="m-account" testid="account-page"
         dock={<>
-          {!onEmail && <button type="button" className="m-link m-dock-link" disabled={busy} onClick={flow.changeEmail}>Change email</button>}
-          <button type="submit" form="m-account-form" className="m-go" data-primary-action disabled={busy}>{onEmail ? (busy ? 'Sending…' : 'Send code') : busy ? 'Signing in…' : 'Sign in'}</button>
+          {!onEmail && <button type="button" className="m-link m-dock-link" disabled={busy} onClick={flow.changeEmail}>{t('ui.account.changeEmail')}</button>}
+          <button type="submit" form="m-account-form" className="m-go" data-primary-action disabled={busy}>{onEmail ? (busy ? t('ui.account.sending') : t('ui.account.sendCode')) : busy ? t('ui.account.signingIn') : t('ui.common.signIn')}</button>
         </>}>
         <form id="m-account-form" onSubmit={submit}>
           {onEmail ? <>
-            <p className="m-hint">Keep your games across devices. We email you a 6-digit code: no password.</p>
-            <label className="m-label" htmlFor="m-account-email">Email address</label>
+            <p className="m-hint">{t('ui.account.phoneLede')}</p>
+            <label className="m-label" htmlFor="m-account-email">{t('ui.account.emailAddress')}</label>
             <div className="m-field"><input ref={emailField} id="m-account-email" className="m-input" type="email" autoComplete="email" placeholder="you@example.com" value={email} disabled={busy}
               aria-invalid={!!error || undefined} onChange={(e) => flow.setEmail(e.target.value)} /></div>
           </> : <>
-            <p className="m-hint">Enter the 6-digit code sent to <b>{email.trim()}</b>.</p>
-            {devCode && <p className="m-hint" data-testid="dev-code-hint">Local dev code: <b>{devCode}</b></p>}
-            <label className="m-label" htmlFor="m-account-code">6-digit code</label>
+            <p className="m-hint">{t('ui.account.codeSentLead')}<b>{email.trim()}</b>{t('ui.account.codeSentTail')}</p>
+            {devCode && <p className="m-hint" data-testid="dev-code-hint">{t('ui.account.devCode')} <b>{devCode}</b></p>}
+            <label className="m-label" htmlFor="m-account-code">{t('ui.account.codeLabel')}</label>
             <div className="m-field"><input id="m-account-code" className="m-input m-code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="000000"
               value={code} disabled={busy} aria-invalid={!!error || undefined} onChange={(e) => flow.setCode(e.target.value)} /></div>
           </>}
         </form>
         {alert}
-        <p className="m-foot-line">Your email is only used for sign-in and synced games. <a className="m-privacy" href={PRIVACY_URL} target="_blank" rel="noreferrer">Privacy</a></p>
+        <p className="m-foot-line">{t('ui.account.privacyNote')} <a className="m-privacy" href={PRIVACY_URL} target="_blank" rel="noreferrer">{t('ui.title.privacy')}</a></p>
       </Page>
     );
   }
 
   const listLine = savesListLine(flow, !!importable, 'Tap');
   return (
-    <Page modal={modal} title="Account" backLabel="Close account" onBack={back} side={<span role="status" className={accountStatusBad(flow) ? 'm-bad' : undefined}>{accountStatusLabel(flow, !!importable)}</span>} className="m-account" testid="account-page">
+    <Page modal={modal} title={t('ui.common.account')} backLabel={t('ui.account.closeAccount')} onBack={back} side={<span role="status" className={accountStatusBad(flow) ? 'm-bad' : undefined}>{accountStatusLabel(flow, !!importable)}</span>} className="m-account" testid="account-page">
       <p className="m-hint m-account-email" data-testid="account-email">{session.account.email}</p>
-      <h2 className="m-sec">Synced games
+      <h2 className="m-sec">{t('ui.account.syncedGames')}
         <span className="m-grow" />
-        <button type="button" className="m-link m-sec-link" aria-disabled={loadingSaves} onClick={() => { if (!loadingSaves) void refreshCloudSaves(); }}>{loadingSaves ? 'Refreshing…' : 'Refresh'}</button>
+        <button type="button" className="m-link m-sec-link" aria-disabled={loadingSaves} onClick={() => { if (!loadingSaves) void refreshCloudSaves(); }}>{loadingSaves ? t('ui.account.refreshing') : t('ui.account.refresh')}</button>
       </h2>
       {listLine && <p className="m-hint m-account-empty">{listLine}</p>}
       {(cloudSaves.length > 0 || importRow) && <ul className="m-rows" data-testid="cloud-saves-list">
@@ -91,14 +94,14 @@ export function AccountPage({ onClose, onHostSave, modal = true }: { onClose: ()
             const off = resumingId !== null || busy;
             return <li key={s.campaignId} data-testid="cloud-save">
               <div className={`m-row m-save${armed ? ' armed' : ''}`}>
-                <button type="button" className="m-row m-save-go" disabled={off} aria-label={`Continue ${name}, turn ${s.turn}`} onClick={() => { feel.select(); void flow.resume(s); }}>
+                <button type="button" className="m-row m-save-go" disabled={off} aria-label={t('ui.account.continueAria', { name, turn: s.turn })} onClick={() => { feel.select(); void flow.resume(s); }}>
                   <Portrait url={faction ? leaderPortraitUrl(faction) : null} size={40} className="m-row-art" />
-                  <span className="m-row-text"><span className="m-row-line"><b>{name}</b> · <span className="m-save-turn">Turn {s.turn}</span></span>
-                    <small>{resumingId === s.campaignId ? 'Loading…' : armed ? 'Tap × again to remove this synced game' : [calendarLabel(s.turn), savedDay(s.savedAt)].filter(Boolean).join(' · ')}</small></span>
+                  <span className="m-row-text"><span className="m-row-line"><b>{name}</b> · <span className="m-save-turn">{t('ui.common.turn', { n: s.turn })}</span></span>
+                    <small>{resumingId === s.campaignId ? t('ui.account.loading') : armed ? t('ui.account.removeAgain', { press: t('ui.account.pressTap') }) : [calendarLabel(s.turn), savedDay(s.savedAt)].filter(Boolean).join(' · ')}</small></span>
                   <Icon name="ui-chevron-down" size={14} className="m-chev" />
                 </button>
                 <button type="button" className={`m-x${armed ? ' armed' : ''}`} data-testid="cloud-save-remove" disabled={off}
-                  aria-label={armed ? `Tap again to remove ${name}` : `Remove ${name}`} onClick={() => removeTap(s.campaignId)}><Icon name="ui-cross" size={14} /></button>
+                  aria-label={armed ? t('ui.account.tapAgainRemove', { name }) : t('ui.account.removeAria', { name })} onClick={() => removeTap(s.campaignId)}><Icon name="ui-cross" size={14} /></button>
               </div>
             </li>;
           })}
@@ -108,7 +111,7 @@ export function AccountPage({ onClose, onHostSave, modal = true }: { onClose: ()
       <ul className="m-rows m-account-foot">
         <li><button type="button" className="m-row" disabled={busy} onClick={() => { feel.select(); void signOut(); }}>
           <span className="m-row-art m-emblem"><LineIcon name="exit" /></span>
-          <span className="m-row-text"><span className="m-row-line">Sign out</span><small>Games on this phone stay</small></span>
+          <span className="m-row-text"><span className="m-row-line">{t('ui.account.signOut')}</span><small>{t('ui.account.signOutKeep')}</small></span>
         </button></li>
         <li><button type="button" className={`m-row m-danger-row${del.armed || deleting ? ' armed' : ''}`} data-testid="account-delete" disabled={busy}
           onClick={() => {
@@ -117,8 +120,8 @@ export function AccountPage({ onClose, onHostSave, modal = true }: { onClose: ()
             void flow.removeAccount().then(() => setDeleting(false));
           }}>
           <span className="m-row-art m-emblem"><Icon name="ui-cross" size={16} /></span>
-          <span className="m-row-text"><span className="m-row-line">{busy && deleting ? 'Deleting…' : del.armed ? 'Tap again to delete your account' : 'Delete account'}</span>
-            <small>{del.armed ? 'Your synced games are deleted too. Games on this phone stay.' : 'Your synced games are deleted too'}</small></span>
+          <span className="m-row-text"><span className="m-row-line">{busy && deleting ? t('ui.account.deleting') : del.armed ? t('ui.account.tapAgainDelete') : t('ui.account.deleteAccount')}</span>
+            <small>{del.armed ? t('ui.account.deleteSubArmed') : t('ui.account.deleteSub')}</small></span>
         </button></li>
       </ul>
     </Page>

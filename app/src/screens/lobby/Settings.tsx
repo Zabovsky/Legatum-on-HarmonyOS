@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react';
-import { gameLine, offeredLevels, setBlitz, DIFFICULTY_INFO, LEVEL_LABEL, MAP_SIZES, levelOf, mapSizeLabel, notes, setDifficulty, setMapSize, type AiLevel, type Lobby, type MapSizeId } from '../../lobby';
+import { gameLine, offeredLevels, setBlitz, difficultyInfo, levelLabel, MAP_SIZES, levelOf, mapSizeLabel, mapSizeName, notes, setDifficulty, setMapSize, type AiLevel, type Lobby, type MapSizeId } from '../../lobby';
 import { speechRecognitionSupported } from '../../liveFeedback';
 import { randomSeed } from './randomSeed';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
+import { counted } from '../../plural';
 
-const LEVEL_SUB: Record<AiLevel, string> = { Easy: 'Forgiving', Normal: 'Standard', Hard: 'Ruthless', Training: 'Research tool' };
+function levelSub(level: AiLevel): string {
+  if (level === 'Easy') return t('ui.lobby.levelSubEasy');
+  if (level === 'Normal') return t('ui.lobby.levelSubNormal');
+  if (level === 'Hard') return t('ui.lobby.levelSubHard');
+  return t('ui.lobby.levelSubTraining');
+}
 
 function Segmented<T extends string>({
   label,
@@ -43,6 +51,7 @@ function Segmented<T extends string>({
 
 /** Game settings. Without `onChange` it's read-only. */
 export function Settings({ lobby, onChange }: { lobby: Lobby; onChange?: (l: Lobby) => void }) {
+  useLanguage();
   const speechSupported = speechRecognitionSupported();
   const seedOk = /^\d{1,20}$/.test(lobby.seed);
   // Advanced opens itself when a seed the player typed needs fixing, and never closes itself:
@@ -52,33 +61,37 @@ export function Settings({ lobby, onChange }: { lobby: Lobby; onChange?: (l: Lob
   useEffect(() => { if (seedNeedsFix) setAdvancedOpen(true); }, [seedNeedsFix]);
   const sizes: { id: MapSizeId | 'Custom'; label: string; sub?: string }[] = (Object.keys(MAP_SIZES) as MapSizeId[]).map((id) => {
     const s = MAP_SIZES[id];
-    return { id, label: id, sub: `${s.width}×${s.height} · ${s.min === s.max ? s.min : `${s.min}-${s.max}`} empires` };
+    return { id, label: mapSizeName(id), sub: t('ui.lobby.mapSizeRange', { w: s.width, h: s.height, range: s.min === s.max ? `${s.min}` : `${s.min}-${s.max}` }) };
   });
   if (typeof lobby.mapSize !== 'string') sizes.push({ id: 'Custom', label: mapSizeLabel(lobby.mapSize) });
   const anyAi = lobby.slots.some((s) => s.kind === 'ai');
   const change = onChange ? (p: Partial<Lobby>) => onChange({ ...lobby, ...p }) : undefined;
-  const timerText = (seconds: number) => seconds === 0 ? 'Unlimited' : seconds < 60 ? `${seconds} seconds` : `${seconds / 60} minute${seconds === 60 ? '' : 's'}`;
+  const timerText = (seconds: number) => seconds === 0
+    ? t('ui.lobby.unlimited')
+    : seconds < 60
+      ? t('ui.lobby.timerSeconds', { n: seconds })
+      : counted(seconds / 60, t('ui.lobby.timerMinuteOne'), t('ui.lobby.timerMinuteMany'), t('ui.lobby.timerMinuteFew'));
   return (
     <>
     <section className="lobby-card">
       <div className="lobby-card-head">
-        <h3>Game settings</h3>
+        <h3>{t('ui.lobby.gameSettings')}</h3>
       </div>
       {/* Blitz is offered in solo games only: the online room does not carry it yet. */}
       {onChange && lobby.mode === 'solo' && <>
-        <Segmented label="Game" value={lobby.blitz ? 'Blitz' : 'Standard'} options={[{ id: 'Standard', label: 'Standard' }, { id: 'Blitz', label: 'Blitz' }]}
+        <Segmented label={t('ui.lobby.game')} value={lobby.blitz ? 'Blitz' : 'Standard'} options={[{ id: 'Standard', label: t('ui.lobby.standard') }, { id: 'Blitz', label: t('ui.lobby.blitz') }]}
           onChange={(g: 'Standard' | 'Blitz') => onChange(setBlitz(lobby, g === 'Blitz'))} />
         <div className="muted lobby-level-note" data-testid="game-line">{gameLine(lobby)}</div>
       </>}
-      <Segmented label="Map size" value={typeof lobby.mapSize === 'string' ? lobby.mapSize : 'Custom'} options={sizes}
+      <Segmented label={t('ui.lobby.mapSize')} value={typeof lobby.mapSize === 'string' ? lobby.mapSize : 'Custom'} options={sizes}
         onChange={onChange && ((mapSize: MapSizeId | 'Custom') => { if (mapSize !== 'Custom') onChange(setMapSize(lobby, mapSize)); })} />
       {lobby.mode === 'host' && <div className="lobby-field">
-        <label className="lbl" htmlFor="turn-timer">Turn timer</label>
+        <label className="lbl" htmlFor="turn-timer">{t('ui.lobby.turnTimer')}</label>
         <select className="lobby-select" id="turn-timer" value={lobby.turnTimerSeconds ?? 0} disabled={!onChange}
           onChange={(e) => change?.({ turnTimerSeconds: Number(e.target.value) })}>
           {[0, 30, 60, 120, 180, 300, 600].map((seconds) => <option key={seconds} value={seconds}>{timerText(seconds)}</option>)}
         </select>
-        <div className="muted">When time runs out, the turn ends with your queued orders.</div>
+        <div className="muted">{t('ui.lobby.timerHint')}</div>
       </div>}
       {notes(lobby).map((n) => (
         <div key={n} className="lobby-note">
@@ -87,33 +100,33 @@ export function Settings({ lobby, onChange }: { lobby: Lobby; onChange?: (l: Lob
       ))}
       {anyAi && onChange && (
         <Segmented
-          label="AI level"
+          label={t('ui.lobby.aiLevel')}
           value={levelOf(lobby)}
-          options={offeredLevels().map((d) => ({ id: d, label: LEVEL_LABEL[d], sub: LEVEL_SUB[d], tip: DIFFICULTY_INFO[d] }))}
+          options={offeredLevels().map((d) => ({ id: d, label: levelLabel(d), sub: levelSub(d), tip: difficultyInfo(d) }))}
           onChange={(d) => onChange(setDifficulty(lobby, d))}
         />
       )}
-      {anyAi && levelOf(lobby) === 'Training' && <div className="muted lobby-level-note" data-testid="ai-level-note">{DIFFICULTY_INFO.Training}</div>}
+      {anyAi && levelOf(lobby) === 'Training' && <div className="muted lobby-level-note" data-testid="ai-level-note">{difficultyInfo('Training')}</div>}
       {/* Rarely needed: closed by default. Hidden from a viewer who can't change it (a guest). */}
       {onChange && <details className="lobby-advanced" open={advancedOpen || seedNeedsFix} onToggle={(e) => {
         // A seed that needs fixing keeps the section open, so its red field stays beside the error.
         if (seedNeedsFix && !e.currentTarget.open) e.currentTarget.open = true;
         else setAdvancedOpen(e.currentTarget.open);
       }}>
-        <summary onClick={(e) => { if (seedNeedsFix) e.preventDefault(); }}>Advanced settings{lobby.liveFeedback ? <span className="lobby-advanced-on"> · Live game feedback on</span> : null}</summary>
+        <summary onClick={(e) => { if (seedNeedsFix) e.preventDefault(); }}>{t('ui.lobby.advancedSettings')}{lobby.liveFeedback ? <span className="lobby-advanced-on">{t('ui.lobby.liveFeedbackOn')}</span> : null}</summary>
         {change && lobby.mode !== 'host' && !lobby.observer && (
-          <Segmented label="Live game feedback" value={lobby.liveFeedback ? 'On' : 'Off'} options={[
-            { id: 'Off', label: 'Off', sub: 'Play normally' },
-            { id: 'On', label: 'On', sub: speechSupported ? 'Dictate thoughts as you play' : 'Needs Chrome, Edge, or Safari', disabled: !speechSupported },
+          <Segmented label={t('ui.lobby.liveFeedback')} value={lobby.liveFeedback ? 'On' : 'Off'} options={[
+            { id: 'Off', label: t('ui.common.off'), sub: t('ui.lobby.playNormally') },
+            { id: 'On', label: t('ui.common.on'), sub: speechSupported ? t('ui.lobby.dictateThoughts') : t('ui.lobby.needsSpeech'), disabled: !speechSupported },
           ]} onChange={(value: 'On' | 'Off') => onChange?.({ ...lobby, liveFeedback: value === 'On' && speechSupported })} />
         )}
         {change && lobby.mode !== 'host' && !lobby.observer && lobby.liveFeedback && (
           <div className="muted lobby-level-note" data-testid="live-feedback-note">
-            Your browser&rsquo;s speech service turns your voice into text (in Chrome, audio goes to Google). Legatum uploads only the text with the game. Nearby voices can be picked up, and you can pause anytime.
+            {t('ui.lobby.liveConsentSettings')}
           </div>
         )}
         <div className="lobby-field">
-          <div className="lbl">Map seed</div>
+          <div className="lbl">{t('ui.lobby.mapSeed')}</div>
           <div className="seed">
             <input
               value={lobby.seed}
@@ -121,10 +134,10 @@ export function Settings({ lobby, onChange }: { lobby: Lobby; onChange?: (l: Lob
               onChange={(e) => change?.({ seed: e.target.value.trim() })}
               className={seedOk ? '' : 'bad'}
               spellCheck={false}
-              aria-label="Map seed"
+              aria-label={t('ui.lobby.mapSeed')}
             />
             {change && (
-              <button className="icon-btn" onClick={() => change({ seed: randomSeed() })} title="New random map" aria-label="New random map">
+              <button className="icon-btn" onClick={() => change({ seed: randomSeed() })} title={t('ui.lobby.newRandomMap')} aria-label={t('ui.lobby.newRandomMap')}>
                 ⟳
               </button>
             )}

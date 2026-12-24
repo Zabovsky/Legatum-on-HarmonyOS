@@ -9,8 +9,12 @@ import { readyAndPass, requestReady } from '../../turnReady';
 import { Glyph } from '../../ui/glyph';
 import { useCityAlarms } from '../../ui/useCityAlarms';
 import { PerspectiveMedallion } from './PlaybackBar';
+import { counted } from '../../plural';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
 
 export function CommandCluster({ onOpenTurn }: { onOpenTurn: () => void }) {
+  useLanguage();
   const view = useGame((s) => s.views?.[s.seat]);
   const seat = useGame((s) => s.seat);
   const spectator = useGame((s) => s.spectator);
@@ -43,33 +47,33 @@ export function CommandCluster({ onOpenTurn }: { onOpenTurn: () => void }) {
   let plaque;
   if (view.finished) {
     plaque = <button type="button" className="m-fl m-next plain" disabled={busy || !view.history} onClick={() => useGame.getState().openGameReport()}>
-      <span><small>Game over</small><b>Game report</b></span>
+      <span><small>{t('ui.game.common.gameOver')}</small><b>{t('ui.game.common.gameReport')}</b></span>
     </button>;
   } else if (eliminated) {
     plaque = <button type="button" className="m-fl m-next plain" disabled={!canAdvance || busy || disconnected || ready || resolvingToEnd} onClick={readyAndPass}>
-      <span><small>Observing</small><b>{canAdvance ? ready ? 'Waiting…' : 'End turn' : 'Watching'}</b></span>
+      <span><small>{t('ui.game.command.observing')}</small><b>{canAdvance ? ready ? t('ui.game.common.waiting') : t('ui.game.common.endTurn') : t('ui.game.command.watching')}</b></span>
     </button>;
   } else if (ready) {
     plaque = <button type="button" className="m-fl m-next plain quiet" disabled={busy} onClick={() => requestReady(seat)}>
-      <span><small>{waitingOn ? `Waiting for ${waitingOn} ${waitingOn === 1 ? 'player' : 'players'}` : 'Resolving…'}</small><b>Keep planning</b></span>
+      <span><small>{waitingOn ? t('ui.game.command.waitingForPlayers', { count: counted(waitingOn, t('ui.game.counts.playerOne'), t('ui.game.counts.playerMany'), t('ui.game.counts.playerFew')) }) : t('ui.game.common.resolving')}</small><b>{t('ui.game.common.keepPlanning')}</b></span>
     </button>;
   } else if (next) {
     const w = nextWords(view, next, next.kind === 'siege' ? alarms.find((a) => a.cityId === next.id)?.forecast.short : undefined);
     // A faction act by its name alone: "Enact Scorched Earth" was cut at 320 (#2131).
     if (next.kind === 'goal') w.what = goalShortName(next.action);
-    plaque = <button type="button" className="m-fl m-next" data-advisor-target="turn-next" aria-label={`Next decision: ${w.what}`} disabled={busy || disconnected}
+    plaque = <button type="button" className="m-fl m-next" data-advisor-target="turn-next" aria-label={t('ui.game.command.nextAria', { what: w.what })} disabled={busy || disconnected}
       onClick={() => { useGame.getState().nextDecision(wrap); feel.select(); }}>
       {w.art ? <img src={w.art} alt="" width={44} height={44} draggable={false} /> : <span className="m-next-art"><Glyph name={w.icon ?? 'mark-move'} size={22} /></span>}
       <span><small>{w.kicker}</small><b>{w.what}</b></span>
     </button>;
   } else {
     plaque = <button type="button" className="m-fl m-next plain" data-advisor-target="turn-end" disabled={busy || disconnected || resolvingToEnd} onClick={readyAndPass}>
-      <span><small>{solo ? 'Nothing left to do' : 'End planning'}</small><b>{solo ? 'End turn' : 'Ready'}</b></span>
+      <span><small>{solo ? t('ui.game.command.nothingLeft') : t('ui.game.command.endPlanning')}</small><b>{solo ? t('ui.game.common.endTurn') : t('ui.game.common.ready')}</b></span>
     </button>;
   }
   return <div data-overlay-slot="turn-dock" data-pending-decisions={decisions.length} style={{ display: 'contents' }}>
-    <button type="button" className="m-fl m-turn" aria-label={`This Turn: turn ${endTurn(view)}${decisions.length ? `, ${decisions.length} still need you` : ''}`} aria-haspopup="dialog" onClick={() => { onOpenTurn(); feel.select(); }}>
-      <span><small>{clock ? <span role="timer">{clock}</span> : 'Turn'}</small><b data-testid="turn-number">{endTurn(view)}</b></span>
+    <button type="button" className="m-fl m-turn" aria-label={t('ui.game.command.turnAria', { turn: endTurn(view), tail: decisions.length ? t('ui.game.command.turnAriaTail', { n: decisions.length }) : '' })} aria-haspopup="dialog" onClick={() => { onOpenTurn(); feel.select(); }}>
+      <span><small>{clock ? <span role="timer">{clock}</span> : t('ui.game.common.turn')}</small><b data-testid="turn-number">{endTurn(view)}</b></span>
       {decisions.length > 0 && !ready && <i className="m-badge alert" aria-hidden="true">{decisions.length}</i>}
     </button>
     {plaque}

@@ -7,15 +7,18 @@ import { TECH_NAME } from '../../data';
 import { hoardReadout } from '../../factionReadouts';
 import { feel } from '../../feel';
 import { effectiveResearchQueue, researchGoal } from '../../orders';
-import { freeTechGrant, freeTechTarget, techCount } from '../../goalActions';
+import { freeTechGrant, freeTechTarget } from '../../goalActions';
 import { holdWhen, holdWords } from '../../raceView';
 import { isReadOnlyObserver, useGame } from '../../store';
 import type { PlayerView } from '../../types';
 import { unlockEntryArt } from '../../unlockArt';
 import { isScoreGame, myScoreRow, ordinal, scoreChip, scoreTurnLimit, teamScores, thousands } from '../../score';
 import { buildVpModel, UNMET_NAME } from '../../vpModel';
-import { bankruptcyWarning, FORECAST_ASSUMPTIONS } from '../../ui/forecastWarnings';
+import { bankruptcyWarning } from '../../ui/forecastWarnings';
 import { queueSchedule, researchProgress, treatisePause, unpaidTreatise, withOrderedTreatise } from '../../ui/eraResearch';
+import { counted } from '../../plural';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
 import { Amounts } from '../../ui/Amounts';
 import { BreakdownTable, Icon, Tip, YieldIcon } from '../../ui/index';
 import { signed } from '../../ui/bits';
@@ -39,7 +42,7 @@ function Treasury({ view }: { view: PlayerView }) {
   // The Inca keep no treasury: their plaque shows Science instead.
   const inca = view.players.find((p) => p.id === view.me)?.faction === 'Inca';
   if (inca) return (
-    <Tip className="m-fl m-plq m-treasury" content={<BreakdownTable b={e.science_per_turn} title="Science per turn" />} summary={`Science per turn: ${e.science_per_turn.total}`}>
+    <Tip className="m-fl m-plq m-treasury" content={<BreakdownTable b={e.science_per_turn} title={t('ui.game.gold.sciencePerTurn')} />} summary={t('ui.game.gold.sciencePerTurnSummary', { total: e.science_per_turn.total })}>
       <YieldIcon k="science" size={18} /><b className="m-pos" data-celebration-counter="science">{signed(e.science_per_turn.total)}</b>
     </Tip>
   );
@@ -49,20 +52,24 @@ function Treasury({ view }: { view: PlayerView }) {
   const share = hoard ? Math.min(100, Math.round(100 * hoard.value / Math.max(1, hoard.target))) : 0;
   return (
     <Tip className={`m-fl m-plq m-treasury${warn ? ' warn' : ''}${hoard ? ' hoard' : ''}${hoard?.held ? ' held' : ''}`}
-      summary={`Gold ${gold}, ${signed(e.gold_per_turn.total)} a turn${hoard ? `. ${hoard.label}${hoard.held ? ', held' : ''}` : ''}`}
+      summary={t('ui.game.hud.goldSummaryHoard', {
+        gold,
+        rate: signed(e.gold_per_turn.total),
+        hoard: hoard ? t('ui.game.hud.hoardSummaryTail', { label: hoard.label, held: hoard.held ? t('ui.game.hud.hoardHeldTail') : '' }) : '',
+      })}
       content={<>
-        {warn && <><div><Amounts text={bankruptcy!} /></div><BreakdownTable b={e.bankruptcy!.gold} title="Next turn Gold before bankruptcy" /><div className="bd-note">{FORECAST_ASSUMPTIONS}</div></>}
+        {warn && <><div><Amounts text={bankruptcy!} /></div><BreakdownTable b={e.bankruptcy!.gold} title={t('ui.game.gold.nextTurnBeforeBankruptcy')} /><div className="bd-note">{t('ui.game.gold.forecastAssumptions')}</div></>}
         {hoard && <div className="bd" data-testid="reserve-note">
-          <div className="bd-title">The Reserve · +{hoard.vp} VP</div>
+          <div className="bd-title">{t('ui.game.hud.reserveTitle', { vp: hoard.vp })}</div>
           <p className="m-reserve-rule">{hoard.rule}.</p>
-          <div className="bd-row bd-total"><span>{hoard.held ? 'Held' : 'In your treasury'}</span><span>{formatNumber(hoard.value)} / {formatNumber(hoard.target)}</span></div>
+          <div className="bd-row bd-total"><span>{hoard.held ? t('ui.game.hud.hoardHeld') : t('ui.game.hud.hoardInTreasury')}</span><span>{formatNumber(hoard.value)} / {formatNumber(hoard.target)}</span></div>
         </div>}
-        <BreakdownTable b={e.gold_per_turn} title="Gold per turn" />
-        {queued > 0 && <div className="bd-note" data-testid="queued-gold-note">Treasury {e.gold} · queued this turn −{queued} · left to spend {gold}</div>}
-        <div className="bd-note"><Amounts text={`Science ${signed(e.science_per_turn.total)} a turn.`} /></div>
-        <div className="bd-note" data-testid="desert-note">If your treasury cannot pay your upkeep, a unit deserts.</div>
+        <BreakdownTable b={e.gold_per_turn} title={t('ui.game.gold.goldPerTurn')} />
+        {queued > 0 && <div className="bd-note" data-testid="queued-gold-note">{t('ui.game.gold.queuedNote', { gold: e.gold, queued, left: gold })}</div>}
+        <div className="bd-note"><Amounts text={t('ui.game.gold.sciencePerTurnLine', { rate: signed(e.science_per_turn.total) })} /></div>
+        <div className="bd-note" data-testid="desert-note">{t('ui.game.gold.desertNote')}</div>
       </>}>
-      {warn && <Icon name="ui-alert" size={14} label="Treasury warning" />}
+      {warn && <Icon name="ui-alert" size={14} label={t('ui.game.gold.treasuryWarningAria')} />}
       <YieldIcon k="gold" size={18} />
       <b data-celebration-counter="gold"><span className="m-full">{compactNumber(gold)}</span><span className="m-tiny">{tinyNumber(gold)}</span></b>
       {hoard && <span className="m-of" data-testid="gold-hoard-readout">/{tinyNumber(hoard.target)}</span>}
@@ -82,7 +89,7 @@ function Race({ view }: { view: PlayerView }) {
   const rival = holder ?? (mine?.rank !== 1 ? leader : undefined);
   const member = rival && !rival.unmet ? rival.members[0] : undefined;
   const seal = rival && !rival.isMine ? <span className="m-seal">{member ? <Icon name={`faction-${member.faction.toLowerCase()}`} size={15} /> : '?'}</span> : null;
-  const score = mine ? `you ${mine.vp} of ${mine.target} VP; ` : '';
+  const score = mine ? t('ui.game.hud.raceYou', { vp: mine.vp, target: mine.target }) : '';
   // An Age card the top bar's chip would count (it scores this turn, and paying is not risky now): an accent dot on the pill
   // (the Race page's row says what and has Pay).
   const orders = useGame((s) => s.orders[s.seat]) ?? [];
@@ -99,12 +106,14 @@ function Race({ view }: { view: PlayerView }) {
   const nameOf = (team: number) => { const r = rowOf(team); return !r || r.unmet ? UNMET_NAME : r.label; };
   const living = rows.filter((r) => r.alive);
   const status = holder ? holdWords(holder)
-    : `leader ${watching && leader ? `${nameOf(leader.team)}, ` : ''}${leader?.vp ?? 0} of ${leader?.target ?? 0} VP`;
+    : t('ui.game.hud.raceLeader', { lead: watching && leader ? `${nameOf(leader.team)}, ` : '', vp: leader?.vp ?? 0, target: leader?.target ?? 0 });
   // The chip shows a rival's seal, not its name, so it always says "wins": "win in 4 turns" would read as your own.
   return (
     <button type="button" className={`m-fl m-plq m-race${holder ? ' hold' : ''}`} data-advisor-target="race" data-overlay-slot="victory-race"
-      aria-label={top ? `Score: leader ${nameOf(top.team)}, ${thousands(top.score)}` : scoring && me ? `Score: ${thousands(me.score)}, ${ordinal(me.rank)} of ${living.length}. Leader ${thousands(rows[0]!.score)}.${card ? ' An Age card is ready to pay.' : ''}` : `Victory race: ${score}${status}${card ? '; an Age card is ready to pay' : ''}`} aria-haspopup="dialog" onClick={() => { useGame.getState().set({ vpExpanded: true }); feel.select(); }}>
-      {top ? <><span className="m-seal">{rowOf(top.team)?.unmet ? '?' : <Icon name={`faction-${top.members[0]!.faction.toLowerCase()}`} size={15} />}</span><b aria-hidden="true" data-testid="score-chip">{thousands(top.score)}</b></> : scoring && me ? <><Icon name="vp" size={16} /><b aria-hidden="true" data-testid="score-chip">{scoreChip(me)}</b></> : holder ? <>{seal ?? <Icon name="vp" size={16} />}<span aria-hidden="true">{holder.isMine ? 'You win' : 'wins'} {holdWhen(holder.hold!.left)}</span></> : <>
+      aria-label={top ? t('ui.game.hud.scoreLeaderAria', { name: nameOf(top.team), score: thousands(top.score) })
+        : scoring && me ? t('ui.game.hud.scoreMeAria', { score: thousands(me.score), rank: ordinal(me.rank), total: living.length, leader: thousands(rows[0]!.score), card: card ? t('ui.game.hud.raceCardSentence') : '' })
+        : t('ui.game.hud.raceAria', { score, status, card: card ? t('ui.game.hud.raceCardTail') : '' })} aria-haspopup="dialog" onClick={() => { useGame.getState().set({ vpExpanded: true }); feel.select(); }}>
+      {top ? <><span className="m-seal">{rowOf(top.team)?.unmet ? '?' : <Icon name={`faction-${top.members[0]!.faction.toLowerCase()}`} size={15} />}</span><b aria-hidden="true" data-testid="score-chip">{thousands(top.score)}</b></> : scoring && me ? <><Icon name="vp" size={16} /><b aria-hidden="true" data-testid="score-chip">{scoreChip(me)}</b></> : holder ? <>{seal ?? <Icon name="vp" size={16} />}<span aria-hidden="true">{holder.isMine ? t('ui.game.hud.youWin') : t('ui.game.hud.wins')} {holdWhen(holder.hold!.left)}</span></> : <>
         <Icon name="vp" size={16} />
         {mine && <span aria-hidden="true" data-celebration-counter="vp"><b>{mine.vp}</b><span className="m-of">/{mine.target}</span></span>}
         {rival && <>{mine && <span className="m-sep" aria-hidden="true" />}{seal}<b aria-hidden="true">{rival.vp}</b></>}
@@ -119,7 +128,7 @@ function TurnCounter({ view }: { view: PlayerView }) {
   const limit = view.turn_limit ?? scoreTurnLimit();
   const shown = endTurn(view);
   const last = shown > limit - 5;
-  return <span className={`m-fl m-plq m-limit${last ? ' warn' : ''}`} role="img" aria-label={`Turn ${shown} of ${limit}`} data-testid="turn-counter">
+  return <span className={`m-fl m-plq m-limit${last ? ' warn' : ''}`} role="img" aria-label={t('ui.game.hud.turnCounterAria', { turn: shown, limit })} data-testid="turn-counter">
     <b aria-hidden="true">{shown}<span className="m-of">/{limit}</span></b>
   </span>;
 }
@@ -151,8 +160,11 @@ function Research({ view }: { view: PlayerView }) {
   // Free technologies to choose (a decision the turn waits for): the badge becomes a gilt Free and the tap opens the choice.
   const grant = freeTechGrant(view, orders);
   const free = !readOnly && !view.finished && !!grant.free && !grant.ordered;
-  const label = free ? `Research: choose ${techCount(freeTechTarget(view))}, free` : pause ? `Research paused for your Treatise${pause.resumes ? `, resumes turn ${pause.resumes}` : ''}: ${TECH_NAME[tech!]}`
-    : tech ? `Research: ${TECH_NAME[tech]}${turns == null ? '' : `, ${turns} ${turns === 1 ? 'turn' : 'turns'}`}` : goal ? `Research: heading for ${TECH_NAME[goal]}` : readOnly ? 'Research: idle' : 'Research: choose a technology';
+  const label = free ? t('ui.game.hud.researchFree', { count: counted(freeTechTarget(view), t('ui.game.counts.techOne'), t('ui.game.counts.techMany'), t('ui.game.counts.techFew')) })
+    : pause ? t('ui.game.hud.researchPaused', { resumes: pause.resumes ? t('ui.game.hud.resumesTurn', { n: pause.resumes }) : '', tech: TECH_NAME[tech!] })
+    : tech ? t('ui.game.hud.researchTech', { tech: TECH_NAME[tech], turns: turns == null ? '' : t('ui.game.hud.turnsTail', { turns: counted(turns, t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few')) }) })
+    : goal ? t('ui.game.hud.researchHeading', { tech: TECH_NAME[goal] })
+    : readOnly ? t('ui.game.hud.researchIdle') : t('ui.game.hud.researchChoose');
   return (
     <button type="button" className="m-fl m-med m-research" data-advisor-target="research" aria-label={label} aria-haspopup="dialog"
       onClick={() => { useGame.getState().set(free ? { freeTechsOpen: true } : { techOpen: true }); feel.select(); }}>
@@ -161,7 +173,7 @@ function Research({ view }: { view: PlayerView }) {
         <circle cx="20" cy="20" r="18" fill="none" stroke="var(--panel-3)" strokeWidth="3" />
         <circle cx="20" cy="20" r="18" fill="none" stroke={pause ? 'var(--muted)' : 'var(--y-science)'} strokeWidth="3" strokeDasharray={`${done * C} ${C}`} />
       </svg>}
-      {free ? <i className="m-badge free" aria-hidden="true" data-testid="research-free-badge">Free</i>
+      {free ? <i className="m-badge free" aria-hidden="true" data-testid="research-free-badge">{t('ui.game.hud.freeBadge')}</i>
         : pause ? <i className="m-badge" aria-hidden="true"><svg width="7" height="9" viewBox="0 0 7 9" style={{ marginRight: pause.turns != null ? 2 : 0 }}><path d="M1 0v9M6 0v9" stroke="currentColor" strokeWidth="2" /></svg>{pause.turns ?? ''}</i>
         : tech ? turns != null && <i className="m-badge" aria-hidden="true">{turns}</i> : !readOnly && !goal && <i className="m-badge alert" aria-hidden="true">!</i>}
     </button>
@@ -176,7 +188,7 @@ function SupplyRail({ view, extras }: { view: PlayerView; extras?: ReactNode }) 
       {chips.map((s) => {
         const { name, short, missing, tip, summary } = supplyChip(view, s);
         return <Tip key={s.resource} rich content={tip} summary={summary} className={`m-fl m-coin${short || missing ? ' short' : ''}`}>
-          <span style={{ display: 'contents' }} role="img" aria-label={`${name}: ${Math.max(0, s.spare)} spare of ${s.supplied.total}`}>
+          <span style={{ display: 'contents' }} role="img" aria-label={t('ui.game.hud.supplyAria', { name, spare: Math.max(0, s.spare), total: s.supplied.total })}>
             <SupplyIcon resource={s.resource} size={24} />
             <i className="m-badge" data-testid={`supply-${s.resource}`} data-spare={Math.max(0, s.spare)}>{Math.max(0, s.spare)}</i>
           </span>
@@ -194,7 +206,7 @@ function Alarm() {
   return (
     <button type="button" className={`m-fl m-alarm${first.kind === 'approach' ? ' approach' : ''}`} data-testid="mobile-alarm" onClick={() => { useGame.getState().select({ kind: 'city', id: first.cityId }, true); feel.select(); }}>
       <Icon name="ui-alert" size={15} />
-      <span className="m-alarm-text">{first.kind === 'attack' ? `${first.name} under attack` : `Army closing on ${first.name}`}</span>{' '}
+      <span className="m-alarm-text">{first.kind === 'attack' ? t('ui.game.hud.alarmAttack', { name: first.name }) : t('ui.game.hud.alarmApproach', { name: first.name })}</span>{' '}
       {more > 0 && <span className="m-alarm-more">· +{more}</span>}
     </button>
   );
@@ -202,6 +214,7 @@ function Alarm() {
 
 /** `menu` is the menu medallion's content and `extras` any faction readouts for the supply rail (both still the game's own until rebuilt). */
 export function Hud({ menu, extras }: { menu: ReactNode; extras?: ReactNode }) {
+  useLanguage();
   const view = useGame((s) => s.views?.[s.seat]);
   if (!view) return null;
   const rail = chipSupplies(view).length > 0;

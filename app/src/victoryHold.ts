@@ -3,11 +3,18 @@
 // first turn held, so the count starts at 1 and the win comes when it reaches N. Every screen that
 // words the rule (alarm, guide, game over, tooltips) reads it from here.
 import type { PlayerView, TeamId } from './types';
+import { t } from './l10n';
+import { counted } from './plural';
 
 export const HOLD_TURNS = 10;
 
-/** "10 turns", "1 turn". */
-export const turnsWord = (n: number) => `${n} turn${n === 1 ? '' : 's'}`;
+/** "10 turns", "1 turn"; Russian follows the number: "10 ходов", "2 хода". */
+export const turnsWord = (n: number) => counted(
+  n,
+  t('names.counted.turn.one'),
+  t('names.counted.turn.many'),
+  t('names.counted.turn.few'),
+);
 
 /** The rule as one sentence, for tooltips and hints. */
 export const holdRule = (target: number, needed: number) =>

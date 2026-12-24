@@ -7,6 +7,8 @@ import { bearing } from './empires';
 import { distance } from './hex';
 import { RESOURCE_INFO } from './resources';
 import { productionQueue } from './orders';
+import { t } from './l10n';
+import { counted } from './plural';
 import type { CityView, Hex, ImprovementKind, Order, ProductionItem, ProductionOption, Resource, TechId, TileView, Yields } from './types';
 
 type ResourceImprovement = { kind: ImprovementKind; upgradeYields: Yields; productionBonusTech: TechId | null };
@@ -51,7 +53,8 @@ export const improvementGain = (r: Resource, known: readonly TechId[]): Yields =
 /** "2 tiles NE": distance and bearing kept together (non-breaking spaces, so they never wrap apart). */
 export function improvementWhere(item: Extract<ProductionItem, { kind: 'Improvement' }>, cityPos: Hex): string {
   const away = distance(cityPos, item.tile);
-  return `${away}\u00a0tile${away === 1 ? '' : 's'}\u00a0${bearing(cityPos, item.tile)}`;
+  const tiles = counted(away, t('ui.city.counted.tile.one'), t('ui.city.counted.tile.many'), t('ui.city.counted.tile.few'));
+  return `${tiles.replace(/ /g, '\u00a0')}\u00a0${bearing(cityPos, item.tile)}`;
 }
 
 /** "Quarry, Stone": the improvement and its resource, the head of every wording (the meter, queue, plan, picker and reports). */

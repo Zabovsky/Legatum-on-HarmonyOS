@@ -6,6 +6,9 @@ import { MAX_PLAYERS, factionChoiceIndex, teamTarget } from './gameSetup';
 import { localGet, localSet } from './platform/storage';
 import { OWN_EVERYTHING, canPlay, empireCap, owned, type Owned } from './purchases';
 import { colorFactions } from './theme';
+import { t } from './l10n';
+import { counted } from './plural';
+import { turnsWord } from './victoryHold';
 import type { AiDifficulty, Faction, GameSetup, PlayerSetup } from './types';
 
 /** Solo: you and AI empires. Host: other humans join online. */
@@ -56,7 +59,12 @@ export type AiLevel = AiDifficulty | 'Training';
 /** The levels every build offers. All three plan from the seat's own view of the map. */
 export const PLAYER_LEVELS: readonly AiLevel[] = ['Easy', 'Normal', 'Hard'];
 /** How a level is named on screen. */
-export const LEVEL_LABEL: Record<AiLevel, string> = { Easy: 'Easy', Normal: 'Normal', Hard: 'Hard', Training: 'Training' };
+export function levelLabel(level: AiLevel): string {
+  if (level === 'Easy') return t('ui.lobby.levelEasy');
+  if (level === 'Normal') return t('ui.lobby.levelNormal');
+  if (level === 'Hard') return t('ui.lobby.levelHard');
+  return t('ui.lobby.levelTraining');
+}
 
 /**
  * Training (the core's Hard with `search`) is a research tool: its battle study reads the true
@@ -112,12 +120,12 @@ export function rememberDifficulty(lobby: Lobby): boolean {
   return localSet(LOBBY_DIFFICULTY_KEY, JSON.stringify({ level: levelOf(lobby) })).ok;
 }
 
-export const DIFFICULTY_INFO: Record<AiLevel, string> = {
-  Easy: 'Timid and inattentive: smaller armies, attacks only with a big edge, and misses some of its best moves.',
-  Normal: 'The standard AI.',
-  Hard: 'Looks ahead in battles, plans how to win, and keeps a bigger army. No bonuses: it just decides better.',
-  Training: 'A research tool, not a fair opponent. It plays Hard, but it studies each battle using the true positions of nearby units, including ones it cannot see. Turns with battles can take up to 15 s. Every battle is saved.',
-};
+export function difficultyInfo(level: AiLevel): string {
+  if (level === 'Easy') return t('ui.lobby.difficultyEasy');
+  if (level === 'Normal') return t('ui.lobby.difficultyNormal');
+  if (level === 'Hard') return t('ui.lobby.difficultyHard');
+  return t('ui.lobby.difficultyTraining');
+}
 
 /**
  * The level a seat or the lobby default is set to. Training only counts on top of Hard, and only
@@ -145,8 +153,19 @@ export function mapDimensions(size: MapSize): { width: number; height: number } 
   return typeof size === 'string' ? MAP_SIZES[size] : size;
 }
 
+export function mapSizeName(id: MapSizeId): string {
+  if (id === 'Small') return t('ui.lobby.mapSizeSmall');
+  if (id === 'Large') return t('ui.lobby.mapSizeLarge');
+  return t('ui.lobby.mapSizeStandard');
+}
+
 export function mapSizeLabel(size: MapSize): string {
-  return typeof size === 'string' ? size : `Custom ${size.width}×${size.height}`;
+  return typeof size === 'string' ? mapSizeName(size) : t('ui.lobby.mapSizeCustom', { w: size.width, h: size.height });
+}
+
+/** "6 empires" / "6 империй" for the dock line and range rows. */
+export function empiresLabel(n: number): string {
+  return counted(n, t('ui.lobby.empireOne'), t('ui.lobby.empireMany'), t('ui.lobby.empireFew'));
 }
 
 function defaultName(kind: SlotKind, index: number): string {
@@ -375,12 +394,12 @@ export interface TeamSummary {
 
 /** The line under the Game choice: what each game is played to. */
 export function gameLine(l: Lobby): string {
-  if (l.blitz) return `${RULES.blitz.turnLimit} turns. The highest score wins.`;
+  if (l.blitz) return t('ui.lobby.gameLineBlitz', { turns: turnsWord(RULES.blitz.turnLimit) });
   const ts = teams(l);
   const first = ts[0];
-  return first && ts.every((t) => t.target === first.target) ? `Play to ${first.target} VP.`
+  return first && ts.every((team) => team.target === first.target) ? t('ui.lobby.gameLineTarget', { target: first.target })
     // Watching, no team is the watcher's.
-    : l.observer ? 'Each team plays to its own VP target.' : 'Play to your team\'s VP target.';
+    : l.observer ? t('ui.lobby.gameLineOwnTarget') : t('ui.lobby.gameLineYourTarget');
 }
 
 /** Teams in play with their members and VP target (the core's scoring::team_target). */
@@ -403,17 +422,17 @@ export function teams(l: Lobby): TeamSummary[] {
 export function problems(l: Lobby, own: Owned = owned()): string[] {
   const p: string[] = [];
   const active = l.slots.filter(isActive);
-  if (active.length < MIN_SEATS) p.push('A game needs at least two empires.');
+  if (active.length < MIN_SEATS) p.push(t('ui.lobby.problemTwoEmpires'));
   const cap = empireCap(own);
-  if (active.length > cap) p.push(`Choose up to ${cap} empires to start this game.`);
+  if (active.length > cap) p.push(t('ui.lobby.problemEmpireCap', { cap }));
   for (const s of active) {
     if (humanKind(s.kind) && s.faction !== 'Random' && !canPlay(own, s.faction)) {
-      p.push(`${FACTION_INFO[s.faction].name} is a paid faction. Choose a starter faction or Random.`);
+      p.push(t('ui.lobby.problemPaidFaction', { faction: FACTION_INFO[s.faction].name }));
     }
   }
-  if (teams(l).length < 2) p.push('Everyone is on one team: put at least one empire on another team.');
-  if (active.some((s) => humanKind(s.kind) && !s.name.trim())) p.push('Every human seat needs a name.');
-  if (!/^\d{1,20}$/.test(l.seed) || BigInt(l.seed) >= 2n ** 64n) p.push('The map seed must be a whole number.');
+  if (teams(l).length < 2) p.push(t('ui.lobby.problemOneTeam'));
+  if (active.some((s) => humanKind(s.kind) && !s.name.trim())) p.push(t('ui.lobby.problemHumanName'));
+  if (!/^\d{1,20}$/.test(l.seed) || BigInt(l.seed) >= 2n ** 64n) p.push(t('ui.lobby.problemSeed'));
   return p;
 }
 
@@ -424,9 +443,10 @@ export function notes(l: Lobby): string[] {
   if (sizeFits(l.mapSize, n)) return [];
   const s = MAP_SIZES[l.mapSize];
   const rec = s.min === s.max ? `${s.min}` : `${s.min}-${s.max}`;
+  const vars = { size: mapSizeName(l.mapSize), rec, n, recSize: mapSizeName(recommendedSize(n)) };
   // Watching, the empires are not the watcher's.
-  if (l.observer) return [`${l.mapSize} maps suit ${rec} empires; this game has ${n}. ${recommendedSize(n)} is recommended.`];
-  return [`${l.mapSize} maps suit ${rec} empires; you have ${n}. ${recommendedSize(n)} is recommended.`];
+  if (l.observer) return [t('ui.lobby.noteObserver', vars)];
+  return [t('ui.lobby.noteSelf', vars)];
 }
 
 export function buildSetup(l: Lobby, own: Owned = owned()): GameSetup {

@@ -7,6 +7,7 @@ import { engineWork } from './frameTelemetry';
 import { tileIndex } from './hex';
 import { effectiveProduction } from './orders';
 import { counted } from './plural';
+import { t } from './l10n';
 import { GOAL_CITY_FACTION, GOAL_CITY_TITLE, goalCitiesAt } from './goalCities';
 import { liveEngineFor } from './settlement';
 import { cityAfterTombOrder } from './tombForecast';
@@ -150,15 +151,17 @@ export function razeLosses(view: PlayerView, city: CityView, orders: readonly Or
 }
 
 /** "the Marib Dam (−1 VP)": a wonder or goal building and the points it carries. */
-export const razeWorkText = (w: { name: string; vp: number }): string => `${theName(w.name)}${w.vp ? ` (−${w.vp} VP)` : ''}`;
+export const razeWorkText = (w: { name: string; vp: number }): string => w.vp
+  ? t('ui.city.raze.workVp', { name: theName(w.name), vp: w.vp })
+  : theName(w.name);
 
 /** One line per kind of loss, wonders first. Empty kinds are left out. */
 export function razeLossLines(l: RazeLosses): string[] {
   return [
     ...l.works.map(razeWorkText),
     ...l.goals.map(razeWorkText),
-    ...(l.buildings.length ? [`${counted(l.buildings.length, 'building')}: ${l.buildings.join(', ')}`] : []),
-    ...(l.improved ? [`${counted(l.improved, 'improvement')} on its tiles`] : []),
-    ...(l.aircraft ? [`${counted(l.aircraft, 'aircraft', 'aircraft')} based there`] : []),
+    ...(l.buildings.length ? [`${counted(l.buildings.length, t('ui.city.raze.buildingOne'), t('ui.city.raze.buildingMany'), t('ui.city.raze.buildingFew'))}: ${l.buildings.join(', ')}`] : []),
+    ...(l.improved ? [`${counted(l.improved, t('ui.city.raze.improvementOne'), t('ui.city.raze.improvementMany'), t('ui.city.raze.improvementFew'))}${t('ui.city.raze.onItsTiles')}`] : []),
+    ...(l.aircraft ? [`${counted(l.aircraft, t('ui.city.raze.aircraftOne'), t('ui.city.raze.aircraftMany'), t('ui.city.raze.aircraftFew'))}${t('ui.city.raze.basedThere')}`] : []),
   ];
 }

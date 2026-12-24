@@ -8,9 +8,12 @@ import { FactionMark } from '../ui/bits';
 import { HexBackdrop } from './HexBackdrop';
 import { ReclaimSeatButton } from '../ui/ReclaimSeatButton';
 import { JoinCodeField } from '../ui/JoinCodeField';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 
 /** An online game: pick which human seat this browser plays. */
 export function JoinScreen() {
+  useLanguage();
   const net = useGame((s) => s.net);
   const exitToTitle = useGame((s) => s.exitToTitle);
   const joinSeat = useGame((s) => s.joinSeat);
@@ -46,13 +49,16 @@ export function JoinScreen() {
       <div className="setup-inner join">
         <div className="setup-top">
           <button className="btn quiet" onClick={exitToTitle}>
-            ← Back
+            {t('ui.title.backArrow')}
           </button>
-          <h2>Choose your seat</h2>
+          <h2>{t('ui.setup.chooseSeat')}</h2>
           <div />
         </div>
         <p className="setup-lede">
-          {own ? own.connected ? 'Take over your seat to play here.' : 'Rejoin your seat to keep playing.' : 'Pick an open seat to command that empire.'} Turn {net.status.turn} is being planned.
+          {own
+            ? own.connected ? t('ui.setup.joinOwnConnected') : t('ui.setup.joinOwnDisconnected')
+            : t('ui.setup.joinPickOpen')}{' '}
+          {t('ui.setup.joinPlanning', { n: net.status.turn })}
         </p>
         {net.locked && <JoinCodeField optional={held} />}
         {error && <div className="toast bad inline" role="alert">{error}</div>}
@@ -84,14 +90,14 @@ export function JoinScreen() {
                   </div>
                 </div>
                 <div className="join-rule">
-                  {([['Strength', pairs.find((p) => p.strength)?.strength], ['Price', pairs.find((p) => p.price)?.price], ['Goal', goal]] as const).map(([label, text]) =>
+                  {([[t('ui.setup.strength'), pairs.find((p) => p.strength)?.strength], [t('ui.setup.price'), pairs.find((p) => p.price)?.price], [t('ui.setup.goal'), goal]] as const).map(([label, text]) =>
                     text && <div key={label}><b>{label}:</b> {text}</div>)}
                 </div>
                 <div className="join-status">
                   <span className={`conn-dot ${s.connected ? 'on' : ''}`} />
-                  {host ? 'Host' : s.connected ? wasMine ? 'Your seat, in use right now' : 'In use: someone is playing this seat right now' : reserved ? 'Reserved' : wasMine ? 'Your seat' : 'Open'}
+                  {host ? t('ui.setup.joinStatusHost') : s.connected ? wasMine ? t('ui.setup.joinStatusMineInUse') : t('ui.setup.joinStatusInUse') : reserved ? t('ui.setup.joinStatusReserved') : wasMine ? t('ui.setup.joinStatusMine') : t('ui.setup.joinStatusOpen')}
                 </div>
-                {!host && <div className="join-cta">{reserved ? 'Ask the host to open this seat' : s.connected ? 'Take over' : `${wasMine ? 'Rejoin' : 'Play'} as ${s.name}`}</div>}
+                {!host && <div className="join-cta">{reserved ? t('ui.setup.joinAskHost') : s.connected ? t('ui.setup.joinTakeOver') : wasMine ? t('ui.setup.joinRejoinAs', { name: s.name }) : t('ui.setup.joinPlayAs', { name: s.name })}</div>}
               </button>
             );
           })}

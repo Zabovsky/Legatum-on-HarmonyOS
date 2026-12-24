@@ -12,6 +12,7 @@ import { useGame } from '../../store';
 import { pendingDecisions } from '../../turnFlow';
 import type { BuildingKind, CityView, ImprovementKind, PlayerView, ProductionItem } from '../../types';
 import { itemLabel, queueAfterStop } from './cityCards';
+import { t } from '../../l10n';
 
 /** The queue holds at most this many items (core `cities::MAX_QUEUE`). */
 export const QUEUE_MAX = 50;
@@ -42,7 +43,7 @@ export function useCityOrders(city: CityView, view: PlayerView) {
   const build = (item: ProductionItem): boolean => {
     const next = queueAfterBuild(queue, producing, item);
     if (producing && !sameItem(producing, item)) {
-      answerDecision(`${city.name} now builds ${name(item)} instead of ${name(producing)}.`, (o) => setProductionQueue(o, city.id, next), undefined, 'queue');
+      answerDecision(t('ui.city.tray.nowBuildsInstead', { city: city.name, item: name(item), old: name(producing) }), (o) => setProductionQueue(o, city.id, next), undefined, 'queue');
       return true;
     }
     changeQueue(next);
@@ -51,20 +52,23 @@ export function useCityOrders(city: CityView, view: PlayerView) {
   const append = (items: ProductionItem[], key: string) => {
     const room = Math.max(0, QUEUE_MAX - queue.length);
     const added = items.slice(0, room);
-    if (!added.length) { say(key, 'Queue full'); feel.invalid(); return; }
+    if (!added.length) { say(key, t('ui.city.tray.queueFull')); feel.invalid(); return; }
     const next = [...queue, ...added];
     changeQueue(next);
     const count = next.filter((q) => sameItem(q, added[0])).length;
-    say(key, added.length > 1 ? `Queued ${added.length}` : count > 1 ? `Queued ×${count}` : `Queued #${next.length}`);
+    say(key, added.length > 1
+      ? t('ui.city.tray.queuedCount', { n: added.length })
+      : count > 1 ? t('ui.city.tray.queuedTimes', { n: count }) : t('ui.city.tray.queuedPos', { n: next.length }));
   };
   const buy = (item: ProductionItem, price: number | null) => answerDecision(
-    `Buying ${name(item)} in ${city.name}${price === null ? '' : ` for ${price} Gold`}.`, (o) => toggleBuy(o, city.id, item), undefined, 'purchase');
+    t(price === null ? 'ui.city.tray.buyingNotice' : 'ui.city.tray.buyingNoticePrice', { item: name(item), city: city.name, price: price ?? 0 }),
+    (o) => toggleBuy(o, city.id, item), undefined, 'purchase');
   const cancelBuy = (item: ProductionItem) => editOrders((o) => toggleBuy(o, city.id, item));
 
   /** A tile-placed build (a world wonder, the Yam Relay Station) lights its tiles on the map; a tap there previews a tile
    * (`preview`, priced in the aim tray), and a second tap or the tray's button gives the order (map/tilePickers.ts). */
   const place = (building: BuildingKind, intent: 'build' | 'queue' | 'buy') => {
-    if (intent === 'queue' && queue.length >= QUEUE_MAX) { say(`w:${building}`, 'Queue full'); return; }
+    if (intent === 'queue' && queue.length >= QUEUE_MAX) { say(`w:${building}`, t('ui.city.tray.queueFull')); return; }
     const s = useGame.getState();
     s.set({ place: { city: city.id, building, intent, pick: null, preview: null } });
     s.jumpTo(city.pos);
@@ -73,7 +77,7 @@ export function useCityOrders(city: CityView, view: PlayerView) {
   /** A terrain improvement with several free tiles: they light on the map, and the tile tapped (then tapped again, or
    * the aim tray's button) takes the order (trays/TileAim.tsx). */
   const placeImprovement = (improvement: ImprovementKind, intent: 'build' | 'queue' | 'buy') => {
-    if (intent === 'queue' && queue.length >= QUEUE_MAX) { say(`i:${improvement}`, 'Queue full'); return; }
+    if (intent === 'queue' && queue.length >= QUEUE_MAX) { say(`i:${improvement}`, t('ui.city.tray.queueFull')); return; }
     const s = useGame.getState();
     s.set({ place: { city: city.id, building: null, improvement, intent, pick: null, preview: null } });
     s.jumpTo(city.pos);

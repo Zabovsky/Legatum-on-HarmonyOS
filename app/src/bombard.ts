@@ -2,6 +2,7 @@
 // inside loses 1 population to every ranged shot or air strike, and the hit on its last population destroys
 // it. One place for the map banner, the city card and the Guide, so they never disagree.
 import { hexEq } from './hex';
+import { t } from './l10n';
 import type { CityView, PlayerView } from './types';
 
 /** The rule, board-game short, for tooltips and the Guide's summary line. */
@@ -19,6 +20,6 @@ export function cityExposedLine(view: Pick<PlayerView, 'me' | 'units' | 'players
   if (!cityExposed(view, city)) return null;
   const team = (id: number) => view.players.find((p) => p.id === id)?.team;
   return team(city.owner) === team(view.me)
-    ? 'Undefended: each hit kills 1 population. Move a unit in: it takes the hits first.'
-    : city.population <= 1 ? 'Undefended: the next hit destroys it.' : 'Undefended: each hit kills 1 population. The last hit destroys it.';
+    ? t('ui.city.walls.exposedOwn')
+    : city.population <= 1 ? t('ui.city.walls.exposedLast') : t('ui.city.walls.exposedOther');
 }

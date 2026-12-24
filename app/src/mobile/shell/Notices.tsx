@@ -15,6 +15,8 @@ import { cardText } from '../../training';
 import { Icon } from '../../ui/index';
 import { LineIcon } from '../kit/lineIcons';
 import { saveGameToFile } from '../shared';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
 
 const Close = ({ label, onClose, testid }: { label: string; onClose: () => void; testid?: string }) => (
   <button type="button" className="m-x m-note-x" aria-label={label} data-testid={testid} onClick={() => { feel.select(); onClose(); }}><Icon name="ui-cross" size={14} /></button>
@@ -45,18 +47,19 @@ function TeammatePings() {
   return <>{theirs.map((p) => {
     const key = `${p.from}:${p.seq}`;
     // It stays all turn, so it is one short line; the name is in Go's label.
-    const name = view.players.find((x) => x.id === p.from)?.name ?? 'your teammate';
+    const name = view.players.find((x) => x.id === p.from)?.name ?? t('ui.game.notices.teammate');
     return <div key={key} className="m-fl m-note" role="status" data-testid="ping-notice">
       <LineIcon name="ping" size={18} />
-      <span className="m-note-text">Teammate's ping</span>
-      <button type="button" className="m-btn m-note-act" data-testid="ping-go" aria-label={`Go to ${name}'s ping`} onClick={() => { feel.select(); useGame.getState().jumpTo(p.hex); hide(key); }}>Go</button>
-      <Close label="Dismiss" onClose={() => hide(key)} />
+      <span className="m-note-text">{t('ui.game.notices.teammatePing')}</span>
+      <button type="button" className="m-btn m-note-act" data-testid="ping-go" aria-label={t('ui.game.notices.goToPing', { name })} onClick={() => { feel.select(); useGame.getState().jumpTo(p.hex); hide(key); }}>{t('ui.game.notices.go')}</button>
+      <Close label={t('ui.game.common.dismiss')} onClose={() => hide(key)} />
     </div>;
   })}</>;
 }
 
 /** G17's line steps back (shell/shared.css) while your city's tray is the bottom surface: its status line carries it and Undo. */
 export function Notices({ children }: { children?: ReactNode }) {
+  useLanguage();
   const error = useGame((s) => s.error);
   const notice = useGame((s) => s.notice);
   const autosave = useGame((s) => s.autosaveNotice);
@@ -79,29 +82,29 @@ export function Notices({ children }: { children?: ReactNode }) {
       {busy && <div className={`m-fl m-note${training ? ' plate' : ''}`} role="status" data-testid="phone-busy">
         <span className="spinner" aria-hidden="true" />
         {training ? <TrainingWait /> : <span className="m-note-text">{busy}</span>}
-        {resolvingToEnd && <button type="button" className="m-btn m-note-act" onClick={() => { feel.select(); useGame.getState().stopResolving(); }}>Stop after this turn</button>}
+        {resolvingToEnd && <button type="button" className="m-btn m-note-act" onClick={() => { feel.select(); useGame.getState().stopResolving(); }}>{t('ui.game.shell.stopAfterTurn')}</button>}
       </div>}
       {/* A refusal flows under its icon and × (kit/mobile.css, .flow) so it keeps to three lines at the 320 floor. */}
       {error && !taken && <div className={`m-fl m-note flow ${good ? 'good' : 'bad'}`} role="alert" data-testid="phone-error">
         <Icon name={good ? 'ui-check' : 'ui-alert'} size={16} />
         <span className="m-note-text wrap">{plainOrderError(error)}</span>
-        <Close label="Dismiss" testid="phone-error-close" onClose={() => set({ error: null })} />
+        <Close label={t('ui.game.common.dismiss')} testid="phone-error-close" onClose={() => set({ error: null })} />
       </div>}
       {notice && <div className="m-fl m-note done" role="status" data-testid="phone-decision">
         <Icon name="ui-check" size={16} />
         <span className="m-note-text wrap">{notice.text}</span>
-        <button type="button" className="m-btn m-note-act" aria-label="Undo" onClick={() => { feel.select(); undoNotice(); }}>Undo</button>
+        <button type="button" className="m-btn m-note-act" aria-label={t('ui.game.notices.undo')} onClick={() => { feel.select(); undoNotice(); }}>{t('ui.game.notices.undo')}</button>
       </div>}
       {autosave && <div className="m-fl m-note plate" role="status" data-testid="save-notice">
         <Icon name="ui-alert" size={16} />
-        <span className="m-note-text wrap">Not saved in this browser.</span>
-        <button type="button" className="m-btn m-note-act" onClick={() => { feel.select(); saveGameToFile(); set({ autosaveNotice: false }); }}>Save to file</button>
-        <Close label="Dismiss" onClose={() => set({ autosaveNotice: false })} />
+        <span className="m-note-text wrap">{t('ui.game.notices.notSavedShort')}</span>
+        <button type="button" className="m-btn m-note-act" onClick={() => { feel.select(); saveGameToFile(); set({ autosaveNotice: false }); }}>{t('ui.save.saveToFile')}</button>
+        <Close label={t('ui.game.common.dismiss')} onClose={() => set({ autosaveNotice: false })} />
       </div>}
       {pinging && <div className="m-fl m-note" role="status" data-testid="ping-hint">
         <LineIcon name="ping" size={18} />
-        <span className="m-note-text">Tap a tile to ping it</span>
-        <Close label="Cancel ping" onClose={() => useGame.getState().setPingMode(false)} />
+        <span className="m-note-text">{t('ui.game.notices.tapPing')}</span>
+        <Close label={t('ui.game.maptools.pingCancel')} onClose={() => useGame.getState().setPingMode(false)} />
       </div>}
       <TeammatePings />
     </div>

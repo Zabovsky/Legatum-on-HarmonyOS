@@ -29,6 +29,9 @@ import { nextWords } from '../../decisionWords';
 import { decisionRows, reportSections, where, type Row } from './turnRows';
 import { GoalTurnRow, SeatRows } from './TurnExtras';
 import { CampaignRows } from '../campaigns/Campaigns';
+import { counted } from '../../plural';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
 
 function Art({ row }: { row: Pick<Row, 'unit' | 'icon' | 'alarm'> }) {
   const url = row.unit ? unitCardUrl(row.unit.kind, row.unit.faction as never) : null;
@@ -56,13 +59,14 @@ function ReportRowView({ line, icon, place, onGo }: { line: ReportLine; icon: st
       </Tag>
       {open && <div className="m-row-details">
         {line.details.map((d, k) => <p key={k}><Amounts text={d} /></p>)}
-        {goes && <button type="button" className="m-link" onClick={onGo}>{line.at ? 'Show on map' : 'Show'}</button>}
+        {goes && <button type="button" className="m-link" onClick={onGo}>{line.at ? t('ui.game.thisTurn.showOnMap') : t('ui.game.thisTurn.show')}</button>}
       </div>}
     </li>
   );
 }
 
 export function ThisTurnSheet({ onClose, extras, focus }: { onClose: () => void; extras?: ReactNode; /** `players`: open scrolled to the away seat's row. */ focus?: 'players' | null }) {
+  useLanguage();
   const view = useGame((s) => s.views?.[s.seat]);
   const seat = useGame((s) => s.seat);
   const spectator = useGame((s) => s.spectator);
@@ -130,7 +134,10 @@ export function ThisTurnSheet({ onClose, extras, focus }: { onClose: () => void;
   // row, and an armed end button says it in ink, one line under the away line (an opportunity, not a problem).
   const points = view && !view.finished && !isSeatEliminated(view, spectator) ? pointsAvailable(view, orders[seat] ?? [], errors[seat] ?? []) : null;
   const pointsWhy = points && points.vp > 0
-    ? `${availableWords(points.vp)}: ${points.sources.map((p) => `${p.title.charAt(0).toLowerCase()}${p.title.slice(1)}`).join(' and ')}.` : null;
+    ? t('ui.game.thisTurn.pointsWhy', {
+      what: availableWords(points.vp),
+      list: points.sources.map((p) => `${p.title.charAt(0).toLowerCase()}${p.title.slice(1)}`).join(t('ui.game.counts.and')),
+    }) : null;
   // The reason lines grow the foot when the end button arms: keep the row they are about in view (the away seat, else
   // the Age card's row, else the faction act's goal row or decision row).
   const whyShown = (armed || review) && !ready && !!view && !view.finished && (away.length > 0 || !!pointsWhy);
@@ -195,27 +202,27 @@ export function ThisTurnSheet({ onClose, extras, focus }: { onClose: () => void;
   const end = () => { close(); commitReady(seat); feel.commit(); };
   let foot: ReactNode;
   if (view.finished) {
-    foot = <button type="button" className="m-btn pri grow" disabled={!view.history} onClick={() => { close(); useGame.getState().openGameReport(); }}>Game report</button>;
+    foot = <button type="button" className="m-btn pri grow" disabled={!view.history} onClick={() => { close(); useGame.getState().openGameReport(); }}>{t('ui.game.common.gameReport')}</button>;
   } else if (watching) {
     foot = null;
   } else if (eliminated) {
     const can = canResolveToEnd(view, net, spectator);
-    foot = can ? <button type="button" className="m-btn pri grow" disabled={blocked || ready} onClick={() => { close(); readyAndPass(); }}>{ready ? 'Waiting…' : 'End turn'}</button> : null;
+    foot = can ? <button type="button" className="m-btn pri grow" disabled={blocked || ready} onClick={() => { close(); readyAndPass(); }}>{ready ? t('ui.game.common.waiting') : t('ui.game.common.endTurn')}</button> : null;
   } else if (ready) {
-    foot = <button type="button" className="m-btn grow" disabled={busy} onClick={() => requestReady(seat)}>Keep planning</button>;
+    foot = <button type="button" className="m-btn grow" disabled={busy} onClick={() => requestReady(seat)}>{t('ui.game.common.keepPlanning')}</button>;
   } else if (next) {
     const w = nextWords(view, next, next.kind === 'siege' ? alarms.find((a) => a.cityId === next.id)?.forecast.short : undefined);
     foot = <>
-      <button type="button" className={`m-btn grow${hot ? ' armed' : ''}`} data-testid="phone-end-anyway" data-wide={solo ? 'Tap again to end turn' : 'Tap again to be ready'} disabled={blocked}
-        onClick={endTap}>{hot ? (solo ? 'Tap again to end turn' : 'Tap again to be ready') : solo ? 'End turn anyway' : 'Ready anyway'}</button>
+      <button type="button" className={`m-btn grow${hot ? ' armed' : ''}`} data-testid="phone-end-anyway" data-wide={solo ? t('ui.game.seatbar.tapAgainEndTurn') : t('ui.game.seatbar.tapAgainReady')} disabled={blocked}
+        onClick={endTap}>{hot ? (solo ? t('ui.game.seatbar.tapAgainEndTurn') : t('ui.game.seatbar.tapAgainReady')) : solo ? t('ui.game.seatbar.endAnyway') : t('ui.game.seatbar.readyAnyway')}</button>
       <button type="button" className="m-btn pri grow" data-primary-action disabled={blocked}
-        onClick={() => { close(); useGame.getState().nextDecision(wrap); feel.select(); }}>Next: {w.what}</button>
+        onClick={() => { close(); useGame.getState().nextDecision(wrap); feel.select(); }}>{t('ui.game.seatbar.nextLabel', { what: w.what })}</button>
     </>;
   } else {
     // Nothing left: Ready ends planning, unless a player is away, when the first tap says so and the second ends it.
     const asks = away.length > 0 || review;
-    foot = <button type="button" className={`m-btn pri grow${hot ? ' armed' : ''}`} data-primary-action data-testid="phone-ready" data-wide={asks ? 'Tap again to be ready' : undefined} disabled={blocked}
-      onClick={() => { if (asks) { endTap(); return; } if (tooSoon()) return; close(); readyAndPass(); }}>{hot ? 'Tap again to be ready' : solo ? 'End turn' : 'Ready'}</button>;
+    foot = <button type="button" className={`m-btn pri grow${hot ? ' armed' : ''}`} data-primary-action data-testid="phone-ready" data-wide={asks ? t('ui.game.seatbar.tapAgainReady') : undefined} disabled={blocked}
+      onClick={() => { if (asks) { endTap(); return; } if (tooSoon()) return; close(); readyAndPass(); }}>{hot ? t('ui.game.seatbar.tapAgainReady') : solo ? t('ui.game.common.endTurn') : t('ui.game.common.ready')}</button>;
   }
   // Why the second tap is asked for: who is away and what that means for their empires (legatum-ui, dropped players).
   // One line each: the problem (a player away, the host reconnecting) in the accent, the opportunity (VP available) in ink.
@@ -224,33 +231,35 @@ export function ThisTurnSheet({ onClose, extras, focus }: { onClose: () => void;
   const whyVp = asking && !disconnected ? pointsWhy : null;
 
   const clock = remote && !view.finished && net.turnSecondsLeft != null
-    ? disconnected ? 'Timer unavailable' : `${Math.floor(net.turnSecondsLeft / 60)}:${String(net.turnSecondsLeft % 60).padStart(2, '0')} left` : null;
-  const needLabel = rows.length ? `${rows.length} need${rows.length === 1 ? 's' : ''} you` : 'All done';
+    ? disconnected ? t('ui.game.thisTurn.timerUnavailable') : t('ui.game.thisTurn.timerLeft', { time: `${Math.floor(net.turnSecondsLeft / 60)}:${String(net.turnSecondsLeft % 60).padStart(2, '0')}` }) : null;
+  const needLabel = rows.length ? t(rows.length === 1 ? 'ui.game.thisTurn.needOne' : 'ui.game.thisTurn.needMany', { n: rows.length }) : t('ui.game.thisTurn.allDone');
   const faction = view.players.find((p) => p.id === view.me)?.faction;
   return <>
     <div className="m-dim" aria-hidden="true" onClick={close} />
-    <section ref={sheet} tabIndex={-1} data-keys-pass="" className="m-fl m-sheet" role="dialog" aria-modal="true" aria-label={watching ? 'Turn report' : 'This turn'} data-testid="this-turn-sheet" data-tab={reportTab ? 'report' : 'need'}>
+    <section ref={sheet} tabIndex={-1} data-keys-pass="" className="m-fl m-sheet" role="dialog" aria-modal="true" aria-label={watching ? t('ui.game.thisTurn.turnReport') : t('ui.game.thisTurn.thisTurn')} data-testid="this-turn-sheet" data-tab={reportTab ? 'report' : 'need'}>
       <header className="m-sh">
-        {watching ? <h2>Turn report</h2> : <><h2>Turn {endTurn(view)}{!view.continued_after_victory && showsTurnLimit(endTurn(view), effectiveTurnLimit(view.turn_limit)) && ` of ${effectiveTurnLimit(view.turn_limit)}`}</h2>
+        {watching ? <h2>{t('ui.game.thisTurn.turnReport')}</h2> : <><h2>{!view.continued_after_victory && showsTurnLimit(endTurn(view), effectiveTurnLimit(view.turn_limit))
+          ? t('ui.game.common.turnOf', { turn: endTurn(view), limit: effectiveTurnLimit(view.turn_limit) })
+          : t('ui.game.common.turnN', { n: endTurn(view) })}</h2>
         <span className="m-mut">{calendarLabel(endTurn(view))}</span></>}
         {clock && <span className="m-mut" role="timer">· {clock}</span>}
         <span className="m-grow" />
-        <button type="button" className="m-x" aria-label={watching ? 'Close Turn report' : 'Close This turn'} onClick={close}><Icon name="ui-cross" size={16} /></button>
+        <button type="button" className="m-x" aria-label={watching ? t('ui.game.thisTurn.closeTurnReport') : t('ui.game.thisTurn.closeThisTurn')} onClick={close}><Icon name="ui-cross" size={16} /></button>
       </header>
-      {latest && !watching && <div className="m-seg" role="tablist" aria-label="This turn">
+      {latest && !watching && <div className="m-seg" role="tablist" aria-label={t('ui.game.thisTurn.thisTurn')}>
         <button type="button" role="tab" aria-selected={!reportTab} className={!reportTab ? 'on' : ''} onClick={() => tab(false)}>
           {needLabel}
         </button>
         <button type="button" role="tab" aria-selected={reportTab} className={reportTab ? 'on' : ''} onClick={() => tab(true)}
-          aria-label={bad ? `Last turn's report, ${bad} bad ${bad === 1 ? 'event' : 'events'}` : "Last turn's report"}>
-          Last turn{bad > 0 && <i className="m-count bad" aria-hidden="true">{bad}</i>}
+          aria-label={bad ? t(bad === 1 ? 'ui.game.thisTurn.lastTurnReportBadOne' : 'ui.game.thisTurn.lastTurnReportBadMany', { n: bad }) : t('ui.game.thisTurn.lastTurnReport')}>
+          {t('ui.game.thisTurn.lastTurn')}{bad > 0 && <i className="m-count bad" aria-hidden="true">{bad}</i>}
         </button>
       </div>}
 
       {!reportTab && <div className="m-sheet-body">
         {!latest && rows.length > 0 && <h3 className="m-sec" data-testid="need-count">{needLabel}</h3>}
-        {rows.length === 0 && <p className="m-empty">Nothing needs you this turn.</p>}
-        {rows.length > 0 && <ul className="m-rows" aria-label="Still needs you">
+        {rows.length === 0 && <p className="m-empty">{t('ui.game.thisTurn.nothingNeedsYou')}</p>}
+        {rows.length > 0 && <ul className="m-rows" aria-label={t('ui.game.thisTurn.stillNeedsYouAria')}>
           {rows.map((r, i) => <li key={r.key} data-goal-decision={decisions[r.decision]?.kind === 'goal' ? '' : undefined}>
             <button type="button" className={`m-row${r.alarm ? ' alarm' : ''}`} disabled={busy || ready} onClick={() => go(i)}>
               <Art row={r} />
@@ -259,7 +268,7 @@ export function ThisTurnSheet({ onClose, extras, focus }: { onClose: () => void;
             </button>
           </li>)}
         </ul>}
-        {card && <ul className="m-rows" aria-label="VP available"><li data-testid="points-row">
+        {card && <ul className="m-rows" aria-label={t('ui.game.thisTurn.vpAvailableAria')}><li data-testid="points-row">
           <button type="button" className="m-row" disabled={busy || ready} onClick={() => { close(); openPoints(card); feel.select(); }}>
             <span className="m-row-art m-emblem good"><Icon name="vp" size={22} /></span>
             <span className="m-row-text"><span className="m-row-line"><b>{availableWords(card.vp)}</b></span><small>{card.title}</small></span>
@@ -267,53 +276,53 @@ export function ThisTurnSheet({ onClose, extras, focus }: { onClose: () => void;
           </button>
         </li></ul>}
         {wounded.length > 0 && <>
-          <h3 className="m-sec">Worth a look</h3>
+          <h3 className="m-sec">{t('ui.game.thisTurn.worthALook')}</h3>
           <ul className="m-rows">{wounded.map(({ unit }) => <li key={unit.id}>
             <button type="button" className="m-row" onClick={() => { close(); useGame.getState().select({ kind: 'unit', id: unit.id }, true); feel.select(); }}>
               <Art row={{ unit: { kind: unit.kind as UnitKind, faction } }} />
-              <span className="m-row-text"><span className="m-row-line"><b>{itemName({ kind: 'Unit', unit: unit.kind }, faction)}</b> is hurt next to enemies</span>
-                <small><b className="m-neg">{unit.hp}</b> health{where(view, unit.pos) ? ` · ${where(view, unit.pos)}` : ''}</small></span>
+              <span className="m-row-text"><span className="m-row-line"><b>{t('ui.game.thisTurn.unitHurt', { unit: itemName({ kind: 'Unit', unit: unit.kind }, faction) })}</b></span>
+                <small><b className="m-neg">{unit.hp}</b> {t('ui.game.thisTurn.health')}{where(view, unit.pos) ? ` · ${where(view, unit.pos)}` : ''}</small></span>
               <Icon name="ui-chevron-down" size={14} className="m-chev" />
             </button>
           </li>)}</ul>
         </>}
-        <ul className="m-rows" aria-label="Your faction goal"><GoalTurnRow view={view} decisions={decisions} onLeave={close} /></ul>
+        <ul className="m-rows" aria-label={t('ui.game.thisTurn.yourGoalAria')}><GoalTurnRow view={view} decisions={decisions} onLeave={close} /></ul>
         {extras}
         <CampaignRows view={view} onGo={close} />
         {seatOrders.length + automated.length > 0 && <div className="m-orders">
           <button type="button" className="m-row quiet" aria-expanded={ordersOpen} onClick={() => setOrdersOpen(!ordersOpen)}>
             <span className="m-row-art m-emblem"><Icon name="ui-check" size={18} /></span>
-            <span className="m-row-text"><span className="m-row-line">{seatOrders.length + automated.length} {seatOrders.length + automated.length === 1 ? 'order' : 'orders'} given</span>
-              <small>{ordersOpen ? 'Tap × to cancel an order' : 'Carried out when the turn ends'}</small></span>
+            <span className="m-row-text"><span className="m-row-line">{t('ui.game.thisTurn.ordersGiven', { count: counted(seatOrders.length + automated.length, t('ui.game.counts.orderOne'), t('ui.game.counts.orderMany'), t('ui.game.counts.orderFew')) })}</span>
+              <small>{ordersOpen ? t('ui.game.thisTurn.tapCancelOrder') : t('ui.game.thisTurn.carriedOut')}</small></span>
             <Icon name={ordersOpen ? "ui-chevron-up" : "ui-chevron-down"} size={14} className="m-chev-v" />
           </button>
           {ordersOpen && <ul className="m-order-list">
-            {automated.map((u) => <li key={`auto-${u.id}`}><span>{itemName({ kind: 'Unit', unit: u.kind }, faction)}: exploring by itself</span>
-              <button type="button" className="m-x" aria-label={`Stop auto-explore for ${itemName({ kind: 'Unit', unit: u.kind }, faction)}`} disabled={busy || ready}
+            {automated.map((u) => <li key={`auto-${u.id}`}><span>{t('ui.game.thisTurn.exploring', { unit: itemName({ kind: 'Unit', unit: u.kind }, faction) })}</span>
+              <button type="button" className="m-x" aria-label={t('ui.game.thisTurn.stopExplore', { unit: itemName({ kind: 'Unit', unit: u.kind }, faction) })} disabled={busy || ready}
                 onClick={() => { useGame.getState().editOrders((o) => setUnitOrder(o, { type: 'SetAutomation', unit: u.id, automation: null })); feel.select(); }}><Icon name="ui-cross" size={12} /></button></li>)}
             {seatOrders.map((o, i) => { const text = describeOrder(o, view, seatOrders); return <li key={i}><span><Amounts text={text} /></span>
-              <button type="button" className="m-x" aria-label={`Cancel ${text}`} disabled={busy || ready} onClick={() => useGame.getState().editOrders((ord) => removeOrderAt(ord, i))}><Icon name="ui-cross" size={12} /></button></li>; })}
+              <button type="button" className="m-x" aria-label={t('ui.game.thisTurn.cancelText', { text })} disabled={busy || ready} onClick={() => useGame.getState().editOrders((ord) => removeOrderAt(ord, i))}><Icon name="ui-cross" size={12} /></button></li>; })}
           </ul>}
         </div>}
         {/* Actions first, the roster last (#2131). */}
         {remote && <SeatRows view={view} />}
       </div>}
 
-      {watching && !report && <div className="m-sheet-body"><p className="m-empty">No report yet.</p></div>}
-      {reportTab && report && <div className="m-sheet-body" data-report-turn={report.turn} aria-label="Turn report">
+      {watching && !report && <div className="m-sheet-body"><p className="m-empty">{t('ui.game.thisTurn.noReportYet')}</p></div>}
+      {reportTab && report && <div className="m-sheet-body" data-report-turn={report.turn} aria-label={t('ui.game.thisTurn.turnReport')}>
         {/* A watcher has no Last turn tab to say which turn this is, so the line shows even with one report. */}
-        {(history.length > 1 || watching) && <div className="m-stepper" role="group" aria-label="Turn">
-          {history.length > 1 && <button type="button" className="m-x" disabled={!older} aria-label={older ? `Previous turn: turn ${older.turn}` : 'No earlier report'} onClick={() => stepReport(-1)}><Icon name="ui-chevron-down" size={16} className="m-chev-l" /></button>}
-          <b>Turn {report.turn} · {calendarLabel(report.turn)}</b>
-          {history.length > 1 && <button type="button" className="m-x" disabled={!newer} aria-label={newer ? `Next turn: turn ${newer.turn}` : 'This is the latest report'} onClick={() => stepReport(1)}><Icon name="ui-chevron-down" size={16} className="m-chev" /></button>}
+        {(history.length > 1 || watching) && <div className="m-stepper" role="group" aria-label={t('ui.game.common.turn')}>
+          {history.length > 1 && <button type="button" className="m-x" disabled={!older} aria-label={older ? t('ui.game.thisTurn.previousTurn', { n: older.turn }) : t('ui.game.thisTurn.noEarlierReport')} onClick={() => stepReport(-1)}><Icon name="ui-chevron-down" size={16} className="m-chev-l" /></button>}
+          <b>{t('ui.game.common.turnN', { n: report.turn })} · {calendarLabel(report.turn)}</b>
+          {history.length > 1 && <button type="button" className="m-x" disabled={!newer} aria-label={newer ? t('ui.game.thisTurn.nextTurn', { n: newer.turn }) : t('ui.game.thisTurn.latestReport')} onClick={() => stepReport(1)}><Icon name="ui-chevron-down" size={16} className="m-chev" /></button>}
         </div>}
-        {sections.length === 0 && <p className="m-empty">{following !== null ? `No news for ${empireOfPlayer(view, following)} on turn ${report.turn}.` : everyone ? `Nothing happened on turn ${report.turn}.` : `Nothing happened to your empire on turn ${report.turn}.`}</p>}
+        {sections.length === 0 && <p className="m-empty">{following !== null ? t('ui.game.thisTurn.noNewsFor', { empire: empireOfPlayer(view, following), n: report.turn }) : everyone ? t('ui.game.thisTurn.nothingHappened', { n: report.turn }) : t('ui.game.thisTurn.nothingYours', { n: report.turn })}</p>}
         {sections.map((s) => <section key={s.section} className="m-rsec">
-          <h3 className={`m-sec${s.section === 'War' ? ' war' : ''}`}>{s.section === 'Empire' && godView ? 'Empires' : s.section}</h3>
+          <h3 className={`m-sec${s.section === 'War' ? ' war' : ''}`}>{s.section === 'Empire' && godView ? t('ui.game.thisTurn.empires') : s.section}</h3>
           <ul className="m-rows">{s.rows.map((r, i) => <ReportRowView key={`${s.section}-${i}`} line={r.line} icon={r.icon} place={r.where} onGo={() => goLine(r.line)} />)}</ul>
         </section>)}
-        {othersCount > 0 && <button type="button" className="m-link m-more" onClick={() => setEveryone(true)}>{othersCount} more from other empires</button>}
-        {everyone && !godView && !watching && <button type="button" className="m-link m-more" onClick={() => setEveryone(false)}>Only your team's news</button>}
+        {othersCount > 0 && <button type="button" className="m-link m-more" onClick={() => setEveryone(true)}>{t('ui.game.thisTurn.moreFromOthers', { n: othersCount })}</button>}
+        {everyone && !godView && !watching && <button type="button" className="m-link m-more" onClick={() => setEveryone(false)}>{t('ui.game.thisTurn.onlyYourTeam')}</button>}
       </div>}
 
       {foot && <footer className="m-sheet-foot">{why && <p className="m-foot-why" role="status" data-testid="end-turn-why">{why}</p>}{whyVp && <p className="m-foot-why m-why-ink" role="status" data-testid="end-turn-why-vp">{whyVp}</p>}{foot}</footer>}

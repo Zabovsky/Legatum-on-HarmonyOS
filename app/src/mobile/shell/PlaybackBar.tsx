@@ -15,6 +15,8 @@ import type { PlayerView } from '../../types';
 import { Icon } from '../../ui/index';
 import { LineIcon } from '../kit/lineIcons';
 import { Portrait } from '../kit/Page';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
 
 const speedWords = (speed: number) => `${speed === 0.5 ? '½' : speed}×`;
 
@@ -27,12 +29,13 @@ function usePerspective(): [ObserverPerspective, (p: ObserverPerspective) => voi
 function faction(view: PlayerView, id: number) { return view.players.find((p) => p.id === id)?.faction; }
 
 function PerspectiveButton({ view, className }: { view: PlayerView; className: string }) {
+  useLanguage();
   const [perspective, setPerspective] = usePerspective();
   const [open, setOpen] = useState(false);
-  const who = perspective === 'god' ? 'God view' : empireOfPlayer(view, perspective);
+  const who = perspective === 'god' ? t('ui.game.observer.godView') : empireOfPlayer(view, perspective);
   const people = perspective === 'god' ? undefined : faction(view, perspective);
   return <>
-    <button type="button" className={className} aria-label={`Seen by: ${who}`} aria-haspopup="dialog" data-testid="playback-perspective"
+    <button type="button" className={className} aria-label={t('ui.game.playback.seenByAria', { who })} aria-haspopup="dialog" data-testid="playback-perspective"
       onClick={() => { feel.select(); setOpen(true); }}>
       {people ? <Portrait url={leaderPortraitUrl(people, true)} size={36} /> : <span className="m-play-all"><LineIcon name="listed" size={22} /></span>}
     </button>
@@ -47,16 +50,16 @@ function PerspectiveSheet({ view, value, onPick, onClose }: { view: PlayerView; 
     return () => window.removeEventListener('keydown', close, true);
   }, [onClose]);
   const rows: { key: ObserverPerspective; name: string; sub: string; people?: PlayerView['players'][number]['faction'] }[] = [
-    { key: 'god', name: 'God view', sub: 'The whole map, no fog' },
-    ...view.players.map((p) => ({ key: p.id as ObserverPerspective, name: empireOfPlayer(view, p.id), sub: p.alive ? `${p.vp} VP` : 'Eliminated', people: p.faction })),
+    { key: 'god', name: t('ui.game.observer.godView'), sub: t('ui.game.playback.wholeMapNoFog') },
+    ...view.players.map((p) => ({ key: p.id as ObserverPerspective, name: empireOfPlayer(view, p.id), sub: p.alive ? `${p.vp} VP` : t('ui.game.playback.eliminated'), people: p.faction })),
   ];
   const sheet = <>
     <div className="m-dim" aria-hidden="true" onClick={onClose} />
-    <section className="m-fl m-sheet m-persp-sheet" role="dialog" aria-label="Seen by" data-testid="perspective-sheet" data-game-overlay="">
-      <header className="m-sh"><h2>Seen by</h2><span className="m-grow" />
-        <button type="button" className="m-x" aria-label="Close" onClick={onClose}><Icon name="ui-cross" size={16} /></button></header>
+    <section className="m-fl m-sheet m-persp-sheet" role="dialog" aria-label={t('ui.game.playback.seenBy')} data-testid="perspective-sheet" data-game-overlay="">
+      <header className="m-sh"><h2>{t('ui.game.playback.seenBy')}</h2><span className="m-grow" />
+        <button type="button" className="m-x" aria-label={t('ui.common.close')} onClick={onClose}><Icon name="ui-cross" size={16} /></button></header>
       <div className="m-sheet-body">
-        <ul className="m-rows" role="radiogroup" aria-label="Seen by">
+        <ul className="m-rows" role="radiogroup" aria-label={t('ui.game.playback.seenBy')}>
           {rows.map((r) => <li key={String(r.key)}>
             <button type="button" role="radio" aria-checked={value === r.key} className="m-row" onClick={() => { feel.select(); onPick(r.key); }}>
               {r.people ? <Portrait url={leaderPortraitUrl(r.people, true)} size={36} /> : <span className="m-play-all"><LineIcon name="listed" size={22} /></span>}
@@ -75,10 +78,12 @@ function PerspectiveSheet({ view, value, onPick, onClose }: { view: PlayerView; 
 
 /** An eliminated player's portrait medallion, over the turn medallion while they watch the rest of the game. */
 export function PerspectiveMedallion({ view }: { view: PlayerView }) {
+  useLanguage();
   return <PerspectiveButton view={view} className="m-fl m-persp" />;
 }
 
 export function PlaybackBar({ onOpenTurn }: { onOpenTurn: () => void }) {
+  useLanguage();
   const view = useGame((s) => s.views?.[s.seat]);
   const observer = useGame((s) => s.observer);
   const togglePlay = useGame((s) => s.observerTogglePlay);
@@ -89,23 +94,23 @@ export function PlaybackBar({ onOpenTurn }: { onOpenTurn: () => void }) {
   const atEnd = view.finished && observer.cursor >= observer.history.length - 1;
   const nextSpeed = OBSERVER_SPEEDS[(OBSERVER_SPEEDS.indexOf(observer.speed) + 1) % OBSERVER_SPEEDS.length]!;
   return <div data-overlay-slot="turn-dock" style={{ display: 'contents' }}>
-    <button type="button" className="m-fl m-turn" aria-label={`Turn ${endTurn(view)}. Open Turn report`} aria-haspopup="dialog" onClick={() => { onOpenTurn(); feel.select(); }}>
-      <span><small>Turn</small><b data-testid="turn-number">{endTurn(view)}</b></span>
+    <button type="button" className="m-fl m-turn" aria-label={t('ui.game.playback.turnOpenReportAria', { n: endTurn(view) })} aria-haspopup="dialog" onClick={() => { onOpenTurn(); feel.select(); }}>
+      <span><small>{t('ui.game.common.turn')}</small><b data-testid="turn-number">{endTurn(view)}</b></span>
     </button>
-    <div className="m-fl m-play" role="toolbar" aria-label="Playback" data-testid="playback-bar">
-      <button type="button" className="m-play-btn" aria-label="Step back 1 turn" disabled={!canStepBack(observer)} onClick={() => { feel.select(); stepBack(); }} data-testid="playback-back">
+    <div className="m-fl m-play" role="toolbar" aria-label={t('ui.game.playback.playback')} data-testid="playback-bar">
+      <button type="button" className="m-play-btn" aria-label={t('ui.game.observer.stepBack')} disabled={!canStepBack(observer)} onClick={() => { feel.select(); stepBack(); }} data-testid="playback-back">
         <svg width="16" height="16" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="1.5" y="2" width="1.6" height="8" rx="0.4" /><polygon points="10.5,2 4.2,6 10.5,10" /></svg>
       </button>
-      <button type="button" className="m-play-btn m-play-main" aria-label={observer.playing ? 'Pause' : 'Play'} aria-pressed={observer.playing} disabled={atEnd}
+      <button type="button" className="m-play-btn m-play-main" aria-label={observer.playing ? t('ui.game.observer.pause') : t('ui.game.observer.play')} aria-pressed={observer.playing} disabled={atEnd}
         onClick={() => { feel.select(); togglePlay(); }} data-testid="playback-play">
         {observer.playing
           ? <svg width="18" height="18" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="2.2" y="2" width="2.6" height="8" rx="0.5" /><rect x="7.2" y="2" width="2.6" height="8" rx="0.5" /></svg>
           : <svg width="18" height="18" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><polygon points="2.5,1.8 10.5,6 2.5,10.2" /></svg>}
       </button>
-      <button type="button" className="m-play-btn" aria-label="Step forward 1 turn" disabled={atEnd} onClick={() => { feel.select(); stepForward(); }} data-testid="playback-forward">
+      <button type="button" className="m-play-btn" aria-label={t('ui.game.observer.stepForward')} disabled={atEnd} onClick={() => { feel.select(); stepForward(); }} data-testid="playback-forward">
         <svg width="16" height="16" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><polygon points="1.5,2 7.8,6 1.5,10" /><rect x="8.9" y="2" width="1.6" height="8" rx="0.4" /></svg>
       </button>
-      <button type="button" className="m-play-btn m-play-speed" aria-label={`Speed ${speedWords(observer.speed)}, tap for ${speedWords(nextSpeed)}`}
+      <button type="button" className="m-play-btn m-play-speed" aria-label={t('ui.game.playback.speedTap', { current: speedWords(observer.speed), next: speedWords(nextSpeed) })}
         onClick={() => { feel.select(); setSpeed(nextSpeed); }} data-testid="playback-speed">{speedWords(observer.speed)}</button>
       <PerspectiveButton view={view} className="m-play-btn m-play-who" />
     </div>

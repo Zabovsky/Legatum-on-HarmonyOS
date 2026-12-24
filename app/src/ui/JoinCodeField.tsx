@@ -2,11 +2,14 @@ import { useEffect, useRef } from 'react';
 import { useGame } from '../store';
 import { typedJoinCode, JOIN_CODE_MAX } from '../net/joinCode';
 import { Icon } from './bits';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 import '../lobby.css'; // The field's own look: a phone never loads the lobby screen that used to bring it.
 
 /** A guest's box for the host's private code on a locked game. Typed once; the seat buttons wait for it.
  *  `optional`: this device still holds a seat here, which needs no code. */
 export function JoinCodeField({ optional = false }: { optional?: boolean }) {
+  useLanguage();
   const text = useGame((s) => s.joinCodeText);
   const rejected = useGame((s) => s.joinCodeRejected);
   const lockout = useGame((s) => s.joinCodeLockout);
@@ -23,7 +26,7 @@ export function JoinCodeField({ optional = false }: { optional?: boolean }) {
   }, [wrong, optional]);
   return (
     <div className={`join-code ${wrong ? 'wrong' : ''}`}>
-      <label className="join-code-label" htmlFor="join-code-input">Private code</label>
+      <label className="join-code-label" htmlFor="join-code-input">{t('ui.lobby.joinCodeLabel')}</label>
       <input
         ref={input}
         id="join-code-input"
@@ -38,7 +41,7 @@ export function JoinCodeField({ optional = false }: { optional?: boolean }) {
         onChange={(e) => setText(typedJoinCode(e.target.value))}
       />
       <span id="join-code-hint" className="join-code-hint" role={wrong ? 'alert' : undefined}>
-        {wrong ? <><Icon name="ui-alert" size={12} className="ui-mark" /> {lockout ?? 'Wrong code. Check it with the host and try again.'}</> : text ? 'Now pick a seat.' : optional ? 'Only needed for a different seat.' : 'Type the code the host gave you, then pick a seat.'}
+        {wrong ? <><Icon name="ui-alert" size={12} className="ui-mark" /> {lockout ?? t('ui.lobby.wrongCode')}</> : text ? t('ui.lobby.nowPickSeat') : optional ? t('ui.lobby.onlyDifferentSeat') : t('ui.lobby.typeCodePickSeat')}
       </span>
     </div>
   );

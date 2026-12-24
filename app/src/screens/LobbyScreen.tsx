@@ -7,7 +7,7 @@ import { ReplaceGameDialog } from '../ui/ReplaceGameDialog';
 import { factionColor } from '../theme';
 import { Tip } from '../ui/Tip';
 import { HexBackdrop } from './HexBackdrop';
-import { activeCount, mapSizeLabel, slotColorFactions, teams, type Lobby, type LobbyMode } from '../lobby';
+import { activeCount, empiresLabel, mapSizeLabel, slotColorFactions, teams, type Lobby } from '../lobby';
 import { useLobbyFlow } from '../lobbyFlow';
 import { RULES } from '../data';
 import { blitzCardLines } from '../score';
@@ -19,20 +19,22 @@ import { Settings } from './lobby/Settings';
 import { HOST_AWAY } from '../platform/relayLobby';
 import { hostedJoinCode, hostedRoomId } from '../net/hosting';
 import { InviteCard } from '../ui/InviteCard';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 import '../lobby.css';
-
-const TITLES: Record<LobbyMode, string> = { solo: 'Single Player', host: 'Game room' };
 
 /** The desktop setup and game room (a phone has its own: mobile/pregame/, chosen in App.tsx). */
 export function LobbyScreen() {
+  useLanguage();
   const { mode, lobby, setLobby, shown, staging, room, blockers, busy, error, back, start, replacing, confirmReplace, cancelReplace } = useLobbyFlow();
+  const title = mode === 'solo' ? t('ui.title.singlePlayer') : t('ui.lobby.roomTitle');
 
   if (!lobby || !shown) {
     return (
-      <LobbyFrame title={TITLES[mode]} onBack={back} backDisabled={!!busy} error={error}>
+      <LobbyFrame title={title} onBack={back} backDisabled={!!busy} error={error}>
         <div className="waiting-host staging-wait">
           <div className="spinner" />
-          Restoring the game room…
+          {t('ui.lobby.restoringRoom')}
         </div>
       </LobbyFrame>
     );
@@ -49,9 +51,13 @@ export function LobbyScreen() {
         ))}
       </div>
       <button className="btn big primary lobby-go" disabled={blockers.length > 0 || !!busy} onClick={start}>
-        {busy ? busy : mode === 'host' && !room ? 'Host the game' : lobby.observer ? 'Watch AI vs AI' : 'Start game'}
+        {busy ? busy : mode === 'host' && !room ? t('ui.lobby.hostTheGame') : lobby.observer ? t('ui.lobby.watchAi') : t('ui.lobby.startGame')}
         <span className="btn-sub">
-          {lobby.blitz ? 'Blitz · ' : ''}{activeCount(lobby)} empires · {mapSizeLabel(lobby.mapSize).toLowerCase()} map
+          {t('ui.lobby.dockSub', {
+            blitz: lobby.blitz ? t('ui.lobby.blitzPrefix') : '',
+            empires: empiresLabel(activeCount(lobby)),
+            map: mapSizeLabel(lobby.mapSize).toLowerCase(),
+          })}
         </span>
       </button>
       {replacing && <ReplaceGameDialog saved={replacing} onCancel={cancelReplace} onStart={confirmReplace} />}
@@ -61,8 +67,8 @@ export function LobbyScreen() {
   const invite = mode === 'host' && room && staging ? hostedRoomId() : null;
   return (
     <LobbyFrame
-      title={TITLES[mode]}
-      subtitle={mode === 'host' ? 'You are the host. Players who join take the Online player seats and choose their own faction.' : undefined}
+      title={title}
+      subtitle={mode === 'host' ? t('ui.lobby.hostLede') : undefined}
       onBack={back} backDisabled={!!busy} error={error} dock={dock}
     >
       {/* Once the host's room is open, the first thing under the title is how friends find it, at every window size. */}
@@ -79,13 +85,14 @@ export function LobbyScreen() {
 }
 
 export function LobbyFrame({ title, subtitle, onBack, backDisabled = false, error, dock, children }: { title: string; subtitle?: string; onBack: () => void; backDisabled?: boolean; error: string | null; dock?: ReactNode; children: ReactNode }) {
+  useLanguage();
   return (
     <div className="setup-screen lobby-screen">
       <HexBackdrop />
       <div className="lobby-inner">
         <div className="setup-top">
           <button className="btn quiet" onClick={onBack} disabled={backDisabled}>
-            ← Back
+            {t('ui.title.backArrow')}
           </button>
           <h2>{title}</h2>
           <div />
@@ -93,8 +100,8 @@ export function LobbyFrame({ title, subtitle, onBack, backDisabled = false, erro
         {subtitle && <p className="setup-lede lobby-role">{subtitle}</p>}
         {error === HOST_AWAY ? (
           <div className="toast bad inline host-away" role="status">
-            <div>{error}</div>
-            <div className="host-away-wait"><span className="spinner" /> Waiting for the host to come back…</div>
+            <div>{t('ui.lobby.hostAway')}</div>
+            <div className="host-away-wait"><span className="spinner" /> {t('ui.lobby.waitingHostBack')}</div>
           </div>
         ) : error && <div className="toast bad inline" role="alert">{error}</div>}
         {children}
@@ -110,15 +117,17 @@ export function LobbyFrame({ title, subtitle, onBack, backDisabled = false, erro
 
 
 export function Victory({ lobby }: { lobby: Lobby }) {
+  useLanguage();
   const ts = teams(lobby);
   const colored = slotColorFactions(lobby);
   const firstTeam = ts[0];
   const uniform = !!firstTeam && ts.every((t) => t.target === firstTeam.target);
+  const holds = turnsWord(HOLD_TURNS);
   if (lobby.blitz) {
     const icons = ['vp', 'unit-settler'] as const;
     return (
       <section className="lobby-card">
-        <div className="lobby-card-head"><h3>Victory</h3></div>
+        <div className="lobby-card-head"><h3>{t('ui.lobby.victory')}</h3></div>
         <ul className="lobby-blitz-rows">
           {blitzCardLines().map((line, i) => (
             <li key={line} className="lobby-blitz-row">
@@ -134,30 +143,32 @@ export function Victory({ lobby }: { lobby: Lobby }) {
   return (
     <section className="lobby-card">
       <div className="lobby-card-head">
-        <h3>Victory</h3>
+        <h3>{t('ui.lobby.victory')}</h3>
       </div>
       {/* Equal targets (every team the same size) make the per-team list a copy of the seats table: one line says it. */}
       {uniform && firstTeam ? (
         <p className="lobby-victory-lede">
-          A team wins by reaching <Amount n={firstTeam.target} unit="VP" /> and holding it for {HOLD_TURNS} turns. If nobody does, the team with the most VP at turn {lastTurn} wins. Teammates share vision and victory.
+          {t('ui.lobby.victoryReachLead')}<Amount n={firstTeam.target} unit="VP" />{t('ui.lobby.victoryReachTail', { holds, last: lastTurn })}
         </p>
       ) : <>
       <p className="lobby-victory-lede">
-        A team wins by reaching its VP target and holding it for {HOLD_TURNS} turns. If nobody does, the team with the most VP at turn {lastTurn} wins. Teammates share vision and victory.
+        {t('ui.lobby.victoryTarget', { holds, last: lastTurn })}
       </p>
       <div className="team-targets">
-        {ts.map((t) => (
-          <div key={t.lobbyTeam} className="team-target">
-            <span className="team-name">Team {t.lobbyTeam + 1}</span>
+        {ts.map((team) => (
+          <div key={team.lobbyTeam} className="team-target">
+            <span className="team-name">{t('ui.lobby.team', { n: team.lobbyTeam + 1 })}</span>
             <span className="team-members">
-              {t.slots.map((s) => (
+              {team.slots.map((s) => (
                 <span key={s} className="team-member" style={{ ['--pc' as string]: colored[s] ? factionColor(colored[s]!) : '#3a3f47' }}>
-                  {lobby.slots[s]?.name || `Seat ${s + 1}`}
+                  {lobby.slots[s]?.name || t('ui.lobby.seat', { n: s + 1 })}
                 </span>
               ))}
             </span>
-            <Tip content={`${t.slots.length === 1 ? 'A one-empire team needs 10 VP.' : `A team needs 10 VP per empire: ${t.slots.length} empires need ${t.target}.`} Hold it for ${turnsWord(HOLD_TURNS)} to win.`}>
-              <b className="team-vp"><Amount n={t.target} unit="VP" /></b>
+            <Tip content={team.slots.length === 1
+              ? t('ui.lobby.teamTipOne', { holds })
+              : t('ui.lobby.teamTipMany', { n: team.slots.length, target: team.target, holds })}>
+              <b className="team-vp"><Amount n={team.target} unit="VP" /></b>
             </Tip>
           </div>
         ))}

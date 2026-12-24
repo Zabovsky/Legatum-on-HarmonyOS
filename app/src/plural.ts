@@ -30,3 +30,12 @@ export const counted = (n: number, noun: string, plural = `${noun}s`, few = plur
   }
   return `${n} ${n === 1 ? noun : plural}`;
 };
+
+/** Just the agreeing noun for a count, without the number: `pluralWord(2, 'player', 'players')`. */
+export const pluralWord = (n: number, one: string, many: string, few = many) => {
+  if (getLanguage() === 'ru') {
+    const rule = RU_PLURALS.select(n);
+    return rule === 'one' ? one : rule === 'few' ? few : many;
+  }
+  return n === 1 ? one : many;
+};

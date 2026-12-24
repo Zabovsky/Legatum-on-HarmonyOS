@@ -2,6 +2,8 @@ import { BUILDING_KINDS, UNIT_KINDS, UNIT_STATS, availableToPlayer, itemName, sa
 import type { GrowthProgress } from '../cityProgress';
 import { vowelSound } from '../plural';
 import type { Faction, ProductionItem, ProductionOption, UnavailableOption, UnitKind } from '../types';
+import { t } from '../l10n';
+import { counted } from '../plural';
 
 /**
  * Fold only real upgrade paths with no loss of combat or movement capability. A line leads with the
@@ -42,8 +44,9 @@ export function unitLines(options: ProductionOption[], faction: Faction) {
     if (!later) return undefined;
     const mine = unitStatsFor(faction, o.item.unit), theirs = unitStatsFor(faction, later);
     const name = itemName({ kind: 'Unit', unit: later }, faction);
-    const parts = ([['moves', 'moves'], ['strength', 'strength'], ['ranged', 'ranged strength'], ['range', 'range']] as const)
-      .filter(([key]) => mine[key] > theirs[key]).map(([key, label]) => `${mine[key]} ${label}; the ${name} has ${theirs[key]}`);
+    const keys = { moves: 'ui.city.choices.keepsMoves', strength: 'ui.city.choices.keepsStrength', ranged: 'ui.city.choices.keepsRanged', range: 'ui.city.choices.keepsRange' } as const;
+    const parts = (['moves', 'strength', 'ranged', 'range'] as const)
+      .filter((key) => mine[key] > theirs[key]).map((key) => t(keys[key], { n: mine[key], name, theirs: theirs[key] }));
     return parts.length ? parts.join(' · ') : undefined;
   };
   return units.filter((o) => parent(o) === o).map((top) => {
@@ -136,7 +139,7 @@ export function withUnavailable<T>(rows: T[], itemOf: (row: T) => ProductionItem
   return out;
 }
 
-const turnsText = (n: number) => `${n} turn${n === 1 ? '' : 's'}`;
+const turnsText = (n: number) => counted(n, t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few'));
 
 /**
  * Why an item can't be chosen here yet, in plain words with what fixes it. `short` fits the card;
@@ -149,18 +152,24 @@ export function unavailableText(u: UnavailableOption, cityName: string, populati
     const required = Number(pop[1]);
     const turns = growth?.state === 'growing' ? growth.turns : null;
     const growthText = turns === null
-      ? growth?.state === 'resisting' ? `${cityName} can't grow during resistance`
-        : growth?.state === 'starving' ? `${cityName} is starving: work more Food first`
-        : taken ? `${cityName} is not growing: ${taken}`
-        : `${cityName} is not growing: work more Food or build something else first`
-      : required === population + 1 ? `${cityName} grows to ${required} in ${turnsText(turns)}`
-        : `${cityName} has ${population}; next growth in ${turnsText(turns)}`;
-    const why = u.item.kind === 'Unit' && u.item.unit === 'Settler' ? ' A Settler takes 1 population with it to found the new city.' : '';
-    return { short: `Needs ${required} population`, growth: growthText, line: `Needs ${required} population · ${growthText}`, full: `${name} needs ${required} population; ${cityName} has ${population}.${why} ${growthText}.` };
+      ? growth?.state === 'resisting' ? t('ui.city.choices.growthResisting', { city: cityName })
+        : growth?.state === 'starving' ? t('ui.city.choices.growthStarving', { city: cityName })
+        : taken ? t('ui.city.choices.growthNotTribute', { city: cityName, taken })
+        : t('ui.city.choices.growthNot', { city: cityName })
+      : required === population + 1 ? t('ui.city.choices.growthGrowsIn', { city: cityName, need: required, turns: turnsText(turns) })
+        : t('ui.city.choices.growthHasIn', { city: cityName, have: population, turns: turnsText(turns) });
+    const why = u.item.kind === 'Unit' && u.item.unit === 'Settler' ? t('ui.city.choices.settlerPopWhy') : '';
+    return {
+      short: t('ui.city.choices.needsPopulation', { n: required }),
+      growth: growthText,
+      line: t('ui.city.choices.needsPopulationSep', { n: required, growth: growthText }),
+      full: t('ui.city.choices.needsPopulationFull', { name, n: required, city: cityName, have: population, why, growth: growthText }),
+    };
   }
   const tier = /^Requires (.+)$/.exec(u.reason)?.[1];
-  const short = tier ? `Build ${tier} here first` : u.reason;
-  return { short, growth: null, line: short, full: `${name} can't be built in ${cityName} now: ${tier ? `build ${vowelSound(tier) ? 'an' : 'a'} ${tier} here first` : short}.` };
+  const short = tier ? t('ui.city.choices.buildFirst', { what: tier }) : u.reason;
+  const changed = tier ? t('ui.city.choices.buildFirstFull', { a: vowelSound(tier) ? t('ui.city.choices.articleAn') : t('ui.city.choices.articleA'), what: tier }) : short;
+  return { short, growth: null, line: short, full: t('ui.city.choices.cantBuildNow', { name, city: cityName, why: changed }) };
 }
 
 /**
@@ -169,5 +178,6 @@ export function unavailableText(u: UnavailableOption, cityName: string, populati
  */
 export function progressText(stored: number, banked: number, cost: number, active: boolean): string | null {
   if (stored <= 0) return null;
-  return `${stored}/${cost} ${active ? 'so far' : banked > 0 ? 'banked' : 'carried over'}`;
+  const key = active ? 'ui.city.choices.progressSoFar' : banked > 0 ? 'ui.city.choices.progressBanked' : 'ui.city.choices.progressCarried';
+  return t(key, { stored, cost });
 }

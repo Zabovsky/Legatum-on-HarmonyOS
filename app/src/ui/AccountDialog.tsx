@@ -11,6 +11,8 @@ import { useCoarsePointer } from './useCoarsePointer';
 import './EndTurnConfirmation.css';
 import './AccountDialog.css';
 import { formatDateTime } from '../l10n/numbers';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 
 
 export function AccountDialog({
@@ -20,6 +22,7 @@ export function AccountDialog({
   onClose: () => void;
   onHostSave?: (save: SaveFile) => void;
 }) {
+  useLanguage();
   const flow = useAccountFlow({ onClose, onHostSave });
   const { session, cloudSaves, loadingSaves, step, email, setEmail, code, setCode, devCode, busy, resumingId, importable, importing, error } = flow;
   const dialog = useRef<HTMLDialogElement>(null);
@@ -52,8 +55,9 @@ export function AccountDialog({
     if (!dialog.current?.querySelector(':focus')) refreshButton.current?.focus();
   }, [cloudSaves]);
   // A tablet gets this window too, and is told to tap.
-  const press = useCoarsePointer() ? 'Tap' : 'Click';
-  const listLine = savesListLine(flow, !!importable, press);
+  const pressRaw = useCoarsePointer() ? 'Tap' : 'Click';
+  const press = pressRaw === 'Tap' ? t('ui.account.pressTap') : t('ui.account.pressClick');
+  const listLine = savesListLine(flow, !!importable, pressRaw);
   const statusLabel = accountStatusLabel(flow, !!importable);
 
   return (
@@ -69,12 +73,12 @@ export function AccountDialog({
     >
       {!session ? (
         <>
-          <h2 id={titleId}>Sign in</h2>
+          <h2 id={titleId}>{t('ui.common.signIn')}</h2>
           {step === 'email' ? (
             <form onSubmit={(e) => void sendCode(e)}>
-              <p>Continue your games on another device. We&apos;ll email you a 6-digit code — no password needed.</p>
+              <p>{t('ui.account.lede')}</p>
               <div className="account-field">
-                <label htmlFor="account-email-input">Email address</label>
+                <label htmlFor="account-email-input">{t('ui.account.emailAddress')}</label>
                 <input
                   id="account-email-input"
                   type="email"
@@ -89,27 +93,27 @@ export function AccountDialog({
               {error && <p className="account-error" role="alert">{error}</p>}
               <div className="end-turn-actions">
                 <button type="submit" className="btn primary" disabled={busy}>
-                  {busy ? 'Sending…' : 'Send code'}
+                  {busy ? t('ui.account.sending') : t('ui.account.sendCode')}
                 </button>
                 <button type="button" className="btn" disabled={busy} onClick={onClose}>
-                  Cancel
+                  {t('ui.common.cancel')}
                 </button>
               </div>
               <p className="account-save-sub" style={{ marginTop: 10 }}>
-                Your email is only used for sign-in and synced games.{' '}
-                <a href={PRIVACY_URL} target="_blank" rel="noreferrer">Privacy</a>
+                {t('ui.account.privacyNote')}{' '}
+                <a href={PRIVACY_URL} target="_blank" rel="noreferrer">{t('ui.title.privacy')}</a>
               </p>
             </form>
           ) : (
             <form onSubmit={(e) => void submitCode(e)}>
-              <p>Enter the 6-digit code sent to <strong>{email.trim()}</strong>.</p>
+              <p>{t('ui.account.codeSentLead')}<strong>{email.trim()}</strong>{t('ui.account.codeSentTail')}</p>
               {devCode && (
                 <p className="account-dev-hint" data-testid="dev-code-hint">
-                  Local dev code: <strong>{devCode}</strong>
+                  {t('ui.account.devCode')} <strong>{devCode}</strong>
                 </p>
               )}
               <div className="account-field">
-                <label htmlFor="account-code-input">6-digit code</label>
+                <label htmlFor="account-code-input">{t('ui.account.codeLabel')}</label>
                 <input
                   id="account-code-input"
                   className="account-code-input"
@@ -127,7 +131,7 @@ export function AccountDialog({
               {error && <p className="account-error" role="alert">{error}</p>}
               <div className="end-turn-actions">
                 <button type="submit" className="btn primary" disabled={busy}>
-                  {busy ? 'Signing in…' : 'Sign in'}
+                  {busy ? t('ui.account.signingIn') : t('ui.common.signIn')}
                 </button>
                 <button
                   type="button"
@@ -135,7 +139,7 @@ export function AccountDialog({
                   disabled={busy}
                   onClick={flow.changeEmail}
                 >
-                  Change email
+                  {t('ui.account.changeEmail')}
                 </button>
               </div>
             </form>
@@ -143,7 +147,7 @@ export function AccountDialog({
         </>
       ) : (
         <>
-          <h2 id={titleId}>Account</h2>
+          <h2 id={titleId}>{t('ui.common.account')}</h2>
           <div className="account-header-meta">
             <span className="account-email">{session.account.email}</span>
             <span role="status" className={`account-status${accountStatusBad(flow) ? ' offline' : ''}`}>
@@ -152,7 +156,7 @@ export function AccountDialog({
           </div>
 
           <div className="account-section-head">
-            <h3>Synced games</h3>
+            <h3>{t('ui.account.syncedGames')}</h3>
             <button
               ref={refreshButton}
               type="button"
@@ -161,7 +165,7 @@ export function AccountDialog({
               aria-disabled={loadingSaves}
               onClick={() => { if (!loadingSaves) void refreshCloudSaves(); }}
             >
-              {loadingSaves ? 'Refreshing…' : 'Refresh'}
+              {loadingSaves ? t('ui.account.refreshing') : t('ui.account.refresh')}
             </button>
           </div>
 
@@ -173,10 +177,10 @@ export function AccountDialog({
                 return <div key={s.campaignId} className={`account-save-row${armed ? ' armed' : ''}`}>
                   <div className="account-save-info">
                     <span className="account-save-title">
-                      {cloudPeoplesLabel(s)} · Turn {s.turn}
+                      {cloudPeoplesLabel(s)} · {t('ui.common.turn', { n: s.turn })}
                     </span>
                     <span className="account-save-sub">
-                      {armed ? `${press} × again to remove this synced game`
+                      {armed ? t('ui.account.removeAgain', { press })
                         : `${calendarLabel(s.turn)} · ${formatDateTime(s.savedAt)}`}
                     </span>
                   </div>
@@ -187,12 +191,14 @@ export function AccountDialog({
                       disabled={resumingId !== null || busy}
                       onClick={() => void resumeCloudSave(s)}
                     >
-                      {resumingId === s.campaignId ? 'Loading…' : 'Continue'}
+                      {resumingId === s.campaignId ? t('ui.account.loading') : t('ui.title.continue')}
                     </button>
                     <button
                       type="button"
                       className="btn quiet account-save-remove"
-                      aria-label={armed ? `${press} again to remove ${cloudPeoplesLabel(s)}` : `Remove ${cloudPeoplesLabel(s)}`}
+                      aria-label={armed
+                        ? t('ui.account.removeAriaArmed', { press, name: cloudPeoplesLabel(s) })
+                        : t('ui.account.removeAria', { name: cloudPeoplesLabel(s) })}
                       disabled={resumingId !== null || busy}
                       onClick={() => { if (remove.tap(s.campaignId)) { removing.current = true; void flow.removeSave(s.campaignId); } }}
                     >
@@ -208,10 +214,10 @@ export function AccountDialog({
             <div className="account-save-row" data-testid="import-local-save" style={{ marginBottom: 10 }}>
               <div className="account-save-info">
                 <span className="account-save-title">
-                  Turn {importable.turn} on this device
+                  {t('ui.account.turnOnDevice', { n: importable.turn })}
                 </span>
                 <span className="account-save-sub">
-                  {cloudPeoplesLabel(importable)} · not synced
+                  {cloudPeoplesLabel(importable)} · {t('ui.account.notSynced')}
                 </span>
               </div>
               <button
@@ -220,7 +226,7 @@ export function AccountDialog({
                 disabled={importing || busy}
                 onClick={() => void handleImportLocal()}
               >
-                {importing ? 'Syncing…' : 'Sync game'}
+                {importing ? t('ui.account.syncing') : t('ui.account.syncGame')}
               </button>
             </div>
           )}
@@ -232,16 +238,16 @@ export function AccountDialog({
             <div key="confirm" className="account-danger-box">
               {/* One sentence a line: no word is left alone on the second, and no phrase is split. */}
               <p>
-                <span>Delete your account and all your synced games?</span>{' '}
-                <span>Games on this device stay.</span>
+                <span>{t('ui.account.deleteConfirmLead')}</span>{' '}
+                <span>{t('ui.account.deleteConfirmKeep')}</span>
               </p>
               <div className="end-turn-actions">
                 {/* The safe choice leads and holds the focus; the one that deletes is a red outline, never filled. */}
                 <button type="button" className="btn" autoFocus disabled={busy} onClick={() => { flushSync(() => setConfirmDelete(false)); deleteButton.current?.focus(); }}>
-                  Cancel
+                  {t('ui.common.cancel')}
                 </button>
                 <button type="button" className="btn danger" disabled={busy} onClick={() => void flow.removeAccount()}>
-                  {busy ? 'Deleting…' : 'Delete permanently'}
+                  {busy ? t('ui.account.deleting') : t('ui.account.deletePermanent')}
                 </button>
               </div>
             </div>
@@ -254,7 +260,7 @@ export function AccountDialog({
                 disabled={busy}
                 onClick={() => { remove.disarm(); setConfirmDelete(true); }}
               >
-                Delete account
+                {t('ui.account.deleteAccount')}
               </button>
               <div className="account-save-actions">
                 <button
@@ -263,10 +269,10 @@ export function AccountDialog({
                   disabled={busy}
                   onClick={() => void signOut()}
                 >
-                  Sign out
+                  {t('ui.account.signOut')}
                 </button>
                 <button type="button" className="btn primary" disabled={busy} onClick={onClose}>
-                  Done
+                  {t('ui.account.done')}
                 </button>
               </div>
             </div>

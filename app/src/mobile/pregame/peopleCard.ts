@@ -4,6 +4,7 @@
 import { FACTIONS, FACTION_GOAL, FACTION_INFO, factionGoalTerms, factionGoalVp } from '../../data';
 import { FACTION_SHEETS } from '../../factionSheets';
 import type { FactionChoice } from '../../lobby';
+import { t } from '../../l10n';
 
 /** Roster order: Random first, then starter peoples, then paid peoples. */
 export const ROSTER_CHOICES: FactionChoice[] = [
@@ -37,9 +38,9 @@ export interface PeopleCard {
 export function peopleCard(f: FactionChoice): PeopleCard {
   if (f === 'Random') {
     return {
-      id: f, name: 'Random people', identity: 'A surprise', motto: null, beta: false,
-      note: 'You get any people except a beta one, chosen when the game begins.', strengths: [], price: null, goal: null,
-      play: 'Play a random people', choose: 'Choose a random people',
+      id: f, name: t('ui.setup.randomPeople'), identity: t('ui.setup.randomIdentity'), motto: null, beta: false,
+      note: t('ui.setup.randomNote'), strengths: [], price: null, goal: null,
+      play: t('ui.setup.playRandom'), choose: t('ui.setup.chooseRandom'),
     };
   }
   const { name, motto } = FACTION_INFO[f];
@@ -50,6 +51,6 @@ export function peopleCard(f: FactionChoice): PeopleCard {
     strengths: pairs.flatMap((p) => p.strength ? [p.strength] : []).slice(0, 2),
     price: pairs.find((p) => p.price)?.price ?? null,
     goal: factionGoalVp(f) > 0 ? { name: FACTION_GOAL[f].name, terms: factionGoalTerms(f) } : null,
-    play: `Play as ${name}`, choose: `Choose ${name}`,
+    play: t('ui.setup.playAs', { name }), choose: t('ui.setup.chooseName', { name }),
   };
 }
