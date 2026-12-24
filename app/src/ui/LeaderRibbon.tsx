@@ -13,8 +13,10 @@ import { inScoreOrder, isScoreGame, ledgerName, ordinal, scoreChip, teamScores, 
 import type { RowRelation } from './VpHoldings';
 import { MAX_CRESTS, STRONG_ARMY_RATIO, shortNumber, teamStats } from './RivalsTable';
 import './leaderRibbon.css';
+import { formatNumber } from '../l10n/numbers';
 
-const exact = (n: number) => n.toLocaleString('en-US');
+
+const exact = (n: number) => formatNumber(n);
 
 /**
  * Civ 6-style horizontal leader ribbon at top-right (#992 Stage 2): met empires appear as

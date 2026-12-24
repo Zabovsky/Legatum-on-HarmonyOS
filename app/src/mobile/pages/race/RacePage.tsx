@@ -28,6 +28,8 @@ import { RULES } from '../../../data';
 import { DealNotes, DealPrice, PageNav, Portrait, QueuedLine, RelationTag, TreatyMark, VpTrack, useJustQueued } from './parts';
 import { possessiveName, verbFor } from '../../../plural';
 import { ledgerEmpires, ledgerRows, quickDealSections, inScoreRaceOrder, raceItems, type DealSection } from './raceRows';
+import { formatNumber } from '../../../l10n/numbers';
+
 
 export type RaceTab = 'race' | 'ledger' | 'deals';
 
@@ -205,7 +207,7 @@ function LedgerPage({ model, row, e, gold }: { model: VpModel; row: VpRow; e: Vp
         </span> : l.vp > 0 ? <b className="m-vr-plus">+{l.vp}</b> : null}
       </li>)}
     </ul>
-    {gold && <p className="m-vr-gold"><Icon name="yield-gold" size={14} /> <b>{e.gold.toLocaleString('en-US')}</b> Gold in the treasury</p>}
+    {gold && <p className="m-vr-gold"><Icon name="yield-gold" size={14} /> <b>{formatNumber(e.gold)}</b> Gold in the treasury</p>}
   </>;
 }
 

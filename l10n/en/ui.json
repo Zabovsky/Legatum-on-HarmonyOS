@@ -1,0 +1,7 @@
+{
+  "hello": "Hello, {name}",
+  "lang": {
+    "english": "English",
+    "russian": "Русский"
+  }
+}

@@ -24,6 +24,8 @@ import { chipSupplies, supplyChip, SupplyIcon } from '../../ui/SupplyChips';
 import { techCardUnlocks } from '../../ui/techCardUnlocks';
 import { useCityAlarms } from '../../ui/useCityAlarms';
 import { compactNumber, tinyNumber } from '../kit/format';
+import { formatNumber } from '../../l10n/numbers';
+
 
 function Treasury({ view }: { view: PlayerView }) {
   const orders = useGame((s) => s.orders[s.seat]) ?? [];
@@ -53,7 +55,7 @@ function Treasury({ view }: { view: PlayerView }) {
         {hoard && <div className="bd" data-testid="reserve-note">
           <div className="bd-title">The Reserve · +{hoard.vp} VP</div>
           <p className="m-reserve-rule">{hoard.rule}.</p>
-          <div className="bd-row bd-total"><span>{hoard.held ? 'Held' : 'In your treasury'}</span><span>{hoard.value.toLocaleString('en-US')} / {hoard.target.toLocaleString('en-US')}</span></div>
+          <div className="bd-row bd-total"><span>{hoard.held ? 'Held' : 'In your treasury'}</span><span>{formatNumber(hoard.value)} / {formatNumber(hoard.target)}</span></div>
         </div>}
         <BreakdownTable b={e.gold_per_turn} title="Gold per turn" />
         {queued > 0 && <div className="bd-note" data-testid="queued-gold-note">Treasury {e.gold} · queued this turn −{queued} · left to spend {gold}</div>}

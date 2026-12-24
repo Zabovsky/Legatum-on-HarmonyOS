@@ -16,6 +16,8 @@ import { showsWhereToBuild, whereToBuild } from '../../whereToBuild';
 import { detailFacts, greatWork, shortBuyWhy, type BuildCard } from './cityCards';
 import { ItemPicture } from './CityTray';
 import { QUEUE_MAX, type CityOrders } from './useCityOrders';
+import { formatNumber } from '../../l10n/numbers';
+
 
 export function BuildDetail({ card, city, view, act, onBack, onWhere }: { card: BuildCard; city: CityView; view: PlayerView; act: CityOrders; onBack: () => void; onWhere?: () => void }) {
   const client = useGame((s) => s.client);
@@ -93,7 +95,7 @@ export function BuildDetail({ card, city, view, act, onBack, onWhere }: { card: 
     : null;
   // Progress an earlier switch kept for this build (the old panel's "45/320 banked").
   const kept = card.kept > 0 && card.cost !== null ? `${card.kept} of ${card.cost} kept from before` : null;
-  const after = buyable && !buyWhy && price !== null && !purchase!.selected ? `${purchase!.gold.toLocaleString('en-US')} → ${(purchase!.gold - price).toLocaleString('en-US')} Gold if you buy` : null;
+  const after = buyable && !buyWhy && price !== null && !purchase!.selected ? `${formatNumber(purchase!.gold)} → ${formatNumber(purchase!.gold - price)} Gold if you buy` : null;
 
   return (
     <section className="m-fl m-tray m-build" data-testid="build-detail" data-advisor-detail="" data-item={card.key} aria-label={card.name}>
@@ -126,7 +128,7 @@ export function BuildDetail({ card, city, view, act, onBack, onWhere }: { card: 
         </button>}
         {buyable && <button type="button" className={`m-btn grow${purchase!.selected ? ' on' : ''}`} data-advisor-action="buyItem" data-testid="build-buy" aria-pressed={purchase!.selected}
           aria-label={purchase!.selected ? `Cancel buying ${card.name}` : `Buy ${card.name}${price === null ? '' : ` for ${price} Gold`}`} disabled={done || (!purchase!.selected && !!buyWhy)} onClick={buy}>
-          {purchase!.selected ? <><Icon name="ui-check" size={13} /> Buying</> : <>Buy{price !== null && <> <YieldIcon k="gold" size={13} />{price.toLocaleString('en-US')}</>}</>}
+          {purchase!.selected ? <><Icon name="ui-check" size={13} /> Buying</> : <>Buy{price !== null && <> <YieldIcon k="gold" size={13} />{formatNumber(price)}</>}</>}
         </button>}
       </div>
       <p className={`m-build-why${(card.state === 'notyet' && !card.queueable) || card.state === 'blocked' || (card.underAttack && !tomb) ? ' bad' : ''}`} data-testid="build-why">

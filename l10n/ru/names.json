@@ -1,0 +1,196 @@
+{
+  "calendar": {
+    "bc": "{year} до н. э.",
+    "ad": "{year} н. э."
+  },
+  "teamJoin": " и ",
+  "counted": {
+    "turn": {
+      "one": "ход",
+      "few": "хода",
+      "many": "ходов"
+    }
+  },
+  "people": {
+    "Switzerland": {
+      "nom": "Швейцария",
+      "gen": "Швейцарии",
+      "dat": "Швейцарии",
+      "acc": "Швейцарию",
+      "ins": "Швейцарией",
+      "prep": "Швейцарии",
+      "adj": "швейцарский",
+      "with": "со Швейцарией",
+      "plural": "no",
+      "aliases": "Swiss,Switzerland"
+    },
+    "India": {
+      "nom": "Индия",
+      "gen": "Индии",
+      "dat": "Индии",
+      "acc": "Индию",
+      "ins": "Индией",
+      "prep": "Индии",
+      "adj": "индийский",
+      "with": "с Индией",
+      "plural": "no",
+      "aliases": "Indians,India"
+    },
+    "Byzantium": {
+      "nom": "Византия",
+      "gen": "Византии",
+      "dat": "Византии",
+      "acc": "Византию",
+      "ins": "Византией",
+      "prep": "Византии",
+      "adj": "византийский",
+      "with": "с Византией",
+      "plural": "no",
+      "aliases": "Byzantines,Byzantium"
+    },
+    "Germany": {
+      "nom": "Германия",
+      "gen": "Германии",
+      "dat": "Германии",
+      "acc": "Германию",
+      "ins": "Германией",
+      "prep": "Германии",
+      "adj": "немецкий",
+      "with": "с Германией",
+      "plural": "no",
+      "aliases": "Germans,Germany"
+    },
+    "Celts": {
+      "nom": "Кельты",
+      "gen": "Кельтов",
+      "dat": "Кельтам",
+      "acc": "Кельтов",
+      "ins": "Кельтами",
+      "prep": "Кельтах",
+      "adj": "кельтский",
+      "with": "с Кельтами",
+      "plural": "yes",
+      "aliases": "Celts"
+    },
+    "Mongols": {
+      "nom": "Монголы",
+      "gen": "Монголов",
+      "dat": "Монголам",
+      "acc": "Монголов",
+      "ins": "Монголами",
+      "prep": "Монголах",
+      "adj": "монгольский",
+      "with": "с Монголами",
+      "plural": "yes",
+      "aliases": "Mongols"
+    },
+    "Sparta": {
+      "nom": "Спарта",
+      "gen": "Спарты",
+      "dat": "Спарте",
+      "acc": "Спарту",
+      "ins": "Спартой",
+      "prep": "Спарте",
+      "adj": "спартанский",
+      "with": "со Спартой",
+      "plural": "no",
+      "aliases": "Spartans,Sparta"
+    },
+    "Athens": {
+      "nom": "Афины",
+      "gen": "Афин",
+      "dat": "Афинам",
+      "acc": "Афины",
+      "ins": "Афинами",
+      "prep": "Афинах",
+      "adj": "афинский",
+      "with": "с Афинами",
+      "plural": "yes",
+      "aliases": "Athenians,Athens"
+    },
+    "Aztecs": {
+      "nom": "Ацтеки",
+      "gen": "Ацтеков",
+      "dat": "Ацтекам",
+      "acc": "Ацтеков",
+      "ins": "Ацтеками",
+      "prep": "Ацтеках",
+      "adj": "ацтекский",
+      "with": "с Ацтеками",
+      "plural": "yes",
+      "aliases": "Aztecs"
+    },
+    "Egypt": {
+      "nom": "Египет",
+      "gen": "Египта",
+      "dat": "Египту",
+      "acc": "Египет",
+      "ins": "Египтом",
+      "prep": "Египте",
+      "adj": "египетский",
+      "with": "с Египтом",
+      "plural": "no",
+      "aliases": "Egyptians,Egypt"
+    },
+    "Rome": {
+      "nom": "Рим",
+      "gen": "Рима",
+      "dat": "Риму",
+      "acc": "Рим",
+      "ins": "Римом",
+      "prep": "Риме",
+      "adj": "римский",
+      "with": "с Римом",
+      "plural": "no",
+      "aliases": "Romans,Rome"
+    },
+    "Russia": {
+      "nom": "Россия",
+      "gen": "России",
+      "dat": "России",
+      "acc": "Россию",
+      "ins": "Россией",
+      "prep": "России",
+      "adj": "русский",
+      "with": "с Россией",
+      "plural": "no",
+      "aliases": "Russians,Russia"
+    },
+    "Inca": {
+      "nom": "Инки",
+      "gen": "Инков",
+      "dat": "Инкам",
+      "acc": "Инков",
+      "ins": "Инками",
+      "prep": "Инках",
+      "adj": "инкский",
+      "with": "с Инками",
+      "plural": "yes",
+      "aliases": "Inca"
+    },
+    "Barbarians": {
+      "nom": "Варвары",
+      "gen": "Варваров",
+      "dat": "Варварам",
+      "acc": "Варваров",
+      "ins": "Варварами",
+      "prep": "Варварах",
+      "adj": "варварский",
+      "with": "с Варварами",
+      "plural": "yes",
+      "aliases": "Barbarians"
+    },
+    "unknown": {
+      "nom": "неизвестная империя",
+      "gen": "неизвестной империи",
+      "dat": "неизвестной империи",
+      "acc": "неизвестную империю",
+      "ins": "неизвестной империей",
+      "prep": "неизвестной империи",
+      "adj": "неизвестный",
+      "with": "с неизвестной империей",
+      "plural": "no",
+      "aliases": "an unknown empire,An unknown empire,Unknown empire,unknown empire,unknown empires,неизвестная империя"
+    }
+  }
+}

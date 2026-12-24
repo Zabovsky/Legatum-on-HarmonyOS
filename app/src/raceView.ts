@@ -6,6 +6,8 @@ import { RULES } from './data';
 import { pluralPeople } from './plural';
 import type { Faction, Order, OrderError, PlayerView } from './types';
 import { UNMET_NAME, type Progress, type VpEmpire, type VpModel, type VpRow } from './vpModel';
+import { formatNumber } from './l10n/numbers';
+
 
 /** What a race row says about the relation with its empire: a pin on the roundel, the words in its tooltip and name. */
 export interface RowRelation { kind: 'war' | 'peace' | 'alliance'; declared?: boolean; isNew?: boolean; text: string; title: string }
@@ -78,7 +80,7 @@ export interface LedgerLine {
  */
 /** How a held goal is lost: the Reserve below its Gold (core `goals::spec`), the rest when their city or work is taken. */
 function lostHow(faction: Faction | undefined): string {
-  if (faction === 'Switzerland') return `lost below ${RULES.factionGoals.Switzerland.target.toLocaleString('en-US')} Gold`;
+  if (faction === 'Switzerland') return `lost below ${formatNumber(RULES.factionGoals.Switzerland.target)} Gold`;
   return 'can be lost';
 }
 

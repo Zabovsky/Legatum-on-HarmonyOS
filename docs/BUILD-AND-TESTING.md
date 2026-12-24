@@ -22,7 +22,7 @@
 | `tools/harmonyos/install-hdc` | `hdc list targets` + `hdc install` | **нет** |
 | `tools/harmonyos/test-offline` | в бандле нет live relay / games / accounts | **нет** |
 
-Каталог `harmony/` есть в рабочей копии. Каталогов `tools/harmonyos/` и `l10n/` нет.
+Каталог `harmony/` есть в рабочей копии. Каталог `l10n/` и скрипт `tools/l10n/check-missing.mjs` есть. Каталога `tools/harmonyos/` нет.
 
 Игровые команды полного прогона репозитория — `CONTRIBUTING.md` («Full run»): `cargo fmt`, `cargo clippy`, `cargo test --workspace --release`, затем `scripts/build-wasm.sh && (cd app && npm ci && npx playwright install chromium && npm test && npm run build)`. CI форка на зеркале `master` должен вести себя как CI того же SHA upstream; прогон Actions форка в аудите не снимался ([UPSTREAM-SYNC.md](UPSTREAM-SYNC.md)).
 

@@ -20,6 +20,8 @@ import { BreakdownTable, Icon, Kbd, Tip, YieldIcon } from '../ui/index';
 import { PortraitRoundel } from '../ui/premium';
 import { pendingSpend } from '../ui/productionPurchases';
 import { SupplyChips } from '../ui/SupplyChips';
+import { formatNumber } from '../l10n/numbers';
+
 
 /** The decadence cut, where it applies, as the Gold and Science breakdowns explain it. */
 function Decadence({ view }: { view: PlayerView }) {
@@ -50,7 +52,7 @@ function Treasury({ view }: { view: PlayerView }) {
       </>}>
       {warn && <Icon name="ui-alert" size={13} label="Treasury warning" />}
       <YieldIcon k="gold" size={15} />
-      <b data-celebration-counter="gold">{gold.toLocaleString('en-US')}</b>
+      <b data-celebration-counter="gold">{formatNumber(gold)}</b>
       <span className={e.gold_per_turn.total < 0 ? 'neg' : 'pos'}>{signed(e.gold_per_turn.total)}</span>
     </Tip>
   );

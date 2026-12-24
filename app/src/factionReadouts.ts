@@ -4,8 +4,10 @@
 import { factionGoalRule, factionGoalVp } from './data';
 import { tombChip, tombShort, type TombStatus } from './goalCities';
 import type { PlayerView } from './types';
+import { formatNumber } from './l10n/numbers';
 
-const number = (n: number) => n.toLocaleString('en-US');
+
+const number = (n: number) => formatNumber(n);
 
 /** What the tomb work stops, in one rule line (the slip's body). */
 export const TOMB_RULE = 'None of your cities builds or grows while the work is on. Gold and Science still come in.';

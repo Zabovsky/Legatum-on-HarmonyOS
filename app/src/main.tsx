@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { initLanguage } from './l10n';
 import './brand/tokens.css';
 import './brand/fonts';
 import './styles.css';
@@ -22,6 +23,8 @@ import { CrashCard, RootErrorBoundary, installGlobalErrorHandlers } from './ui/C
 import { installPhoneClass } from './platform/phone';
 import './mobile/pregame/beforeMap.css';
 
+// Language first: `html lang` and the catalog for this launch (`?lang=`, then the saved Settings choice, else Russian).
+initLanguage();
 // A phone-sized window marks <html> before anything draws, for the screens before the map (mobile/pregame/beforeMap.css).
 installPhoneClass();
 // First, so an error anywhere below is logged and a fatal one reaches the crash card, not a blank page.

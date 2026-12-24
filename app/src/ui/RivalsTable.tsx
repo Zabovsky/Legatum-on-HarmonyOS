@@ -15,13 +15,15 @@ import { inScoreOrder, isScoreGame, partText, scoreTurnLimit, teamScores, thousa
 import { AgeEffectChips, CapitalChip, ClosedChip, DecadenceChip, LeadChip, TombChip, type RowRelation } from './VpHoldings';
 import { STRONG_ARMY_RATIO, teamStats, type RivalStats } from '../raceView';
 import './rivals.css';
+import { formatNumber } from '../l10n/numbers';
+
 
 
 /** A table number: "1,396", and "23k" from 10,000 up so five digits never overrun a narrow column. */
 export function shortNumber(n: number): string {
   return Math.abs(n) >= 10_000 ? `${Math.round(n / 1000)}k` : exact(n);
 }
-const exact = (n: number) => n.toLocaleString('en-US');
+const exact = (n: number) => formatNumber(n);
 
 /** Portraits a row shows before the rest fold into a "+N" roundel, so a big team never squeezes its name to one letter a line. */
 export const MAX_CRESTS = 2;

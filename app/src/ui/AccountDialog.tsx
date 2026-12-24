@@ -10,6 +10,8 @@ import { Icon } from './index';
 import { useCoarsePointer } from './useCoarsePointer';
 import './EndTurnConfirmation.css';
 import './AccountDialog.css';
+import { formatDateTime } from '../l10n/numbers';
+
 
 export function AccountDialog({
   onClose,
@@ -175,7 +177,7 @@ export function AccountDialog({
                     </span>
                     <span className="account-save-sub">
                       {armed ? `${press} × again to remove this synced game`
-                        : `${calendarLabel(s.turn)} · ${new Date(s.savedAt).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}`}
+                        : `${calendarLabel(s.turn)} · ${formatDateTime(s.savedAt)}`}
                     </span>
                   </div>
                   <div className="account-save-actions">

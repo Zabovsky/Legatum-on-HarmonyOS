@@ -28,6 +28,8 @@ import { MIN_SEATS } from '../lobby';
 import { MAX_PLAYERS } from '../gameSetup';
 import { touchHaptic } from '../feel/haptics';
 import { slowEngineNotice, useEngineRunsSlow } from '../platform/slowEngine';
+import { formatDateTime } from '../l10n/numbers';
+
 
 /** Autosaves (by save time) that failed to open as an older version's save, so Continue can't repeat the failure. */
 const olderAutosaves = new Set<string>();
@@ -325,7 +327,7 @@ function MainMenu({ phone, onMultiplayer, onHostSave }: { phone: boolean; onMult
     >
       {loadingCloud ? 'Loading synced game…' : 'Continue'}
       <span className="btn-sub">
-        Synced · {peoplesLabel(newestCloud.faction, [newestCloud.label])} · Turn {newestCloud.turn} · {noBreak(calendarLabel(newestCloud.turn))} · {new Date(newestCloud.savedAt).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}
+        Synced · {peoplesLabel(newestCloud.faction, [newestCloud.label])} · Turn {newestCloud.turn} · {noBreak(calendarLabel(newestCloud.turn))} · {formatDateTime(newestCloud.savedAt)}
       </span>
     </button>
   ) : (
@@ -337,7 +339,7 @@ function MainMenu({ phone, onMultiplayer, onHostSave }: { phone: boolean; onMult
           : autoBlocked ? 'This game has other players'
           : auto && firstUsable && autoNeedsHost ? `${peoplesLabel(firstUsable.record.faction, auto.names)} · Turn ${auto.turn} · host this save online, then others join it`
           : auto && firstUsable && elsewhere ? `${peoplesLabel(firstUsable.record.faction, auto.names)} · Turn ${auto.turn} · opens in the version it started on`
-          : auto && firstUsable ? `${peoplesLabel(firstUsable.record.faction, auto.names)} · Turn ${auto.turn} · ${noBreak(calendarLabel(auto.turn))} · ${new Date(auto.savedAt).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}` : records === null ? 'Looking for your game…' : 'No autosave yet'}
+          : auto && firstUsable ? `${peoplesLabel(firstUsable.record.faction, auto.names)} · Turn ${auto.turn} · ${noBreak(calendarLabel(auto.turn))} · ${formatDateTime(auto.savedAt)}` : records === null ? 'Looking for your game…' : 'No autosave yet'}
       </span>
     </button>
   );

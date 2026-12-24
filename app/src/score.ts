@@ -7,6 +7,8 @@ import type { PlayerPublic, PlayerView, ScorePart } from './types';
 import { teamTarget } from './gameSetup';
 import { HOLD_TURNS } from './victoryHold';
 import { buildTracks, type TeamTrack } from './vp';
+import { formatNumber } from './l10n/numbers';
+
 
 export const SCORE_PARTS: readonly ScorePart[] = ['Cities', 'Buildings', 'Technologies', 'Citizens', 'Vp'];
 
@@ -94,7 +96,7 @@ export const myScoreRow = (rows: ScoreRow[]): ScoreRow | undefined => rows.find(
 
 const ORDINALS = ['th', 'st', 'nd', 'rd'];
 export const ordinal = (n: number): string => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ORDINALS[n % 10] ?? 'th'}`;
-export const thousands = (n: number): string => n.toLocaleString('en-US');
+export const thousands = (n: number): string => formatNumber(n);
 
 /** "1,240 · 2nd" for the chip. */
 export const scoreChip = (row: Pick<ScoreRow, 'score' | 'rank'>): string => `${thousands(row.score)} · ${ordinal(row.rank)}`;

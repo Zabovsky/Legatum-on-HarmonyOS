@@ -2,6 +2,8 @@ import { BUILDING_NAME, itemName, sameItem, theName } from './data';
 import { pluralName } from './plural';
 import { empireOfPlayer } from './empires';
 import type { BuildingKind, CityDetail, CityView, Faction, GreatWorkView, PlayerView } from './types';
+import { formatNumber } from './l10n/numbers';
+
 
 /**
  * A lost world-wonder race in one wording everywhere (legatum-ui, user 2026-11-07, Thun T92):
@@ -17,7 +19,7 @@ export function wonderLostHeadline(rival: string, building: BuildingKind, city: 
 /** The refund sentence, or '' when nothing had been put into it. */
 export function wonderLostRefund(production: number, gold: number, city: string): string {
   return production > 0
-    ? `You got ${gold.toLocaleString('en-US')} Gold back, half the ${production.toLocaleString('en-US')} Production ${city} had put into it.`
+    ? `You got ${formatNumber(gold)} Gold back, half the ${formatNumber(production)} Production ${city} had put into it.`
     : '';
 }
 

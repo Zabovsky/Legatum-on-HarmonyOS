@@ -7,6 +7,8 @@ import { STRATEGIC_RESOURCES } from './resources';
 import { goldAfterPurchases } from './ui/productionPurchases';
 import { verbFor } from './plural';
 import type { ActiveGptDeal, ActiveResourceDeal, GameAction, Order, PeaceProposal, PlayerId, PlayerView, Resource, ResourceTerm, TeamId, TreatyKind } from './types';
+import { formatNumber } from './l10n/numbers';
+
 
 /** Core `diplomacy::MAX_DEAL_GOLD`: an offer carries at most this much Gold either way. */
 export const MAX_DEAL_GOLD = 999;
@@ -127,7 +129,7 @@ export function freeGpt(view: PlayerView, orders: Order[]): number {
 }
 
 /** Thousands grouped, as every Gold figure reads ("1,200 Gold"). */
-const n = (x: number) => x.toLocaleString('en-US');
+const n = (x: number) => formatNumber(x);
 
 export type DealForecast = { tone: 'cost' | 'gain'; text: string; error?: string };
 

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useSyncExternalStore } from 'react';
+import { useLanguage } from './l10n/useLanguage';
 import { useGame } from './store';
 import { TitleScreen } from './screens/TitleScreen';
 import { Guide } from './ui/Guide';
@@ -53,6 +54,7 @@ const LOADING_TASKS = new Set(['Surveying the map…', 'Loading…']);
 
 export function App() {
   useEffect(installPressFeedback, []);
+  useLanguage();
   const screen = useGame((s) => s.screen);
   const booted = useGame((s) => s.booted);
   const boot = useGame((s) => s.boot);

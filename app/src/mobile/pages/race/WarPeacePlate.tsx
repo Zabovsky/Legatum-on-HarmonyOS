@@ -18,6 +18,8 @@ import type { Order, PeaceProposal, PlayerView, TeamId } from '../../../types';
 import { armyRows, warFacts, warPlateTerms } from '../../../warPlate';
 import { Icon } from '../../../ui/index';
 import { Portrait } from './parts';
+import { formatNumber } from '../../../l10n/numbers';
+
 
 /** "At Peace since turn 12", "Allied since turn 40", "At War since turn 8". */
 function since(view: PlayerView, team: TeamId): string | null {
@@ -76,7 +78,7 @@ export function Plate({ view, team, label, title, testId, children, dock, onLate
       {children}
       {rows && <dl className="m-war-army" aria-label="Army points">
         <dt><Icon name="title-strongest-army" size={16} /> Army points</dt>
-        {rows.map((r) => <dd key={r.team} className={r.you ? 'you' : undefined}><span>{keepWhole(r.name)}</span><b>{r.points.toLocaleString('en-US')}</b></dd>)}
+        {rows.map((r) => <dd key={r.team} className={r.you ? 'you' : undefined}><span>{keepWhole(r.name)}</span><b>{formatNumber(r.points)}</b></dd>)}
       </dl>}
     </div>
     <footer className="m-vr-dock"><div className="m-vr-dock-row">{dock}</div></footer>

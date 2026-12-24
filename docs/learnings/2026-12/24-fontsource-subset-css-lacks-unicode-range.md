@@ -1,0 +1,5 @@
+# 2026-12-24: Fontsource 5.3.1 subset CSS has no unicode-range
+
+- Cause: `@fontsource/cormorant/latin-400.css` and the matching cyrillic / latin-ext files declare `@font-face` without `unicode-range`. The weight files (`400.css`) and `index.css` do include the ranges from `unicode.json`.
+- Evidence: reading the installed package files on 2026-12-24 while adding Cyrillic for the HarmonyOS fork. Importing `latin-400.css` together with `cyrillic-400.css` would register two faces for the same family and weight that both claim every character; the last one wins, so either Latin city names or Russian UI text would miss the bundled face.
+- Change: `app/src/brand/fonts.css` lists latin, latin-ext, cyrillic and cyrillic-ext with explicit `unicode-range`. The latin range is written `U+0-FF`, not `U+0000-00FF`: the production CSS minify turned `U+0000-00FF` into the invalid `U+??`. `document.fonts.load` for Canvas passes a sample that contains Cyrillic and `Zürich`, because a bare load only asks for U+0020, which lives in the latin subset.

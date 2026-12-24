@@ -1,6 +1,6 @@
 # Documentation
 
-Документы форка HarmonyOS. Статус на 2026-12-24: этапы 1+ разрешены; собран неподписанный probe-HAP, на планшет он не ставился, игра на HarmonyOS не запускалась. Планшет `QXS-W00` / HarmonyOS 7.0.0.130 / API 26 подтверждён. Локальный `master` совпадает с `upstream/master` на `e80b3f09`; GitHub `origin/master` ещё `5199a511`. Корневой [ARCHITECTURE.md](../ARCHITECTURE.md) описывает движок игры. Цели форка и статус — в корневом [README.md](../README.md).
+Документы форка HarmonyOS. Статус на 2026-12-24: этапы 1+ разрешены; собран неподписанный probe-HAP, на планшет он не ставился, игра на HarmonyOS не запускалась. Русификация этапа 6 идёт сейчас и больше не ждёт играбельный HAP. Планшет `QXS-W00` / HarmonyOS 7.0.0.130 / API 26 подтверждён. Локальный `master` совпадает с `upstream/master` на `e80b3f09`; GitHub `origin/master` ещё `5199a511`. Корневой [ARCHITECTURE.md](../ARCHITECTURE.md) описывает движок игры. Цели форка и статус — в корневом [README.md](../README.md).
 
 | Read | For |
 | --- | --- |
@@ -10,7 +10,8 @@
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Предлагаемая оболочка ArkWeb + WASM со сменяемым движком. |
 | [HARMONYOS-PORTING.md](HARMONYOS-PORTING.md) | HAP, локальный origin, подпись, hdc, native fallback, Secure Shield. |
 | [OFFLINE-MODE.md](OFFLINE-MODE.md) | Что должно работать без интернета и какие сетевые флаги выключить. |
-| [RUSSIAN-LOCALIZATION.md](RUSSIAN-LOCALIZATION.md) | План i18n; отдельный этап, не условие первого запуска. |
+| [RUSSIAN-LOCALIZATION.md](RUSSIAN-LOCALIZATION.md) | Русификация UI: этап 6 в работе; не условие первого запуска HAP. |
+| [STAGE-6-PLAN.md](STAGE-6-PLAN.md) | Сохранённый план этапа 6 и место, где работа остановилась. |
 | [UPSTREAM-SYNC.md](UPSTREAM-SYNC.md) | Ветки, запрет автослияния, будущие скрипты. |
 | [SAVES-COMPATIBILITY.md](SAVES-COMPATIBILITY.md) | `RULES_VERSION` 166, отказ старых сейвов, обновление HAP. |
 | [BUILD-AND-TESTING.md](BUILD-AND-TESTING.md) | Конвейер сборки, hdc, критерии готовности, измерения. |

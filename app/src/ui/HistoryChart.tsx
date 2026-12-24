@@ -8,9 +8,11 @@ import { ERA_NAMES } from '../data';
 import { PortraitRoundel } from './premium';
 import { Icon } from './bits';
 import { playerColor, playerInk } from '../theme';
+import { formatNumber } from '../l10n/numbers';
+
 
 /** Whole numbers with thousands separators, as the rest of the game writes them. */
-export const fmtInt = (n: number) => n.toLocaleString('en-US');
+export const fmtInt = (n: number) => formatNumber(n);
 
 export interface ChartLine {
   empire: ReportEmpire;

@@ -33,6 +33,8 @@ import { LineIcon } from '../kit/lineIcons';
 import { buildCards, cityNow, KIND_WORD, itemLabel, type BuildCard, type CardKind } from '../trays/cityCards';
 import { CityStats, ItemPicture } from '../trays/CityTray';
 import type { CityOrders } from '../trays/useCityOrders';
+import { formatNumber } from '../../l10n/numbers';
+
 
 const Chev = () => <Icon name="ui-chevron-down" size={14} className="m-chev" />;
 
@@ -128,7 +130,7 @@ export function CityPage({ city, view, act, onClose, onDetail }: { city: CityVie
   const editOrders = useGame.getState().editOrders;
   const meter = (value: number, max: number, color: string) => <span className="m-meter m-row-meter" role="img" aria-label={`${value} of ${max}`}><i style={{ width: `${Math.min(100, Math.round((100 * value) / Math.max(1, max)))}%`, background: color }} /></span>;
   const kicker = `${city.is_capital ? 'Your capital' : 'Your city'} · ${city.population} population`;
-  const gold = purchases.gold.toLocaleString('en-US');
+  const gold = formatNumber(purchases.gold);
   // A row past the fold stays mounted, hidden, so the advisor can find it and ring the All row first.
   const buildRow = (c: BuildCard, older = false, hidden = false) => <li key={c.key} hidden={hidden}><button type="button" className={`m-row${c.state === 'notyet' || older ? ' quiet' : ''}${older ? ' m-row-older' : ''}`} data-advisor-build="" data-item={c.key} data-name={c.name} data-unavailable={c.state === 'notyet' || undefined}
     onClick={() => { onDetail(c.key); feel.select(); }}>
@@ -259,7 +261,7 @@ export function CityPage({ city, view, act, onClose, onDetail }: { city: CityVie
                 <small>Strength {city.strength}{heal ? ` · ${heal.text}` : ''}</small></>}</span>
             {(city.walls_max_hp ?? 0) > 0 ? meter(city.walls_hp ?? 0, city.walls_max_hp ?? 0, WALLS_STONE) : meter(city.hp, city.max_hp, 'var(--good)')}
           </Tip></li>
-          {bounty !== null && <Row testId="city-bounty" tone={danger ? 'alarm' : undefined} art={<Emblem tone={danger ? 'alarm' : undefined}><YieldIcon k="gold" size={18} /></Emblem>} line={<>A captor takes about <b>{bounty.toLocaleString('en-US')}</b> Gold</>}
+          {bounty !== null && <Row testId="city-bounty" tone={danger ? 'alarm' : undefined} art={<Emblem tone={danger ? 'alarm' : undefined}><YieldIcon k="gold" size={18} /></Emblem>} line={<>A captor takes about <b>{formatNumber(bounty)}</b> Gold</>}
             sub={city.is_capital ? 'Doubled: it is your capital' : 'Its share of your treasury'} />}
           <Row art={<Emblem><Icon name="city" size={18} /></Emblem>} line={<><b>{counts.worked}</b> tiles worked · {counts.owned} owned</>} sub="Works every tile it owns" />
           {fire && <Row art={<Emblem><Icon name="mark-autofire" size={18} /></Emblem>} line={fire.text} />}
@@ -268,7 +270,7 @@ export function CityPage({ city, view, act, onClose, onDetail }: { city: CityVie
           {goalCitiesAt(view, city.id).map((g) => <Row key={g.kind} testId={`city-goal-${g.kind}`} art={<Emblem><Icon name={GOAL_CITY_ICON[g.kind]} size={18} /></Emblem>} line={goalCityLine(view, g)} />)}
           {now.tomb && <Row testId="city-tomb-work" art={<Emblem><Icon name="goal-royal-tomb" size={18} /></Emblem>} line={<b>Royal Tomb</b>} sub={tombCityNote(growth?.state === 'growing', buildTurns === 1)} />}
           {fall && <Row art={<Emblem><Icon name="capital" size={18} /></Emblem>} line={fall} />}
-          {offer && <Row testId="city-buy-owner" art={<Emblem><YieldIcon k="gold" size={18} /></Emblem>} line={<>{empireOfPlayer(view, offer.buyer)} can buy it for <b>{offer.price.toLocaleString('en-US')}</b> Gold</>}
+          {offer && <Row testId="city-buy-owner" art={<Emblem><YieldIcon k="gold" size={18} /></Emblem>} line={<>{empireOfPlayer(view, offer.buyer)} can buy it for <b>{formatNumber(offer.price)}</b> Gold</>}
             sub="Units in or next to it and Walls raise the price" />}
           {city.greece_captive_at_risk && <Row tone="alarm" art={<Emblem tone="alarm"><Icon name="ui-alert" size={18} /></Emblem>} line="If a rival takes it, they get a free technology" />}
           {based.map((a) => <Row key={a.id} art={<ItemPicture item={{ kind: 'Unit', unit: a.kind }} faction={faction} size={40} className="m-row-art" />} line={<b>{itemName({ kind: 'Unit', unit: a.kind }, faction)}</b>} sub={`In the hangar · health ${a.hp}`}

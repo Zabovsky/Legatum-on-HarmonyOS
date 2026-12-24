@@ -11,6 +11,8 @@ import { BreakdownTable, Icon } from './bits';
 import { Amounts } from './Amounts';
 import { Tip } from './Tip';
 import type { PactView, PlayerView } from '../types';
+import { formatNumber } from '../l10n/numbers';
+
 
 /** The pact figure's breakdown, for a tooltip: each member's army points near the target, the total and the launch line. */
 export function PactBreakdown({ view, pact }: { view: PlayerView; pact: PactView }) {
@@ -19,7 +21,7 @@ export function PactBreakdown({ view, pact }: { view: PlayerView; pact: PactView
   const againstYou = pact.target === view.team;
   return <>
     <BreakdownTable b={{ total: b.total, parts: b.rows }} title={againstYou ? 'Their army points near you' : 'Army points near them'} plain />
-    {!againstYou && <div className="bd-note">Needed to declare War together: {b.need.toLocaleString('en-US')} army points, as many as they have.</div>}
+    {!againstYou && <div className="bd-note">Needed to declare War together: {formatNumber(b.need)} army points, as many as they have.</div>}
     <div className="bd-note">{pactReachRule(againstYou)}</div>
   </>;
 }

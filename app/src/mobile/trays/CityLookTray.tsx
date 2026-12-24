@@ -22,6 +22,8 @@ import { Icon, Tip, YieldIcon } from '../../ui/index';
 import { LineIcon } from '../kit/lineIcons';
 import { Portrait, RelationTag } from '../pages/race/parts';
 import './city.css';
+import { formatNumber } from '../../l10n/numbers';
+
 
 /** An original capital's scoring rule in a few words; the full sentence (capitalLine) is a tap away. */
 function capitalShort(mark: CapitalMark, watching: boolean): string {
@@ -116,13 +118,13 @@ export function CityLookTray({ city, view }: { city: CityView; view: PlayerView 
   const bounty = warOpen && !teammate && !celts?.burns ? captureBounty(view, city) : null;
   const acts = choice ? <div className="m-look-acts" data-testid="foreign-city-actions">
     {bounty !== null && <Tip className="m-look-bounty" content="Taking a Swiss city pays you part of the Swiss treasury." summary={`Take it: about ${bounty} Gold`}>
-      <span data-testid="look-bounty"><YieldIcon k="gold" size={14} />+{bounty.toLocaleString('en-US')} if taken</span></Tip>}
+      <span data-testid="look-bounty"><YieldIcon k="gold" size={14} />+{formatNumber(bounty)} if taken</span></Tip>}
     {choice.canAttack && <button type="button" className="m-btn pri grow" data-primary-action="" data-testid="look-attack" onClick={attack}>{choice.bow ? 'Charge' : 'Attack'}{asks ? '…' : ''}</button>}
     {choice.canShoot && <button type="button" className="m-btn grow" data-testid="look-shoot" onClick={shoot}>Ranged Attack{asks ? '…' : ''}</button>}
     {buy && !buy.never && <button type="button" className={`m-btn grow${buyFilled ? ' pri' : ''}`} data-primary-action={buyFilled || undefined} data-testid="buy-city-offer"
       aria-pressed={buy.queued} disabled={!!buy.reason && !buy.queued} aria-label={buy.queued ? `Cancel buying ${city.name}` : `Buy ${city.name} for ${buy.price} Gold`}
       onClick={() => { editOrders((os) => (buy.queued ? withoutBuy(os) : withBuy(os, city.id))); feel.commit(); }}>
-      {buy.queued ? <><Icon name="ui-check" size={13} /> Buying</> : <>Buy <YieldIcon k="gold" size={14} />{buy.price.toLocaleString('en-US')}</>}</button>}
+      {buy.queued ? <><Icon name="ui-check" size={13} /> Buying</> : <>Buy <YieldIcon k="gold" size={14} />{formatNumber(buy.price)}</>}</button>}
     {!choice.canAttack && asks && 'action' in choice.war && <button type="button" className="m-btn grow" data-testid="look-war" onClick={() => promptWar(choice.team, null, city.pos)}>Declare War…</button>}
     {!unmet && <button type="button" className="m-btn grow" data-testid="look-diplomacy" aria-label={`Diplomacy with ${empireTitle(view, choice.team)}`} onClick={diplomacy}>Diplomacy</button>}
   </div> : null;

@@ -9,11 +9,13 @@ import { growthMetrics, METRICS, seriesOf, storyOf, type Metric, type PostGame }
 import type { PlayerId, PlayerView } from '../../types';
 import { Glyph } from '../../ui/glyph';
 import { Icon } from '../../ui/index';
+import { formatNumber } from '../../l10n/numbers';
+
 
 type Part = 'summary' | 'time' | 'battles';
 const PARTS: { id: Part; label: string }[] = [{ id: 'summary', label: 'Summary' }, { id: 'time', label: 'Over time' }, { id: 'battles', label: 'Battles' }];
 
-const fmt = (n: number) => Math.abs(n) >= 10_000 ? `${Math.round(n / 1000)}k` : n.toLocaleString('en-US');
+const fmt = (n: number) => Math.abs(n) >= 10_000 ? `${Math.round(n / 1000)}k` : formatNumber(n);
 
 function Portrait({ faction, size }: { faction: string; size: number }) {
   const small = leaderPortraitUrl(faction, true), big = leaderPortraitUrl(faction);

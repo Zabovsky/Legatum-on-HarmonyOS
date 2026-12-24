@@ -1,0 +1,196 @@
+{
+  "calendar": {
+    "bc": "{year} BC",
+    "ad": "{year} AD"
+  },
+  "teamJoin": " & ",
+  "counted": {
+    "turn": {
+      "one": "turn",
+      "few": "turns",
+      "many": "turns"
+    }
+  },
+  "people": {
+    "Switzerland": {
+      "nom": "Switzerland",
+      "gen": "Switzerland",
+      "dat": "Switzerland",
+      "acc": "Switzerland",
+      "ins": "Switzerland",
+      "prep": "Switzerland",
+      "adj": "Swiss",
+      "with": "with Switzerland",
+      "plural": "no",
+      "aliases": "Swiss"
+    },
+    "India": {
+      "nom": "India",
+      "gen": "India",
+      "dat": "India",
+      "acc": "India",
+      "ins": "India",
+      "prep": "India",
+      "adj": "Indian",
+      "with": "with India",
+      "plural": "no",
+      "aliases": "Indians"
+    },
+    "Byzantium": {
+      "nom": "Byzantium",
+      "gen": "Byzantium",
+      "dat": "Byzantium",
+      "acc": "Byzantium",
+      "ins": "Byzantium",
+      "prep": "Byzantium",
+      "adj": "Byzantine",
+      "with": "with Byzantium",
+      "plural": "no",
+      "aliases": "Byzantines"
+    },
+    "Germany": {
+      "nom": "Germany",
+      "gen": "Germany",
+      "dat": "Germany",
+      "acc": "Germany",
+      "ins": "Germany",
+      "prep": "Germany",
+      "adj": "German",
+      "with": "with Germany",
+      "plural": "no",
+      "aliases": "Germans"
+    },
+    "Celts": {
+      "nom": "Celts",
+      "gen": "Celts",
+      "dat": "Celts",
+      "acc": "Celts",
+      "ins": "Celts",
+      "prep": "Celts",
+      "adj": "Celtic",
+      "with": "with Celts",
+      "plural": "yes",
+      "aliases": "Celts"
+    },
+    "Mongols": {
+      "nom": "Mongols",
+      "gen": "Mongols",
+      "dat": "Mongols",
+      "acc": "Mongols",
+      "ins": "Mongols",
+      "prep": "Mongols",
+      "adj": "Mongol",
+      "with": "with Mongols",
+      "plural": "yes",
+      "aliases": "Mongols"
+    },
+    "Sparta": {
+      "nom": "Sparta",
+      "gen": "Sparta",
+      "dat": "Sparta",
+      "acc": "Sparta",
+      "ins": "Sparta",
+      "prep": "Sparta",
+      "adj": "Spartan",
+      "with": "with Sparta",
+      "plural": "no",
+      "aliases": "Spartans"
+    },
+    "Athens": {
+      "nom": "Athens",
+      "gen": "Athens",
+      "dat": "Athens",
+      "acc": "Athens",
+      "ins": "Athens",
+      "prep": "Athens",
+      "adj": "Athenian",
+      "with": "with Athens",
+      "plural": "no",
+      "aliases": "Athenians"
+    },
+    "Aztecs": {
+      "nom": "Aztecs",
+      "gen": "Aztecs",
+      "dat": "Aztecs",
+      "acc": "Aztecs",
+      "ins": "Aztecs",
+      "prep": "Aztecs",
+      "adj": "Aztec",
+      "with": "with Aztecs",
+      "plural": "yes",
+      "aliases": "Aztecs"
+    },
+    "Egypt": {
+      "nom": "Egypt",
+      "gen": "Egypt",
+      "dat": "Egypt",
+      "acc": "Egypt",
+      "ins": "Egypt",
+      "prep": "Egypt",
+      "adj": "Egyptian",
+      "with": "with Egypt",
+      "plural": "no",
+      "aliases": "Egyptians"
+    },
+    "Rome": {
+      "nom": "Rome",
+      "gen": "Rome",
+      "dat": "Rome",
+      "acc": "Rome",
+      "ins": "Rome",
+      "prep": "Rome",
+      "adj": "Roman",
+      "with": "with Rome",
+      "plural": "no",
+      "aliases": "Romans"
+    },
+    "Russia": {
+      "nom": "Russia",
+      "gen": "Russia",
+      "dat": "Russia",
+      "acc": "Russia",
+      "ins": "Russia",
+      "prep": "Russia",
+      "adj": "Russian",
+      "with": "with Russia",
+      "plural": "no",
+      "aliases": "Russians"
+    },
+    "Inca": {
+      "nom": "Inca",
+      "gen": "Inca",
+      "dat": "Inca",
+      "acc": "Inca",
+      "ins": "Inca",
+      "prep": "Inca",
+      "adj": "Inca",
+      "with": "with Inca",
+      "plural": "yes",
+      "aliases": "Inca"
+    },
+    "Barbarians": {
+      "nom": "Barbarians",
+      "gen": "Barbarians",
+      "dat": "Barbarians",
+      "acc": "Barbarians",
+      "ins": "Barbarians",
+      "prep": "Barbarians",
+      "adj": "barbarian",
+      "with": "with Barbarians",
+      "plural": "yes",
+      "aliases": "Barbarians"
+    },
+    "unknown": {
+      "nom": "unknown empire",
+      "gen": "unknown empire",
+      "dat": "unknown empire",
+      "acc": "unknown empire",
+      "ins": "unknown empire",
+      "prep": "unknown empire",
+      "adj": "unknown",
+      "with": "with an unknown empire",
+      "plural": "no",
+      "aliases": "an unknown empire,An unknown empire,Unknown empire,unknown empires"
+    }
+  }
+}

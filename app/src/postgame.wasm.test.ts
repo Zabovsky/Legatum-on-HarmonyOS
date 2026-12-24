@@ -8,6 +8,8 @@ import { ageName, ERA_NAMES } from './data';
 import { drawnLength, growthMetrics, METRICS, postGame, seriesOf, storyOf, type Metric } from './postgame';
 import { postGameSave, type PostGameFixture } from './test/postGameFixture';
 import type { PlayerView } from './types';
+import { formatNumber } from './l10n/numbers';
+
 
 const PKG = path.resolve(__dirname, 'wasm-pkg');
 const available = existsSync(path.join(PKG, 'legatum.js'));
@@ -27,7 +29,7 @@ interface Report {
   battles: Entry[];
 }
 
-const fmt = (n: number) => Math.abs(n) >= 10_000 ? `${Math.round(n / 1000)}k` : n.toLocaleString('en-US');
+const fmt = (n: number) => Math.abs(n) >= 10_000 ? `${Math.round(n / 1000)}k` : formatNumber(n);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** What the web's phone report shows, in the Rust report's shape. */

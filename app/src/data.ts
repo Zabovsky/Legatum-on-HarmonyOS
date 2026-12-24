@@ -15,6 +15,8 @@ import type {
 } from './types';
 // The attribute lets Node's ESM loader (Playwright specs import data.ts) load it, as Vite does.
 import coreRules from './rules.generated.json' with { type: 'json' };
+import { t } from './l10n';
+import { formatNumber } from './l10n/numbers';
 
 /** Offline presentation data exported and checked by crates/ai/tests/ui_rules.rs. */
 export const RULES = coreRules;
@@ -39,7 +41,12 @@ export const interceptRule = (kind: UnitKind = 'Fighter'): string =>
   `intercepts enemy air strikes within ${RULES.unitStats[kind].range} tiles of its city, ${kind === 'StealthFighter' ? 'a Stealth Bomber\u2019s included' : 'except a Stealth Bomber\u2019s'}: the strike fails and the two aircraft trade damage`;
 const CALENDAR_LABELS = RULES.calendarLabels as readonly string[];
 /** The display year of a turn, "1040 AD" (core `calendar::calendar_label`, exported with the rules; display only, never a rule). */
-export const calendarLabel = (turn: number): string => CALENDAR_LABELS[Math.min(Math.max(0, Math.floor(turn)), CALENDAR_LABELS.length - 1)];
+export const calendarLabel = (turn: number): string => {
+  const raw = CALENDAR_LABELS[Math.min(Math.max(0, Math.floor(turn)), CALENDAR_LABELS.length - 1)];
+  const match = raw.match(/^(\d+)\s+(BC|AD)$/);
+  if (!match) return raw;
+  return t(match[2] === 'BC' ? 'names.calendar.bc' : 'names.calendar.ad', { year: match[1] });
+};
 /** The one plain line that explains the year wherever it is shown. */
 export const CALENDAR_NOTE = 'The year follows the turn number and changes nothing in the game.';
 export const CAPTURE_RESISTANCE_TURNS: number = RULES.captureResistanceTurns;
@@ -710,7 +717,7 @@ export const FACTION_GOAL: Record<Faction, FactionGoal> = {
 };
 
 
-const fmtInt = (n: number) => n.toLocaleString('en-US');
+const fmtInt = formatNumber;
 /** The goal's short rule (the cards); the full condition is `FACTION_GOAL[f].detail`. */
 export const factionGoalRule = (faction: Faction): string => FACTION_GOAL[faction].rule();
 /** What a goal scores, in words: "+2 VP once, kept for good" or "+2 VP while held". */

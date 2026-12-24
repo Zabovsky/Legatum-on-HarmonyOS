@@ -23,8 +23,10 @@ import { type Source, type VpEmpire, type VpModel, type VpRow } from '../vpModel
 import { pluralName, possessiveName, verbFor } from '../plural';
 import type { ObjectiveFamily, PlayerView } from '../types';
 import './scoreLedger.css';
+import { formatNumber } from '../l10n/numbers';
 
-const fmt = (n: number) => n.toLocaleString('en-US');
+
+const fmt = (n: number) => formatNumber(n);
 
 /** A point marker: the empire's ink and the source's icon. */
 function Token({ e, icon, of, title, dim }: { e: VpEmpire; icon: string; of?: VpEmpire; title?: string; dim?: boolean }) {

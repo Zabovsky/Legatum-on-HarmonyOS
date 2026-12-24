@@ -25,8 +25,10 @@ import { openDeal } from './RacePage';
 import { DealNotes, DealPrice, GoldDelta, Portrait, QueuedLine, RelationTag, TreatyMark, VpTrack, useJustQueued } from './parts';
 import { verbFor } from '../../../plural';
 import { rankWord } from './raceRows';
+import { formatNumber } from '../../../l10n/numbers';
 
-const shortNumber = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString('en-US'));
+
+const shortNumber = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}k` : formatNumber(n));
 
 export function EmpirePage({ view, team, onBack, onAnswer }: { view: PlayerView; team: TeamId; onBack: () => void; onAnswer: (id: number) => void }) {
   const orders = useGame((s) => s.orders[s.seat]) ?? [];
@@ -57,7 +59,7 @@ export function EmpirePage({ view, team, onBack, onAnswer }: { view: PlayerView;
   const strong = !!stats && stats.army > 0 && stats.army >= myArmy * STRONG_ARMY_RATIO;
   // Rounded down, so it never overstates; with no army of yours there is no ratio to give. The tenth matters only below 10×.
   const ratio = strong && myArmy > 0 ? stats.army / myArmy : null;
-  const times = ratio && (ratio < 10 ? Math.floor(ratio * 10) / 10 : Math.floor(ratio)).toLocaleString('en-US');
+  const times = ratio && formatNumber(ratio < 10 ? Math.floor(ratio * 10) / 10 : Math.floor(ratio));
   const rank = row ? rankWord(model, row) : null;
 
   const d = view.diplomacy;
@@ -120,7 +122,7 @@ export function EmpirePage({ view, team, onBack, onAnswer }: { view: PlayerView;
 
       {stats && <ul className="m-ep-figs" aria-label={`${name} in numbers`}>
         {!isNoGoldPlayer(view) && <li><Icon name="yield-gold" size={18} /><b>{shortNumber(stats.gold)}</b><small>Gold</small></li>}
-        <li className={strong ? 'strong' : undefined} aria-label={`Army points ${stats.army.toLocaleString('en-US')}${times ? `: ${times} times yours` : ''}`}><Icon name="title-strongest-army" size={18} /><b>{shortNumber(stats.army)}</b><small>{ratio ? `${ratio >= 100 ? '100+×' : `${times}×`} yours` : 'Army points'}</small></li>
+        <li className={strong ? 'strong' : undefined} aria-label={`Army points ${formatNumber(stats.army)}${times ? `: ${times} times yours` : ''}`}><Icon name="title-strongest-army" size={18} /><b>{shortNumber(stats.army)}</b><small>{ratio ? `${ratio >= 100 ? '100+×' : `${times}×`} yours` : 'Army points'}</small></li>
         <li><Icon name="city" size={18} /><b>{stats.cities}</b><small>{stats.cities === 1 ? 'City' : 'Cities'}</small></li>
         <li><Icon name="yield-science" size={18} /><b>+{shortNumber(stats.science)}</b><small>Science</small></li>
       </ul>}
@@ -239,7 +241,7 @@ function GiveGold({ view, team, orders, primary = false }: { view: PlayerView; t
   if (queued) {
     const gift = queuedGift(view, to, orders);
     return <div className="m-ep-gift" data-testid="rival-gift">
-      <QueuedLine name={`Gift of ${gift.arrives.toLocaleString('en-US')} Gold`} testId="gift-queued" focus={just} onCancel={() => editOrders((os) => os.filter((o) => !(o.type === 'GiveGold' && o.to === to)))}>
+      <QueuedLine name={`Gift of ${formatNumber(gift.arrives)} Gold`} testId="gift-queued" focus={just} onCancel={() => editOrders((os) => os.filter((o) => !(o.type === 'GiveGold' && o.to === to)))}>
         to {name} when you end the turn{gift.arrives < gift.promised && `. ${giftShort(gift)}`}
       </QueuedLine>
     </div>;
@@ -254,7 +256,7 @@ function GiveGold({ view, team, orders, primary = false }: { view: PlayerView; t
       <button type="button" className="m-x" aria-label={`${step} more`} disabled={n >= free} onClick={() => { setAmount(Math.min(free, n + step)); feel.select(); }}><b>+</b></button>
     </div>
     {free < 1 ? <p className="m-vr-why" data-testid="gift-forecast">You have no Gold to give.</p>
-      : <p className="m-ep-forecast" data-testid="gift-forecast">You keep <b>{f.keep.toLocaleString('en-US')} Gold</b>.{f.theirs !== null && <> {name} will have <b>{f.theirs.toLocaleString('en-US')} Gold</b>.</>} {GIFT_ARRIVES}</p>}
+      : <p className="m-ep-forecast" data-testid="gift-forecast">You keep <b>{formatNumber(f.keep)} Gold</b>.{f.theirs !== null && <> {name} will have <b>{formatNumber(f.theirs)} Gold</b>.</>} {GIFT_ARRIVES}</p>}
     <button type="button" className={`m-btn m-vr-wide${primary ? ' pri' : ''}`} data-testid="give-gold" disabled={n < 1 || n > free}
       onClick={() => { editOrders((os) => [...os, { type: 'GiveGold', to, amount: n }]); feel.queue(); }}>Give {n} Gold</button>
   </div>;

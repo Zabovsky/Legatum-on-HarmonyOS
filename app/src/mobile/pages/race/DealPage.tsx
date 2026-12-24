@@ -20,6 +20,8 @@ import { treatyDefinition } from '../../../treaties';
 import type { Faction, PlayerView, Resource, ResourceTerm, TeamId, TreatyKind } from '../../../types';
 import { Icon } from '../../../ui/index';
 import { PageNav, Portrait, TreatyMark } from './parts';
+import { formatNumber } from '../../../l10n/numbers';
+
 
 /** What would it take? and Use their price put Offer deal under the finger that tapped them: it ignores taps for this long after. */
 const SWAP_GUARD_MS = 400;
@@ -61,7 +63,7 @@ export function DealPage({ view, team, kind, gold, gpt, resources, onClose }: {
   const usePrice = d.deals && d.goldBoth && !d.engineBlocked && !short && d.answer === 'yes' && d.price !== null && clampDealGold(d.price) < d.gold;
   // Their yes reads green only while the offer can go: a forecast error (more Gold than you have) speaks instead.
   const verdict = d.verdict?.tone === 'yes' && d.blocked ? null : d.verdict;
-  const shortText = short ? `${they} want ${d.price!.toLocaleString('en-US')} Gold from you; you have ${d.freeGold.toLocaleString('en-US')}.` : null;
+  const shortText = short ? `${they} want ${formatNumber(d.price!)} Gold from you; you have ${formatNumber(d.freeGold)}.` : null;
   const doomed = short || d.answer === 'no';
   const errors = [...new Set(d.forecasts.flatMap((f) => f.error ?? []))].slice(0, 2);
   const sent = d.action && !d.blocked;
@@ -89,7 +91,7 @@ export function DealPage({ view, team, kind, gold, gpt, resources, onClose }: {
         <Side title="You give" faction={face(view.team)} testId="deal-you-give" gold={Math.max(0, d.gold)} gpt={Math.max(0, d.gpt)} resources={d.ours} addable={d.ourAddable} goldForecast={d.goldForecast} gptForecast={d.gptForecast}
           onGold={d.gold < 0 || !d.goldBoth ? null : (n) => d.setGold(n)} onGpt={d.gpt < 0 || !d.goldBoth ? null : (n) => d.setGpt(n)} onResource={(r, n) => d.setResource(r, n)}
           startGold={Math.max(1, Math.min(50, d.freeGold))} startGpt={Math.max(1, Math.min(5, d.freeGpt))}
-          note={d.goldBoth ? `You have ${d.freeGold.toLocaleString('en-US')} Gold to spend${d.freeGpt > 0 ? ` · +${d.freeGpt} a turn` : ''}` : undefined} />
+          note={d.goldBoth ? `You have ${formatNumber(d.freeGold)} Gold to spend${d.freeGpt > 0 ? ` · +${d.freeGpt} a turn` : ''}` : undefined} />
         <Side title={`${they} give`} faction={face(team)} testId="deal-they-give" gold={Math.max(0, -d.gold)} gpt={Math.max(0, -d.gpt)} resources={d.theirs} addable={d.theirAddable} goldForecast={d.goldForecast} gptForecast={d.gptForecast}
           onGold={d.gold > 0 || !d.goldBoth ? null : (n) => d.setGold(-n)} onGpt={d.gpt > 0 || !d.goldBoth ? null : (n) => d.setGpt(-n)} onResource={(r, n) => d.setResource(r, -n)}
           startGold={50} startGpt={5} />

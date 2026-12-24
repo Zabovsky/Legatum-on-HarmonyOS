@@ -5,6 +5,8 @@ import { isNoGoldPlayer } from './data';
 import { headNameIfMet, headNamesIfMet, isTeamAlive, unmetTeam, upkeepPrice, upkeepWaiver } from './empires';
 import { otherTeam, relationWith, warDeclaration } from './diplomacy';
 import type { DiplomaticAction, Order, PactPart, PactView, PlayerView, TeamId } from './types';
+import { formatNumber } from './l10n/numbers';
+
 
 /** A team this many VP short of its target is "close": the near-victory warning's threshold. */
 export const NEAR_VP = 2;
@@ -138,7 +140,7 @@ function splitAtWar(view: PlayerView, pact: PactView): [TeamId[], TeamId[]] {
 /** "410 of 1,160": the pact's army points near the target against the launch line, kept on one line. */
 export function pactFigure(pact: PactView): string {
   const need = Math.ceil((pact.target_strength * pact.launch_percent) / 100);
-  return `${pact.strength.toLocaleString('en-US')} of ${need.toLocaleString('en-US')}`.replace(/ /g, '\u00a0');
+  return `${formatNumber(pact.strength)} of ${formatNumber(need)}`.replace(/ /g, '\u00a0');
 }
 
 /**
@@ -159,7 +161,7 @@ export function pactBreakdown(view: PlayerView, pact: PactView): { rows: [string
     return `${p.distance} tiles away, counts ${p.reach}%`;
   };
   return {
-    rows: pact.parts.map((p) => [`${name(p.team)}: ${p.army.toLocaleString('en-US')}, ${why(p)}`, p.points]),
+    rows: pact.parts.map((p) => [`${name(p.team)}: ${formatNumber(p.army)}, ${why(p)}`, p.points]),
     total: pact.strength,
     need: Math.ceil((pact.target_strength * pact.launch_percent) / 100),
   };

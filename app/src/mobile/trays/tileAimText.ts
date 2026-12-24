@@ -10,6 +10,8 @@ import { hexEq, tileIndex } from '../../hex';
 import { nileYields, tileYields } from '../../resources';
 import type { CityView, Hex, ImprovementKind, Order, OrderError, PlayerView } from '../../types';
 import { tilePurchasePreview } from '../../ui/productionPurchases';
+import { formatNumber } from '../../l10n/numbers';
+
 
 type Place = { city: number; building: string | null; intent: 'build' | 'queue' | 'buy' | 'tile'; preview?: Hex | null; improvement?: ImprovementKind | null };
 
@@ -28,7 +30,7 @@ export interface TileAim {
   ready: boolean;
 }
 
-const gold = (n: number) => n.toLocaleString('en-US');
+const gold = (n: number) => formatNumber(n);
 /** Yields given up, as plain amounts ("2 Food, 1 Production"): a loss carries no plus sign. */
 const amounts = (y: Parameters<typeof yieldsText>[0]) => yieldsText(y).replace(/(^|, )\+/g, '$1');
 const VERB = { build: 'Build', queue: 'Queue', buy: 'Buy', tile: 'Buy' } as const;

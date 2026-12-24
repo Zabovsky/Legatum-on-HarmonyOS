@@ -9,6 +9,8 @@ import type { CityView, PlayerView } from '../../types';
 import { Amounts } from '../../ui/Amounts';
 import { Icon, YieldIcon } from '../../ui/index';
 import { tileAim } from './tileAimText';
+import { formatNumber } from '../../l10n/numbers';
+
 
 const cancel = () => useGame.getState().set({ place: null });
 
@@ -31,7 +33,7 @@ export function TileAim({ city, view }: { city: CityView; view: PlayerView }) {
       <div className="m-aim">
         <p>
           <span className="m-aim-title" data-testid="aim-title"><span>{aim.title}</span>
-            {aim.price !== null && <b className="m-aim-price" data-testid="aim-price"><YieldIcon k="gold" size={14} />{aim.price.toLocaleString('en-US')}</b>}</span>
+            {aim.price !== null && <b className="m-aim-price" data-testid="aim-price"><YieldIcon k="gold" size={14} />{formatNumber(aim.price)}</b>}</span>
           <small className={aim.short ? 'm-neg' : undefined} data-testid="aim-sub"><Amounts text={aim.sub} /></small>
         </p>
         {aim.confirm ? <>

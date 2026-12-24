@@ -7,6 +7,8 @@ import { upkeepNote, type TradeRow } from '../../../quickTrade';
 import type { Faction, TreatyKind } from '../../../types';
 import { Icon } from '../../../ui/index';
 import { priceTag } from './raceRows';
+import { formatNumber } from '../../../l10n/numbers';
+
 
 export { useJustQueued } from '../../../useJustQueued';
 
@@ -72,7 +74,7 @@ export function QueuedLine({ name, children, onCancel, testId, focus = false }: 
 /** A signed Gold figure from your side: green + for a gain, red − for a cost. */
 export function GoldDelta({ n, suffix }: { n: number; suffix?: string }) {
   if (n === 0) return <span className="m-vr-free">Free</span>;
-  return <b className={n > 0 ? 'm-pos' : 'm-neg'}>{n > 0 ? '+' : '−'}{Math.abs(n).toLocaleString('en-US')}<Icon name="yield-gold" size={13} className="m-vr-coin" /><span className="sr-only"> Gold</span>{suffix}</b>;
+  return <b className={n > 0 ? 'm-pos' : 'm-neg'}>{n > 0 ? '+' : '−'}{formatNumber(Math.abs(n))}<Icon name="yield-gold" size={13} className="m-vr-coin" /><span className="sr-only"> Gold</span>{suffix}</b>;
 }
 
 /** The small lines under a deal row: the war it brings you into, then the upkeep on top of a Gold price. */
