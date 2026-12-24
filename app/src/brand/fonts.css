@@ -9,7 +9,7 @@
   font-display: swap;
   font-weight: 400;
   src: url('../../node_modules/@fontsource/cormorant/files/cormorant-latin-400-normal.woff2') format('woff2'), url('../../node_modules/@fontsource/cormorant/files/cormorant-latin-400-normal.woff') format('woff');
-  unicode-range: U+0-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  unicode-range: U+1-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
 /* cormorant-latin-ext-400-normal */
@@ -49,7 +49,7 @@
   font-display: swap;
   font-weight: 500;
   src: url('../../node_modules/@fontsource/cormorant/files/cormorant-latin-500-normal.woff2') format('woff2'), url('../../node_modules/@fontsource/cormorant/files/cormorant-latin-500-normal.woff') format('woff');
-  unicode-range: U+0-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  unicode-range: U+1-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
 /* cormorant-latin-ext-500-normal */
@@ -89,7 +89,7 @@
   font-display: swap;
   font-weight: 600;
   src: url('../../node_modules/@fontsource/cormorant/files/cormorant-latin-600-normal.woff2') format('woff2'), url('../../node_modules/@fontsource/cormorant/files/cormorant-latin-600-normal.woff') format('woff');
-  unicode-range: U+0-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  unicode-range: U+1-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
 /* cormorant-latin-ext-600-normal */
@@ -129,7 +129,7 @@
   font-display: swap;
   font-weight: 700;
   src: url('../../node_modules/@fontsource/cormorant/files/cormorant-latin-700-normal.woff2') format('woff2'), url('../../node_modules/@fontsource/cormorant/files/cormorant-latin-700-normal.woff') format('woff');
-  unicode-range: U+0-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  unicode-range: U+1-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
 /* cormorant-latin-ext-700-normal */
@@ -169,7 +169,7 @@
   font-display: swap;
   font-weight: 400;
   src: url('../../node_modules/@fontsource/cormorant/files/cormorant-latin-400-italic.woff2') format('woff2'), url('../../node_modules/@fontsource/cormorant/files/cormorant-latin-400-italic.woff') format('woff');
-  unicode-range: U+0-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  unicode-range: U+1-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
 /* cormorant-latin-ext-400-italic */
@@ -209,7 +209,7 @@
   font-display: swap;
   font-weight: 500;
   src: url('../../node_modules/@fontsource/cormorant/files/cormorant-latin-500-italic.woff2') format('woff2'), url('../../node_modules/@fontsource/cormorant/files/cormorant-latin-500-italic.woff') format('woff');
-  unicode-range: U+0-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  unicode-range: U+1-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
 /* cormorant-latin-ext-500-italic */
@@ -249,7 +249,7 @@
   font-display: swap;
   font-weight: 600;
   src: url('../../node_modules/@fontsource/cormorant/files/cormorant-latin-600-italic.woff2') format('woff2'), url('../../node_modules/@fontsource/cormorant/files/cormorant-latin-600-italic.woff') format('woff');
-  unicode-range: U+0-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  unicode-range: U+1-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
 /* cormorant-latin-ext-600-italic */
@@ -289,7 +289,7 @@
   font-display: swap;
   font-weight: 400;
   src: url('../../node_modules/@fontsource/libre-franklin/files/libre-franklin-latin-400-normal.woff2') format('woff2'), url('../../node_modules/@fontsource/libre-franklin/files/libre-franklin-latin-400-normal.woff') format('woff');
-  unicode-range: U+0-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  unicode-range: U+1-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
 /* libre-franklin-latin-ext-400-normal */
@@ -329,7 +329,7 @@
   font-display: swap;
   font-weight: 500;
   src: url('../../node_modules/@fontsource/libre-franklin/files/libre-franklin-latin-500-normal.woff2') format('woff2'), url('../../node_modules/@fontsource/libre-franklin/files/libre-franklin-latin-500-normal.woff') format('woff');
-  unicode-range: U+0-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  unicode-range: U+1-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
 /* libre-franklin-latin-ext-500-normal */
@@ -369,7 +369,7 @@
   font-display: swap;
   font-weight: 600;
   src: url('../../node_modules/@fontsource/libre-franklin/files/libre-franklin-latin-600-normal.woff2') format('woff2'), url('../../node_modules/@fontsource/libre-franklin/files/libre-franklin-latin-600-normal.woff') format('woff');
-  unicode-range: U+0-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  unicode-range: U+1-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
 /* libre-franklin-latin-ext-600-normal */
@@ -409,7 +409,7 @@
   font-display: swap;
   font-weight: 700;
   src: url('../../node_modules/@fontsource/libre-franklin/files/libre-franklin-latin-700-normal.woff2') format('woff2'), url('../../node_modules/@fontsource/libre-franklin/files/libre-franklin-latin-700-normal.woff') format('woff');
-  unicode-range: U+0-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  unicode-range: U+1-FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
 /* libre-franklin-latin-ext-700-normal */
