@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // The Guide pass (6.10–6.11) keeps engine numbers as they are, while start, turns, cities and combat read the catalog.
-import { createElement } from 'react';
+import { createElement, act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLanguage, t } from './l10n';
@@ -10,6 +11,9 @@ import { treatyLabel } from './diplomacy';
 import { giftArrivesText } from './deals';
 import { RULES } from './data';
 import { allianceTerms } from './treaties';
+import { HOLD_TURNS } from './victoryHold';
+import { useGame } from './store';
+import type { PlayerView } from './types';
 
 afterEach(() => setLanguage('en', { persist: false }));
 
@@ -99,6 +103,62 @@ describe('Russian Guide cities and combat (6.11)', () => {
     setLanguage('en', { persist: false });
     expect(chapter('cities')).toContain('Population is territory');
     expect(chapter('combat')).toContain('Order a military unit into an enemy unit or city');
+  });
+});
+
+describe('Russian Guide victory and factions (6.12-a)', () => {
+  const rest = (section: 'victory' | 'factions', extra: { phone?: boolean; native?: boolean } = {}) =>
+    renderToStaticMarkup(createElement(GuideContent, { section, ...extra }));
+
+  it('speaks the victory and factions chapters in Russian', () => {
+    setLanguage('ru', { persist: false });
+    expect(GUIDE_SECTIONS.find((s) => s.id === 'victory')!.label).toBe('Гонка победы');
+    expect(GUIDE_SECTIONS.find((s) => s.id === 'factions')!.label).toBe('Народы');
+    for (const native of [false, true]) {
+      const text = rest('victory', { phone: native, native });
+      expect(text).not.toContain('guide.victory.');
+      expect(text).toContain('Достичь цели мало');
+      expect(text).toContain(`удерживает</b> цель в конце ${HOLD_TURNS} ходов подряд`);
+      expect(text).toContain('Одна карта на эпоху.');
+      expect(text).toContain('Карты эпох — Античности, Средневековья');
+      expect(text).toContain('Смирение гордецов.');
+      expect(text).toContain('исходную столицу нельзя, даже Кельтов');
+      expect(text).toContain('Завод Форда в Хайленд-Парке (Конвейер, +3 Производство)');
+      expect(text).toContain('Постройте Налоговую палату в каждом своём городе');
+    }
+    expect(rest('victory')).toContain('Нажмите «Оплатить» на карте в гонке VP');
+    expect(rest('victory', { phone: true, native: true })).toContain('<b>Карта эпохи</b> под своей строкой');
+    // Decadence is an opted-in rule: with it on, its paragraph is Russian too (the store is read live, so a DOM render).
+    const { views, seat } = useGame.getState();
+    useGame.setState({ seat: 0, views: [{ rule_experiments: { decadence_slope: 45 } } as PlayerView] });
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    act(() => root.render(createElement(GuideContent, { section: 'victory' })));
+    const decadence = host.innerHTML;
+    act(() => root.unmount());
+    host.remove();
+    useGame.setState({ views, seat });
+    expect(decadence).toContain('<b>Упадок.</b>');
+    expect(decadence).toContain('Сам по себе Упадок юнитов не заставляет дезертировать');
+    expect(decadence).toContain('например из процентов Швейцарии');
+    const factions = rest('factions');
+    expect(factions).toContain('<h3>Рим</h3>');
+    expect(factions).toContain('<b>Сила:</b>');
+    expect(factions).toContain('<b>Цена:</b>');
+    expect(factions).toContain('Каждая цель народа даёт');
+  });
+
+  it('keeps English victory and factions text for the existing Guide tests', () => {
+    for (const native of [false, true]) {
+      const text = rest('victory', { phone: native, native });
+      expect(text).toContain('Reaching the target is not enough');
+      expect(text).toContain('<b>holds</b> its target at the end of');
+      expect(text).toContain('One card per Age.');
+      expect(text).toContain('The last surviving team also wins.');
+    }
+    expect(rest('victory')).toContain('Press G to open an available goal action.');
+    expect(rest('factions')).toContain('<b>Strength:</b>');
+    expect(GUIDE_SECTIONS.find((s) => s.id === 'victory')!.label).toBe('The victory race');
   });
 });
 
