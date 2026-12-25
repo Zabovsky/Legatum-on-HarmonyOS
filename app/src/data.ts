@@ -634,6 +634,39 @@ function buildingCardBlurb(building: BuildingKind): string {
   });
 }
 
+function unitSummary(kind: UnitKind): string {
+  return t(`ui.card.unitSummary.${kind}`, {
+    moves: kind === 'MechanisedInfantry' ? RULES.mechanisedInfantryMoves
+      : kind === 'EarlyTank' ? EARLY_TANK_MOVES
+      : kind === 'Tank' || kind === 'MainBattleTank' ? TANK_MOVES
+      : kind === 'AutonomousArmour' ? AUTONOMOUS_ARMOUR_MOVES
+      : UNIT_STATS[kind].moves,
+    range: kind === 'RocketArtillery' ? RULES.rocketArtilleryRange
+      : kind === 'Biplane' ? RULES.biplaneStrikeRange
+      : kind === 'Fighter' ? RULES.fighterStrikeRange
+      : kind === 'JetFighter' ? RULES.jetFighterStrikeRange
+      : kind === 'Bomber' ? RULES.bomberRange
+      : kind === 'JetBomber' ? RULES.jetBomberRange
+      : kind === 'StealthFighter' ? RULES.unitStats.StealthFighter.range
+      : UNIT_STATS[kind].range,
+    sight: RULES.aircraftSight,
+  });
+}
+
+function buildingCardSummary(building: BuildingKind): string {
+  return t(`ui.card.buildingSummary.${building}`, {
+    vp: building === 'WallsOfConstantinople' ? RULES.factionGoals.Byzantium.vp : RULES.factionGoals.Mongols.vp,
+  });
+}
+
+function liveCardCopy(row: { summary: string; blurb: string }, summary: () => string, blurb: () => string): void {
+  Object.defineProperty(row, 'summary', { enumerable: true, configurable: true, get: summary });
+  Object.defineProperty(row, 'blurb', { enumerable: true, configurable: true, get: blurb });
+}
+
+for (const kind of UNIT_KINDS) liveCardCopy(UNIT_STATS[kind], () => unitSummary(kind), () => unitBlurb(kind));
+for (const kind of BUILDING_KINDS) liveCardCopy(BUILDING_STATS[kind], () => buildingCardSummary(kind), () => buildingCardBlurb(kind));
+
 function germanyFactoryNote(): string {
   return t('ui.card.germanyFactory', { goal: getLanguage() === 'ru' ? 'Рурских литейных' : FACTION_GOAL.Germany.name });
 }
@@ -643,20 +676,22 @@ function mongolsMarketNote(): string {
 }
 
 /** Faction variants change the item's effect; the build list reads this instead of the base summary. */
-const CARD_SUMMARY: Partial<Record<Faction, Partial<Record<string, string>>>> = {
-  Switzerland: { 'b:Walls': '+15 city strength and a Walls bar that takes hits first. Fires at enemies' },
-  Byzantium: { 'u:Pikeman': 'Stronger Pikeman; holds ground and takes cities' },
-  Celts: { 'u:Phalangite': `+${RULES.specialUnitNumbers.gaesataeAttack} strength attacking, −${-RULES.specialUnitNumbers.gaesataeDefense} defending; takes cities` },
-  Germany: { 'b:Forge': '+6 Production', 'b:Factory': '+5 Production; upgrades your Ruhr Foundry' },
-  Mongols: { 'u:Cataphract': 'Rides or shoots at range 2; a shot cannot take a city' },
-  Athens: { 'b:Library': '+5 Science', 'b:Market': '+1 Gold' },
-  Egypt: { 'b:Granary': '+3 Food', 'u:Archer': `${RULES.specialUnitNumbers.chariotArcherMoves} moves, +${RULES.specialUnitNumbers.chariotArcherVolleyPercent}% shooting melee units; Forest or Hills take its whole turn` },
-  Russia: { 'b:Mill': '+4 Food, +1 Production; upgrades your Granary', 'u:Cavalry': `+${RULES.cossackHomelandPercent}% combat strength in or next to own territory` },
-  Inca: {
-    'u:Archer': `Hills & Forest cost 1 move; +${RULES.specialUnitNumbers.warakaqHillsBonusPercent}% ranged strength from Hills`,
-    'b:Roadworks': `+1 Food; links cities within ${RULES.tambosRange} tiles (${RULES.railwaysTambosRange} with Railways)`,
-  },
-};
+function cardSummaryOverride(faction: Faction, item: ProductionItem): string | undefined {
+  const id = cardItemId(item);
+  if (!id) return undefined;
+  const key = `ui.card.list.${faction}.${id}`;
+  if (!catalogText(key)) return undefined;
+  return t(key, {
+    attack: RULES.specialUnitNumbers.gaesataeAttack,
+    defense: -RULES.specialUnitNumbers.gaesataeDefense,
+    moves: RULES.specialUnitNumbers.chariotArcherMoves,
+    volley: RULES.specialUnitNumbers.chariotArcherVolleyPercent,
+    homeland: RULES.cossackHomelandPercent,
+    slinger: RULES.specialUnitNumbers.warakaqHillsBonusPercent,
+    range: RULES.tambosRange,
+    rail: RULES.railwaysTambosRange,
+  });
+}
 
 /** Core `goals::spec`, exported with the rules: every number a goal counts toward comes from here. */
 const goalSpec = (faction: Faction) => RULES.factionGoals[faction];
@@ -854,25 +889,18 @@ export const SETTLER_COST_STEP: number = RULES.settlerCostStep;
 export const IMPROVEMENT_INFO = RULES.improvements.kinds as unknown as Record<ImprovementKind, { name: string; upgradedName: string; cost: number; upgradeTech: TechId | null; terrainBaseYields: Yields; terrainUpgradeYields: Yields }>;
 export const IMPROVEMENT_KINDS = Object.keys(IMPROVEMENT_INFO).sort() as ImprovementKind[];
 /** Every improvement has one build-list line; tile-specific yield forecasts stay in More. */
-export const IMPROVEMENT_SUMMARY: Record<ImprovementKind, string> = {
-  Aquaculture: 'Adds Food to a worked Coast tile; cannot be pillaged',
-  Farm: 'Adds Food to a worked tile; improves automatically later',
-  FishingBoats: 'Adds Food on Fish and upgrades later. Cannot be pillaged.',
-  LumberMill: 'Adds Production to a worked Forest tile; improves automatically later',
-  QuartzMine: 'Adds tile yields and Silicon supply',
-  Mine: 'Adds Production to a worked tile, plus supply on Iron or Coal',
-  OilWell: 'Adds tile yields and Oil supply',
-  Pasture: 'Adds Food to a worked tile; improves automatically later',
-  Quarry: 'Adds Production to a worked tile',
-  SaltpetreWorks: 'Adds tile yields and Niter supply',
-};
+export const IMPROVEMENT_SUMMARY: Record<ImprovementKind, string> = liveNames(
+  IMPROVEMENT_KINDS,
+  (kind) => t(`ui.card.improveSummary.${kind}`),
+);
 /** A project's card text. Egypt's projects convert the build progress its surplus Food makes. */
 function projectCopy(project: 'Gold' | 'Science' | 'Food' | 'Grow', faction?: Faction): { summary: string; blurb: string } {
-  if (project === 'Grow') return { summary: 'Grows the city with its surplus Food instead of building', blurb: t('ui.card.project.grow') };
+  if (project === 'Grow') return { summary: t('ui.card.project.growSummary'), blurb: t('ui.card.project.grow') };
   const pct = projectPercent(faction, project);
-  const from = faction === 'Egypt' ? 'the city’s Food-made build progress' : 'city Production';
+  const from = t(faction === 'Egypt' ? 'ui.card.project.fromEgypt' : 'ui.card.project.fromCity');
+  const yieldName = getLanguage() === 'ru' ? t(`ui.city.yields.${project.toLowerCase()}`) : project;
   return {
-    summary: `Turns ${pct}% of ${from} into ${project}`,
+    summary: t('ui.card.project.turns', { pct, from, project: yieldName }),
     blurb: t(faction === 'Egypt' ? 'ui.card.project.egypt' : 'ui.card.project.standard', { pct, project: t(`ui.city.yields.${project.toLowerCase()}`) }),
   };
 }
@@ -1036,15 +1064,15 @@ export function goldAsFood(faction: Faction | undefined, building: BuildingKind,
 
 /** One short description for every production kind; detail, blockers and forecasts are separate. */
 export function itemSummary(item: ProductionItem, faction?: Faction): string {
-  const override = faction && CARD_SUMMARY[faction]?.[itemKey(item)];
+  const override = faction && cardSummaryOverride(faction, item);
   if (override) return override;
   if (item.kind === 'Unit') return UNIT_STATS[item.unit].summary;
   if ((item.kind === 'Building' || item.kind === 'Wonder') && nileWonder(faction, item.building)) {
-    return `World wonder: 0 Production in Egypt and +${GREAT_WORK_VP} VP (builder only)`;
+    return t('ui.card.nileSummary', { vp: GREAT_WORK_VP });
   }
   if (item.kind === 'Building' || item.kind === 'Wonder') return goldAsFood(faction, item.building, BUILDING_STATS[item.building].summary);
   // The Nile: Egypt has no Production, so its Mine is for Copper's Gold and the supply.
-  if (item.kind === 'Improvement') return faction === 'Egypt' && item.improvement === 'Mine' ? 'Gives Gold on Copper, and supply on Iron or Coal' : IMPROVEMENT_SUMMARY[item.improvement];
+  if (item.kind === 'Improvement') return faction === 'Egypt' && item.improvement === 'Mine' ? t('ui.card.egyptMine') : IMPROVEMENT_SUMMARY[item.improvement];
   return projectCopy(item.project, faction).summary;
 }
 

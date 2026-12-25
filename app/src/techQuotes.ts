@@ -1,57 +1,20 @@
 import type { TechId } from './types';
+import { liveNames } from './l10n/display';
+import { t } from './l10n';
+
+/** Technology ids in research order; quotes follow the UI language on every read. */
+const TECH_QUOTE_IDS = [
+  'Irrigation', 'BronzeWorking', 'Masonry', 'Sailing', 'Currency', 'Writing', 'Mathematics', 'Engineering',
+  'IronWorking', 'Horsemanship', 'CodeOfLaws', 'Philosophy', 'Feudalism', 'Machinery', 'Guilds', 'Chivalry',
+  'Education', 'CropRotation', 'Gunpowder', 'Metallurgy', 'MilitaryEngineering', 'Banking', 'PrintingPress',
+  'Rifling', 'MilitaryScience', 'Cannonry', 'Industrialization', 'SteamPower', 'Railways', 'ReplaceableParts',
+  'Combustion', 'Steel', 'AssemblyLine', 'Flight', 'Electricity', 'MassMobilisation', 'Rocketry',
+  'ArmouredWarfare', 'AirPower', 'MechanisedWarfare', 'CompositeArmour', 'GuidedMissiles', 'JetEngines',
+  'GreenRevolution', 'Electronics', 'AutonomousSystems', 'Robotics', 'FusionPower', 'StealthTechnology',
+  'RecursiveAi',
+] as const satisfies readonly TechId[];
 
 /**
  * One line for each technology, shown on its unlock card. The voice is historical and ceremonial, never a boast or attributed to anyone.
  */
-export const TECH_QUOTE: Record<TechId, string> = {
-  Irrigation: 'Where the water goes, the harvest follows.',
-  BronzeWorking: 'Fire and patience turn soft metal into a tool.',
-  Masonry: 'A wall is a promise made in stone: here we remain.',
-  Sailing: 'A timber hull turns the water from a wall into a road.',
-  Currency: 'A coin carries a promise further than a hand can.',
-  Writing: 'What is written down outlives the one who wrote it.',
-  Mathematics: 'Measure the wall once, and the wall will fall.',
-  Engineering: 'The road is the first machine every empire builds.',
-  IronWorking: 'The forge has found a metal that holds its edge.',
-  Horsemanship: 'Horse and rider learn to move as one.',
-  CodeOfLaws: 'Where the law is written, a border needs fewer guards.',
-  Philosophy: 'The question outlasts every answer given to it.',
-  Feudalism: 'Oaths bind a kingdom tighter than any chain.',
-  Machinery: 'Cranks and cords now do the work of many arms.',
-  Guilds: 'Each craft keeps its own secrets, and its own standards.',
-  Chivalry: 'A knight sworn to mercy is a vow with a sword.',
-  Education: 'What was taught to a few may now be taught to many.',
-  CropRotation: 'More from the same earth, and fewer in need.',
-  Gunpowder: 'One flash, and the old walls are only stone.',
-  Metallurgy: 'Better steel makes better arguments.',
-  MilitaryEngineering: 'The fortress is redrawn, and every angle watches.',
-  Banking: 'A debt written down is a debt that can be trusted.',
-  PrintingPress: 'A thousand pages from one press, and no secret keeps.',
-  Rifling: 'A spiral in the barrel, and the aim grows true.',
-  MilitaryScience: 'Battle is a craft, and now it has its teachers.',
-  Cannonry: 'The arc of the shot is a matter of calculation.',
-  Industrialization: 'The furnaces never sleep, and neither do the cities.',
-  SteamPower: 'Boiling water lifts what a hundred men could not.',
-  Railways: 'The distance between cities shrinks to an afternoon.',
-  ReplaceableParts: 'Any one part may fail, and any other may take its place.',
-  Combustion: 'The engine turns fire into motion, mile after mile.',
-  Steel: 'A stronger frame lifts the city higher than before.',
-  AssemblyLine: 'The work moves to the worker, one step at a time.',
-  Flight: 'The sky was never a border until now.',
-  Electricity: 'The lamp burns without flame, and the night grows small.',
-  MassMobilisation: 'A nation in arms: every factory and every family sends its share.',
-  Rocketry: 'The heavy guns reach beyond the ridge before the infantry moves.',
-  ArmouredWarfare: 'Engine, armour and radio: the breakthrough moves faster than the reply.',
-  AirPower: 'Whoever holds the sky holds the roads beneath it.',
-  MechanisedWarfare: 'The rifleman rides, and keeps pace with the tank.',
-  CompositeArmour: 'Layers of ceramic and steel turn the shell aside.',
-  GuidedMissiles: 'The rocket no longer falls where it is sent; it follows the target.',
-  JetEngines: 'The aircraft outruns its own noise.',
-  GreenRevolution: 'One field now feeds many.',
-  Electronics: 'The valve and the circuit count faster than any clerk.',
-  AutonomousSystems: 'Machines now choose their own errands.',
-  Robotics: 'The hands that build no longer tire.',
-  FusionPower: 'A small sun, held in a bottle, lights a whole city.',
-  StealthTechnology: 'The aircraft is seen only when it chooses to strike.',
-  RecursiveAi: 'The mind that improves itself needs no teacher.',
-};
+export const TECH_QUOTE: Record<TechId, string> = liveNames(TECH_QUOTE_IDS, (tech) => t(`ui.tech.quote.${tech}`));

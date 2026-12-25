@@ -3476,6 +3476,58 @@
       "standsBeside": "Stands beside",
       "replaces": "Replaces",
       "both": "A city can have both it and {name}."
+    },
+    "quote": {
+      "Irrigation": "Where the water goes, the harvest follows.",
+      "BronzeWorking": "Fire and patience turn soft metal into a tool.",
+      "Masonry": "A wall is a promise made in stone: here we remain.",
+      "Sailing": "A timber hull turns the water from a wall into a road.",
+      "Currency": "A coin carries a promise further than a hand can.",
+      "Writing": "What is written down outlives the one who wrote it.",
+      "Mathematics": "Measure the wall once, and the wall will fall.",
+      "Engineering": "The road is the first machine every empire builds.",
+      "IronWorking": "The forge has found a metal that holds its edge.",
+      "Horsemanship": "Horse and rider learn to move as one.",
+      "CodeOfLaws": "Where the law is written, a border needs fewer guards.",
+      "Philosophy": "The question outlasts every answer given to it.",
+      "Feudalism": "Oaths bind a kingdom tighter than any chain.",
+      "Machinery": "Cranks and cords now do the work of many arms.",
+      "Guilds": "Each craft keeps its own secrets, and its own standards.",
+      "Chivalry": "A knight sworn to mercy is a vow with a sword.",
+      "Education": "What was taught to a few may now be taught to many.",
+      "CropRotation": "More from the same earth, and fewer in need.",
+      "Gunpowder": "One flash, and the old walls are only stone.",
+      "Metallurgy": "Better steel makes better arguments.",
+      "MilitaryEngineering": "The fortress is redrawn, and every angle watches.",
+      "Banking": "A debt written down is a debt that can be trusted.",
+      "PrintingPress": "A thousand pages from one press, and no secret keeps.",
+      "Rifling": "A spiral in the barrel, and the aim grows true.",
+      "MilitaryScience": "Battle is a craft, and now it has its teachers.",
+      "Cannonry": "The arc of the shot is a matter of calculation.",
+      "Industrialization": "The furnaces never sleep, and neither do the cities.",
+      "SteamPower": "Boiling water lifts what a hundred men could not.",
+      "Railways": "The distance between cities shrinks to an afternoon.",
+      "ReplaceableParts": "Any one part may fail, and any other may take its place.",
+      "Combustion": "The engine turns fire into motion, mile after mile.",
+      "Steel": "A stronger frame lifts the city higher than before.",
+      "AssemblyLine": "The work moves to the worker, one step at a time.",
+      "Flight": "The sky was never a border until now.",
+      "Electricity": "The lamp burns without flame, and the night grows small.",
+      "MassMobilisation": "A nation in arms: every factory and every family sends its share.",
+      "Rocketry": "The heavy guns reach beyond the ridge before the infantry moves.",
+      "ArmouredWarfare": "Engine, armour and radio: the breakthrough moves faster than the reply.",
+      "AirPower": "Whoever holds the sky holds the roads beneath it.",
+      "MechanisedWarfare": "The rifleman rides, and keeps pace with the tank.",
+      "CompositeArmour": "Layers of ceramic and steel turn the shell aside.",
+      "GuidedMissiles": "The rocket no longer falls where it is sent; it follows the target.",
+      "JetEngines": "The aircraft outruns its own noise.",
+      "GreenRevolution": "One field now feeds many.",
+      "Electronics": "The valve and the circuit count faster than any clerk.",
+      "AutonomousSystems": "Machines now choose their own errands.",
+      "Robotics": "The hands that build no longer tire.",
+      "FusionPower": "A small sun, held in a bottle, lights a whole city.",
+      "StealthTechnology": "The aircraft is seen only when it chooses to strike.",
+      "RecursiveAi": "The mind that improves itself needs no teacher."
     }
   },
   "refuse": {
@@ -5311,7 +5363,11 @@
     "project": {
       "grow": "Surplus Food grows the city. Alone, it keeps growing; with a queued item after it, it grows once, then starts the next item.",
       "standard": "While it runs, this city builds nothing else, and {pct}% of its Production comes out as {project} every turn. It never finishes: pick another item to stop it.",
-      "egypt": "While it runs, this city builds nothing else, and {pct}% of the city’s Food-made build progress comes out as {project} every turn. It never finishes: pick another item to stop it."
+      "egypt": "While it runs, this city builds nothing else, and {pct}% of the city’s Food-made build progress comes out as {project} every turn. It never finishes: pick another item to stop it.",
+      "growSummary": "Grows the city with its surplus Food instead of building",
+      "fromCity": "city Production",
+      "fromEgypt": "the city’s Food-made build progress",
+      "turns": "Turns {pct}% of {from} into {project}"
     },
     "short": {
       "Mongols": {
@@ -5430,6 +5486,148 @@
       "Fab18": "Only one can exist. Its city gains +4 Production, and its builder scores +1 VP while holding it.",
       "YamRelayStation": "Each Mongol empire gets one. It lays roads to every city on the map, and whoever holds its tile scores {vp} VP.",
       "Roadworks": "+1 Gold. Builds roads to cities within 8 tiles, or 12 once you know Railways, including cities founded later. Rivals can use them too."
-    }
+    },
+    "unitSummary": {
+      "Scout": "Explores quickly and finds ruins and rivals",
+      "Settler": "Founds a city. Costs 1 population.",
+      "Spearman": "Holds ground and takes cities; beats mounted units",
+      "Phalangite": "Holds ground and takes cities; beats mounted units",
+      "Pikeman": "Holds ground and takes cities; beats mounted units",
+      "Musketman": "Holds ground and takes cities; beats mounted units",
+      "Rifleman": "Holds ground and takes cities; beats mounted units",
+      "TrenchInfantry": "Holds ground and takes cities; beats mounted units",
+      "Infantry": "World War infantry; takes cities",
+      "MechanisedInfantry": "Infantry with {moves} moves, keeping pace with armour; takes cities",
+      "HunterKiller": "Armed autonomous ground robot; takes cities",
+      "Archer": "Strikes from 2 tiles away, and the target can't hit back",
+      "CompositeArcher": "Strikes from 2 tiles away, and the target can't hit back",
+      "Crossbowman": "Strikes from 2 tiles away, and the target can't hit back",
+      "Arquebusier": "Strikes from 2 tiles away, and the target can't hit back",
+      "FieldCannon": "Strikes from 2 tiles away, and the target can't hit back",
+      "Howitzer": "Indirect fire and built-in Siege",
+      "Artillery": "Indirect fire and built-in Siege",
+      "RocketArtillery": "Indirect fire from {range} tiles away; built-in Siege",
+      "CombatDrone": "Quick indirect fire and built-in Siege",
+      "Horseman": "Fast riders; beats ranged units",
+      "Cataphract": "Armoured riders; beats ranged units",
+      "Knight": "Armoured riders; beats ranged units",
+      "Cuirassier": "Armoured riders; beats ranged units",
+      "Cavalry": "Fast riders; beats ranged units",
+      "EarlyTank": "Slow first armour, {moves} moves; beats ranged units",
+      "Tank": "Heavy armour with {moves} moves",
+      "MainBattleTank": "Modern armour with {moves} moves",
+      "AutonomousArmour": "Unmanned armour with {moves} moves",
+      "Biplane": "Sees {sight} tiles around its city, strikes {range} tiles away and guards as far",
+      "Fighter": "Guards {range} tiles against air strikes, or strikes as far",
+      "JetFighter": "Guards {range} tiles against air strikes, or strikes as far",
+      "Bomber": "Strikes units or cities within {range} tiles",
+      "JetBomber": "Strikes units or cities within {range} tiles",
+      "StealthFighter": "Guards {range} tiles against air strikes, or strikes as far",
+      "StealthBomber": "Strikes and scouts anywhere on the map; only Stealth Fighters intercept"
+    },
+    "buildingSummary": {
+      "RiceStorehouse": "+2 Food",
+      "Granary": "+2 Food",
+      "Workshop": "+2 Production",
+      "Market": "+3 Gold",
+      "ImperialDiwan": "Build after every city has a Revenue Office; whoever holds its city scores 2 VP",
+      "Library": "+3 Science",
+      "Walls": "+10 city strength and a Walls bar of 100 that takes hits first. Fires at enemies",
+      "Supermarket": "+4 Food; upgrades your Mill",
+      "WallsOfConstantinople": "First capital only: Walls that grow and mend; {vp} VP while they stand",
+      "AirDefence": "Meets enemy air strikes on this city",
+      "Mill": "+3 Food; upgrades your Granary",
+      "Forge": "+3 Production; upgrades your Workshop",
+      "Agoge": "Units trained here start one level higher",
+      "ResearchLab": "+6 Science; upgrades your University",
+      "University": "+4 Science; upgrades your Library",
+      "Bank": "+4 Gold; upgrades your Market",
+      "StockExchange": "+6 Gold; upgrades your Bank",
+      "Factory": "+5 Production; upgrades your Forge",
+      "UpgradeWalls": "+10% Walls health (up to +50%); repairs the Walls",
+      "MaribDam": "World wonder: +1 Food and +1 VP (builder only)",
+      "GreatLibrary": "World wonder: +1 Science and +1 VP (builder only)",
+      "GrandCanal": "World wonder: +2 Gold and +1 VP (builder only)",
+      "VenetianArsenal": "World wonder: +2 Production and +1 VP (builder only)",
+      "SuezCanal": "World wonder: +2 Gold and +1 VP (builder only)",
+      "HighlandParkFordPlant": "World wonder: +3 Production and +1 VP (builder only)",
+      "BletchleyPark": "World wonder: +3 Science and +1 VP (builder only)",
+      "KennedySpaceCenter": "World wonder: +3 Science and +1 VP (builder only)",
+      "Fab18": "World wonder: +4 Production and +1 VP (builder only)",
+      "YamRelayStation": "Links cities by road; whoever holds its tile scores {vp} VP",
+      "Roadworks": "+1 Gold; links cities within 8 tiles (12 with Railways)"
+    },
+    "improveSummary": {
+      "Aquaculture": "Adds Food to a worked Coast tile; cannot be pillaged",
+      "Farm": "Adds Food to a worked tile; improves automatically later",
+      "FishingBoats": "Adds Food on Fish and upgrades later. Cannot be pillaged.",
+      "LumberMill": "Adds Production to a worked Forest tile; improves automatically later",
+      "QuartzMine": "Adds tile yields and Silicon supply",
+      "Mine": "Adds Production to a worked tile, plus supply on Iron or Coal",
+      "OilWell": "Adds tile yields and Oil supply",
+      "Pasture": "Adds Food to a worked tile; improves automatically later",
+      "Quarry": "Adds Production to a worked tile",
+      "SaltpetreWorks": "Adds tile yields and Niter supply"
+    },
+    "list": {
+      "Switzerland": {
+        "b": {
+          "Walls": "+15 city strength and a Walls bar that takes hits first. Fires at enemies"
+        }
+      },
+      "Byzantium": {
+        "u": {
+          "Pikeman": "Stronger Pikeman; holds ground and takes cities"
+        }
+      },
+      "Celts": {
+        "u": {
+          "Phalangite": "+{attack} strength attacking, −{defense} defending; takes cities"
+        }
+      },
+      "Germany": {
+        "b": {
+          "Forge": "+6 Production",
+          "Factory": "+5 Production; upgrades your Ruhr Foundry"
+        }
+      },
+      "Mongols": {
+        "u": {
+          "Cataphract": "Rides or shoots at range 2; a shot cannot take a city"
+        }
+      },
+      "Athens": {
+        "b": {
+          "Library": "+5 Science",
+          "Market": "+1 Gold"
+        }
+      },
+      "Egypt": {
+        "b": {
+          "Granary": "+3 Food"
+        },
+        "u": {
+          "Archer": "{moves} moves, +{volley}% shooting melee units; Forest or Hills take its whole turn"
+        }
+      },
+      "Russia": {
+        "b": {
+          "Mill": "+4 Food, +1 Production; upgrades your Granary"
+        },
+        "u": {
+          "Cavalry": "+{homeland}% combat strength in or next to own territory"
+        }
+      },
+      "Inca": {
+        "u": {
+          "Archer": "Hills & Forest cost 1 move; +{slinger}% ranged strength from Hills"
+        },
+        "b": {
+          "Roadworks": "+1 Food; links cities within {range} tiles ({rail} with Railways)"
+        }
+      }
+    },
+    "nileSummary": "World wonder: 0 Production in Egypt and +{vp} VP (builder only)",
+    "egyptMine": "Gives Gold on Copper, and supply on Iron or Coal"
   }
 }

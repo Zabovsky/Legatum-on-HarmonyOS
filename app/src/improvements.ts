@@ -2,7 +2,7 @@
 // resource yields its bonus only once improved, and the improvement upgrades with technology by
 // itself. Display helpers shared with the UI; the core (`improvements.rs`) is
 // authoritative, and `rules.generated.json` carries its numbers.
-import { IMPROVEMENT_INFO, RULES } from './data';
+import { IMPROVEMENT_INFO, RULES, improvementName as displayImprovementName } from './data';
 import { bearing } from './empires';
 import { distance } from './hex';
 import { RESOURCE_INFO } from './resources';
@@ -59,7 +59,7 @@ export function improvementWhere(item: Extract<ProductionItem, { kind: 'Improvem
 
 /** "Quarry, Stone": the improvement and its resource, the head of every wording (the meter, queue, plan, picker and reports). */
 export function improvementName(improvement: ImprovementKind, resource: Resource | null | undefined): string {
-  const name = IMPROVEMENT_INFO[improvement].name;
+  const name = displayImprovementName(improvement) || IMPROVEMENT_INFO[improvement].name;
   return resource ? `${name}, ${RESOURCE_INFO[resource].name}` : name;
 }
 

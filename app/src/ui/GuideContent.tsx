@@ -12,8 +12,11 @@ import { FactionSeal } from '../brand/ornaments';
 import { useGame } from '../store';
 import { SOUND_MANIFEST } from '../feel';
 import type { GuideSection } from './guideState';
-import { TREATY_DEFINITION, TREATY_TERMS, allianceTerms } from '../treaties';
-import { GIFT_ARRIVES } from '../deals';
+import { TREATY_TERMS, allianceTerms, treatyDefinition } from '../treaties';
+import { giftArrivesText } from '../deals';
+import { treatyLabel } from '../diplomacy';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 import { BUY_CITY } from '../buyCity';
 import { Amount, Amounts } from './Amounts';
 import { HOLD_TURNS } from '../victoryHold';
@@ -56,8 +59,8 @@ const GREAT_WORK_PIECES = GREAT_WORKS.map((b) => ({ slug: buildingArtSlug(b), na
 
 
 export const GUIDE_SECTIONS: { id: GuideSection; label: string }[] = [
-  { id: 'start', label: 'Begin your campaign' },
-  { id: 'turns', label: 'Your first turns' },
+  { id: 'start', get label() { return t('guide.start.label'); } },
+  { id: 'turns', get label() { return t('guide.turns.label'); } },
   { id: 'cities', label: 'Cities & research' },
   { id: 'combat', label: 'Simultaneous combat' },
   { id: 'victory', label: 'The victory race' },
@@ -83,6 +86,7 @@ const ERA_USERS: [string, Resource | null, string][] = [
  * `native`: the iPhone app's native screens (with `phone`), read from app/public/guide/phone.json
  * (guideExport.test.tsx): their own lines where their controls differ from the web phone layout. */
 export function GuideContent({ section, phone = false, native = false }: { section: GuideSection; phone?: boolean; native?: boolean }) {
+  useLanguage();
   const ruleSwitches = useGame((s) => s.views?.[s.seat]?.rule_experiments);
   const decadence = decadenceRules(ruleSwitches);
   const cut = (lead: number) => decadencePercent(lead, decadence);
@@ -94,94 +98,95 @@ export function GuideContent({ section, phone = false, native = false }: { secti
   const key = (k: string) => touch ? null : <> (<kbd>{k}</kbd>)</>;
   const tap = touch ? 'Tap' : 'Click';
   const tapLower = touch ? 'tap' : 'click';
+  const tapLowerG = t(touch ? 'guide.tapLower' : 'guide.clickLower');
   // The phone shell asks twice for a tile on the map: the first tap previews it, the second (or the tray's button) orders.
   const twice = shell ? `, then ${tapLower} the same tile again to confirm` : '';
   // The native screens call a screen a page.
   const panel = native ? 'page' : 'panel';
   switch (section) {
     case 'start': return <>
-      <p>Lead an empire, explore ruins, found cities and race for victory points (VP): reach your target, then hold it. If you have played turn-based 4X strategy games, the pieces will feel familiar. The difference is timing: everyone’s plans resolve together.</p>
-      <h3>Choose how you play</h3>
+      <p>{t('guide.start.lead')}</p>
+      <h3>{t('guide.start.chooseTitle')}</h3>
       <div className="guide-modes">
-        <section><h4>Single Player</h4><p>You against AI empires. The default is a free-for-all against five AI rivals on a Standard map; change seats and teams in setup (New game on a phone).</p></section>
-        {!native && <section><h4>Multiplayer · Host Game</h4><p>Your browser tab runs the game and lists it so other players can find it. Because the host's tab runs the game, play online only with people you know. Anyone with the same version can join. Keep that tab open while you play: closing it ends the game for everyone. Your game gets a name in the game list, such as Golden Harbour 42. Tell your friends that name, or send them the invite link from the game room. Give your game a private code to lock it: players type it once to take a seat. Remove takes a player out of a seat and keeps it closed until you open it.</p></section>}
-        {!native && <section><h4>Multiplayer · Join Game</h4><p>See hosted games by name, including full games and games under way. Choose the game your host named that has an open seat, or open their invite link. If this computer remembers your seat in a game under way, choose Rejoin beside the game, even if it is full. You need no private code to take back that seat. To take a new seat in a Locked game, ask the host for the private code. Choose your faction in your own row, then press Ready. If another player is not connected, the game tells you: the turn can end without them. A Hard AI plays their empire until they rejoin, unless the host has removed them. It builds, researches, moves and defends, but never declares war or makes or answers a treaty offer for them.</p></section>}
-        {native && <section><h4>Multiplayer</h4><p>Multiplayer on the title lists the games being hosted, the website’s included. Host a game runs the game on your phone, so play online only with people you know. Keep the app open while you play: if it closes, the game stops for everyone. Friends join from the list, type its private code if it has one, and take a seat.</p><p>In the game the turn button reads Ready, and the turn ends when every human seat is Ready. In an online game, Classic screens is only on the title.</p><p>To carry on a saved game, choose Host a saved game, then Host this save. You get the first seat, and friends take their former seats from the list.</p><p>If your empire falls, choose Watch the rest of the game. You give no more orders. Once your whole team is out, the button at the bottom left chooses whose view you see: God view (the whole map) or one empire’s. When every human empire has fallen, the host moves the game on (in the app, with Next turn or Play). A host who is watching finds Save to file in the menu at the top right.</p></section>}
+        <section><h4>{t('guide.start.soloTitle')}</h4><p>{t('guide.start.soloBody')}</p></section>
+        {!native && <section><h4>{t('guide.start.hostTitle')}</h4><p>{t('guide.start.hostBody')}</p></section>}
+        {!native && <section><h4>{t('guide.start.joinTitle')}</h4><p>{t('guide.start.joinBody')}</p></section>}
+        {native && <section><h4>{t('guide.start.nativeMpTitle')}</h4><p>{t('guide.start.nativeMpList')}</p><p>{t('guide.start.nativeMpReady')}</p><p>{t('guide.start.nativeMpSave')}</p><p>{t('guide.start.nativeMpWatch')}</p></section>}
 
       </div>
-      <h3>Make the lobby yours</h3>
-      <p>Set factions, teams and how many empires play; on a computer, also names and human or AI seats. The same team means shared vision, shared victory and no friendly attacks. Other teams start at Peace, with closed borders.{native ? ' Tap a rival in the Victory race to negotiate or declare War.' : ' Open Diplomacy from the Victory race to negotiate or declare War.'}</p>
-      <p>{native ? 'Pick a map size and AI level; Map seed, under Map, sets the map. ' : 'Pick a map size and AI level; Advanced settings hold the map seed. '}Every empire’s first city gets the same Food and Production from its start tile and the tiles next to it: 8 of each. What lies farther out differs, so scout for your next resources. Most games end between turn 140 and 220, when an empire reaches the VP target. Movement, combat and yields follow the rules described below.</p>
-      <p>A standard game ends at turn {RULES.defaultTurnLimit}, when the team with the most VP wins. A Blitz game ends sooner, on score: see Victory. {!native && 'After a victory, you can choose One more turn to keep playing past the win and turn limit. In an online game, only the host can choose it, and everyone keeps playing. Your original victory stays recorded, and saving and loading keeps the game in continued mode. '}New games always have barbarians.{!native && ' The lobby shows each team’s victory target.'} Hard AI looks two turns ahead when it fights over contested ground and plans how to win, with no extra resources or bonuses.</p>
-      {!native && <div className="guide-note">If you join a waiting room, take a seat, choose your name and faction, then press Ready. The host starts once everyone is ready. If the host has already started, choose a seat in the running game.</div>}
-      {!native && <p>In a browser, Lockdown Mode on iPhone, iPad and Mac stops the game from starting. If you turn it off only for Legatum, the game starts, but each turn can take 30 seconds. For normal speed, turn Lockdown Mode off. If your browser cannot run the game for another reason, use a current version of Chrome, Safari, Edge or Firefox.</p>}
+      <h3>{t('guide.start.lobbyTitle')}</h3>
+      <p>{t('guide.start.lobbyBody')}{native ? t('guide.start.lobbyNative') : t('guide.start.lobbyWeb')}</p>
+      <p>{native ? t('guide.start.mapNative') : t('guide.start.mapWeb')}{t('guide.start.mapRest')}</p>
+      <p>{t('guide.start.limit', { limit: RULES.defaultTurnLimit })}{!native && t('guide.start.oneMore')}{t('guide.start.barbarians')}{!native && t('guide.start.lobbyTarget')}{t('guide.start.hardAi')}</p>
+      {!native && <div className="guide-note">{t('guide.start.waitingRoom')}</div>}
+      {!native && <p>{t('guide.start.lockdown')}</p>}
     </>;
     case 'turns': return <>
-      {!native && <p className="touch-only">Tap any number for its breakdown. Use ⓘ beside an action to inspect it, and Close or tap outside to dismiss.</p>}
+      {!native && <p className="touch-only">{t('guide.turns.touchOnly')}</p>}
       <ol className="guide-steps">
-        <li><h3>Your capital is ready</h3><p>Every empire starts with its capital founded on its starting tile. Choose what it builds on turn 1. Your Scout explores and your Spearman (or Horseman for the Mongols, Warak’aq for the Inca) can protect the start.</p></li>
-        <li><h3>Give units destinations</h3>
+        <li><h3>{t('guide.turns.capitalTitle')}</h3><p>{t('guide.turns.capitalBody')}</p></li>
+        <li><h3>{t('guide.turns.destTitle')}</h3>
           {native
-            ? <p>Tap a unit, then tap a destination to see its path and battle forecast. Tap it again, or tap Move or Attack, to give the order. Drag to move the map and pinch to zoom. Long routes carry on across turns. After you give a move, tap Add a stop in its tray, then tap each tile; Done ends the route.</p>
+            ? <p>{t('guide.turns.destNative')}</p>
             : touch
-            ? <p>Select a unit, then tap a destination to preview its path and battle forecast, and tap it again or Confirm. Hold a tile for its actions. One finger pans and a pinch zooms. Double-tap a selected unit or a tile to zoom. Long routes carry on across turns.</p>
-            : <p>Select a unit, then right-click a destination or drag from the unit to it. On touch screens, tap a destination to preview its path and battle forecast, then tap it again or Confirm. Hold a tile for context actions. One finger pans and a pinch zooms. Double-tap a selected unit or an inspection tile to zoom. Long routes carry on across turns. Hold Shift and right-click more tiles to add stops. The unit keeps to exactly that route, and if something blocks it, it waits rather than going round. A route that already ends in an attack takes no more stops; right-click without Shift to start a new route.</p>}
-          {native ? <p>Fortify, Sleep and Skip turn are always in the tray; Heal is in the tray or, when it is full, on the unit’s page (More); see Rest and make space. Explore sends a Scout or any land military unit to explore on its own, until nothing is left to explore. Auto-fire keeps a ranged unit in your city firing at the best visible enemy in range every turn. More opens the unit’s page: its strength, moves, health and sight, with what makes each up, its level and promotions, its upgrade and price, and the orders the tray has no room for. Disband, on that page, removes the unit when the turn ends.</p> : <p>Fortify{key('F')} keeps a military unit where it is, healing and strengthening its defences. Sleep{key('F')} keeps civilians, Scouts and units at sea in place, healing and resting. Either order lasts until you give another order or an enemy military unit comes into sight within its movement range. This counts whether the enemy arrives there or walks closer. Choosing the order again ignores enemies already that close, until another one arrives. A waiting ranged unit does not fire. Heal{key('H')} rests a damaged unit the same way until it is back to full health, then returns it to your orders with a notice, so you cannot forget it. {touch ? 'Skip this turn leaves the unit for now' : 'Space skips just this turn'}: the unit asks for orders again next turn. Auto-fire{touch ? null : <> (<kbd>V</kbd>, for volley)</>} keeps a ranged unit in your city, shooting the best visible enemy in range every turn. Its map badge is a crosshair. Auto-explore{key('E')} sends a Scout or any land military unit to explore on its own. It avoids known armies and foreign borders closed to it, and steps back from known armies that come near. It rests when hurt, and asks for orders only when nothing is left to explore.</p>}
+            ? <p>{t('guide.turns.destTouch')}</p>
+            : <p>{t('guide.turns.destMouse')}</p>}
+          {native ? <p>{t('guide.turns.ordersNative')}</p> : <p>{t('guide.turns.fortify')}{key('F')}{t('guide.turns.fortifyRest')}{key('F')}{t('guide.turns.sleepRest')}{key('H')}{t('guide.turns.healRest')} {touch ? t('guide.turns.skipTouch') : t('guide.turns.skipKey')}{t('guide.turns.skipRest')} {t('guide.turns.autoFire')}{touch ? null : <> (<kbd>V</kbd>{t('guide.turns.autoFireVolley')})</>}{t('guide.turns.autoFireRest')}{key('E')}{t('guide.turns.autoExploreRest')}</p>}
           {native
-            ? <p>The button at the bottom right names the next decision and takes you to it. On turn 1 it starts with your capital's build (Choose production), then your units, then research (Choose research). When every decision is made, it reads End turn. Tap your city to open its page and change what it builds (tap again if a unit stands in it).</p>
+            ? <p>{t('guide.turns.nextNative')}</p>
             : touch
-            ? <p>On turn 1, Next starts with your capital's build, then steps through units and research. Later it steps through units and aircraft, then idle cities, then research. In each group it goes to the nearest one next, starting from the west, so you work your way across the map. When every decision is made, End turn finishes the turn. Choosing Build advances to the next decision. Reopen the city from Cities to inspect it or edit its plan. + Queue keeps the panel open.</p>
-            : <p>On turn 1, Return starts with your capital's build, then steps through units and research. Later it steps through units and aircraft, then idle cities, then research. In each group it goes to the nearest one next, starting from the west, so you work your way across the map. When every decision is made, Return ends the turn. Choosing Build by mouse, touch or keyboard advances to the next decision. Reopen the city from Cities to inspect it or edit its plan. Shift+click (on a touch screen, + Queue) keeps the panel open.</p>}</li>
-        <li><h3>Choose production and research</h3><p>{native ? 'Tap your capital and choose a unit or building, then tap the round research button at the top, open a technology and tap Research.' : <>Select your capital and choose a unit or building, then open Research{key('T')} and pick an available technology.</>} Food grows a city, and Production builds what you choose. A Settler needs population 2. More cities grow your empire. Every empire starts at Peace, so your units can’t attack another empire’s units or cities until one side declares War. Early on, military units mostly guard your cities and escort Settlers.</p></li>
-        <li><h3>Ready your empire</h3>{native
-          ? <p>The button at the bottom right takes you to each decision that needs orders. When none are left, it reads End turn. To end the turn earlier, tap the turn number at the bottom left to open This turn. It lists what still needs you and every order you gave. Tap End turn anyway, then tap it again. In an online game, these buttons read Ready and Ready anyway.</p>
-          : <p>The This Turn panel helps you find missing orders. In solo play, End turn plays out the turn once you confirm any pending decisions. In multiplayer, Ready locks in your plan, and the turn ends when every human seat is ready or the host’s turn timer runs out. {phone ? 'Next takes you to each decision that needs orders. When none are left, the button becomes End turn (Ready in multiplayer). To end the turn earlier, open This Turn, which lists what is still undecided, and ' + tapLower + ' End turn anyway (Ready anyway in multiplayer).' : touch ? 'End turn and Ready anyway list your unfinished decisions so you can confirm them. Next steps through pending decisions.' : 'Shift+Return, End Turn and Ready anyway list your unfinished decisions so you can confirm them. Return steps through pending decisions, including the selected unit or city. Once every unit has orders, every city is building something and research is chosen, Return ends the turn or readies your seat.'}</p>}<p>{native ? 'A game hosted on the website can have a time limit per turn; the time left shows at the top.' : 'The host can choose Unlimited or a time limit in multiplayer setup.'} When time runs out, your queued orders are used, even if you have unfinished decisions.</p></li>
-        <li><h3>Read what happened</h3><p>Ranged attacks happen first, then movement and melee, founding, city output, research and scoring. {native ? 'Check the turn report for battles, losses and discoveries, then plan again. Big news opens a page over the map. Warnings are a War on you or your ally, a broken treaty, an Alliance ending, a lost city or captured wonder, or a team reaching its victory target. Your own news is a VP scored, a new era, a new Age, a new technology, your first unit of a kind, a natural wonder found, a wonder won or lost and meeting an empire. Your empire’s fall and the end of the game open one too. The turn report also lists your battles and losses.' : 'Check the turn report for battles, discoveries and failed orders, then plan again.'}</p>{!native && <><p>After the moves, your team’s fights play one at a time, your losses first; {touch ? 'tap the map or Skip' : 'press Esc, click the map or Skip'} to see the rest at once. {tap} a loss on the Losses card or in the turn report to watch its fight again.</p><p>When a rival destroys your units, a Losses card lists them and any city lost with them, and says who did it when that is clear. A rival you haven’t met is “an unknown empire”. The turn report lists every loss.</p></>}</li>
+            ? <p>{t('guide.turns.nextTouch')}</p>
+            : <p>{t('guide.turns.nextMouse')}</p>}</li>
+        <li><h3>{t('guide.turns.buildTitle')}</h3><p>{native ? t('guide.turns.buildNative') : <>{t('guide.turns.buildWeb')}{key('T')}{t('guide.turns.buildWebRest')}</>} {t('guide.turns.buildRest')}</p></li>
+        <li><h3>{t('guide.turns.readyTitle')}</h3>{native
+          ? <p>{t('guide.turns.readyNative')}</p>
+          : <p>{t('guide.turns.readyWeb')} {phone ? t('guide.turns.readyPhone', { tap: tapLowerG }) : touch ? t('guide.turns.readyTouch') : t('guide.turns.readyMouse')}</p>}<p>{native ? t('guide.turns.timerNative') : t('guide.turns.timerWeb')} {t('guide.turns.timerRest')}</p></li>
+        <li><h3>{t('guide.turns.readTitle')}</h3><p>{t('guide.turns.readLead')} {native ? t('guide.turns.readNative') : t('guide.turns.readWeb')}</p>{!native && <><p>{t('guide.turns.fightsLead')} {touch ? t('guide.turns.fightsTouch') : t('guide.turns.fightsMouse')} {touch ? t('guide.turns.fightsRestTouch') : t('guide.turns.fightsRestMouse')}</p><p>{t('guide.turns.losses')}</p></>}</li>
       </ol>
-      <div className="guide-note">Your opponents’ current positions are visible where you have vision. Their orders are hidden. A unit that pulls back from an enemy next to it can still be hit as it leaves, but it completes its move if it survives. A melee attacker then takes the tile that unit left. Armies can collide on an empty tile.</div>
-      <h3>Diplomacy: Peace, Alliance or War</h3>
-      <ol className="guide-ladder" aria-label="Relations between teams">
-        {(['Peace', 'Alliance', 'War'] as const).map((kind) => <li key={kind}><b>{kind}</b> {TREATY_DEFINITION[kind]}</li>)}
+      <div className="guide-note">{t('guide.turns.visionNote')}</div>
+      <h3>{t('guide.turns.diploTitle')}</h3>
+      <ol className="guide-ladder" aria-label={t('guide.turns.ladderAria')}>
+        {(['Peace', 'Alliance', 'War'] as const).map((kind) => <li key={kind}><b>{treatyLabel(kind)}</b> {treatyDefinition(kind)}</li>)}
       </ol>
-      <p>Peace keeps borders closed to foreign units, except an ally’s, an empire you have Open Borders with, and the land of whoever holds a Yam Relay Station. Crossing like this is not a provocation. If Peace leaves your units inside closed land, they may stay, but can’t attack, heal or fortify there. Each move must bring them closer to an exit.</p>
-      <p><b>Deals.</b> Peace, an Alliance, Open Borders or a standalone <b>Trade</b> deal can carry Gold now, <b>Gold a turn for 30 turns</b>, and <b>30-turn strategic resource leases</b>. You can lease spare Iron, Niter, Coal, Oil or Silicon once both sides have revealed them. Gold now moves when the deal starts. You can only offer Gold a turn up to what you earn each turn. Active deals end if you go to War or one empire falls, and declaring War while owing Gold a turn is a betrayal. If either side cannot meet the terms when the deal starts, nothing is signed.</p>
-      {native ? <p>Tap a rival you have met in the Victory race to open its page, then tap <b>Make a deal</b>. Pick the agreement and put Gold, Gold a turn, or strategic resources on either side. The page says at once whether an AI rival would accept now. When it wants more, <b>What would it take?</b> fills in its lowest price. <b>Offer deal</b> sends it. An AI rival has up to 3 turns to answer. It answers from what it holds on the turn it answers, so battles and spending in between can change its answer.</p> : <p><b>Make a deal</b> opens the deal table. Pick the agreement and put Gold, Gold a turn, or strategic resources on either side. The table says at once whether an AI rival would accept now. An AI rival has up to 3 turns to answer. It answers from what it holds on the turn it answers, so battles and spending in between can change its answer. When it wants more, <b>What would it take?</b> fills in its lowest price. <b>Quick deals</b> in Diplomacy shows every met empire’s price for each agreement; {tapLower} a price to open that deal. Its <b>Sell</b> and <b>Buy</b> tabs rank Lump Gold or Gold-a-turn offers for strategic resources, with one-{tapLower} Propose and Customize. A price can change by next turn, because wars, supply and treasuries change.</p>}
-      <p>You can also give Gold to any empire you have met and are not at War with, {native ? 'from its page in the Victory race.' : 'from its row in Diplomacy.'} Both empires must use Gold (the Inca use no Gold). {GIFT_ARRIVES}</p>
-      <p><b>Answer each call to arms separately.</b> You can answer several calls from the same ally in one turn. A call lapses if you leave the Alliance or declare War on the target before joining. If you accept several calls against the same empire, you join through the first call you received. The others lapse.</p>
-      <p>For other diplomacy, you can queue one order per empire each turn. A new offer, declaration or reply to an offer replaces the previous order for that empire. While one offer between you waits for an answer, neither side can make another.{!native && <> Diplomacy shows an offer they turned down or left unanswered on their row for {OUTCOME_TURNS} turns. Empires you haven’t met stay hidden there until you meet them.</>}</p>
-      <p><b>Open Borders</b> let each side’s units enter the other’s land at Peace. They share no sight. Either side can close them for free, and they also end if the two go to War or sign an Alliance. Units left inside may stay, but can’t attack, heal or fortify there. A closed country (Sakoku) never opens its borders.</p>
-      <p>You cannot attack a rival you are at Peace with. Declaring War while at Peace is a surprise war. It takes effect at once, so an attack ordered with it resolves the same turn.{native && ' Attacking an empire you are at Peace with asks first: Declare War, or Keep the Peace.'} Signing Peace after War starts a {TREATY_TERMS.guaranteeTurns}-turn truce between the two teams. Neither may declare War on the other or be pulled back into that war by an ally until the shown end turn has passed. Permanent teammates share vision and victory. {native ? 'To give Gold to a teammate, tap them under Your team in the Victory race.' : 'You can give Gold to a teammate from the Your team section of the diplomacy panel.'} It arrives next turn, after this turn's purchases, and you can give at most the Gold you had at the start of the turn.{native && ' A Gold Age card is also paid before gifts.'} Alliances with other teams do not combine victory scores.</p>
-      {shell && !native && <p data-testid="guide-peace-tap">{tap} an empire you are at Peace with. The plate asks for Declare War, which also sends your attack, or Keep the Peace to leave it alone.</p>}
-      <p>Every game starts with the teams you set in the lobby, and no Alliances. To put AI empires on one side, put them on one team. Some games saved earlier have AI empires allied in pairs. Those are ordinary Alliances: they cost upkeep, share no VP and end like any Alliance.</p>
-      <p>An Alliance gives shared sight and open borders. Each side’s units may enter the other’s land and pass through allied units of the same class, but cannot end on their tiles. Allied cities are also transit-only. It also changes how wars work (see below). Each empire pays {alliance.upkeep} Gold per owned city each turn, and never less than {alliance.upkeep} Gold in all.{!native && ' Its Gold breakdown lists the total as Treaty upkeep.'}</p>
-      <p>No Alliance upkeep while either ally is at War with an empire close to winning. An empire is close to winning when it is within 2 VP of its victory target or holding its target.{native ? '' : ' The Gold breakdown shows the upkeep and the waiver as two lines.'}</p>
-      <p>You must have met an empire to offer it an Alliance, which means one of your units or cities has seen one of its units, cities or borders. Peace and War need no contact.</p>
-      <p>For its first {alliance.protectedTurns} turns an Alliance is protected: leaving inside that window costs {alliance.breachCost} Gold and is a betrayal. The Inca use no Gold, so they can’t leave inside that window. Leaving later is free. Either way, leaving takes effect next turn and returns both teams to Peace. Declaring War on an ally is always a betrayal. It takes effect next turn and ends the Alliance. A betrayed team won’t ally with the betrayer for {alliance.betrayalTurns} turns{native ? '.' : ', and Diplomacy shows who broke an Alliance and until when.'}</p>
-      <p><b>Allies defend each other, and join wars by choice.</b> If an empire declares War on your ally, you are at War with that empire too, in the same turn. If your ally declares War on someone, you get a call to arms: join the war, or decline and stay allied and at Peace with the target. Declining has no penalty and is no betrayal. A call you don’t answer lapses after two turns, which counts as declining. An Alliance that would make an empire fight its own ally cannot be signed, and neither can one that would break a recent peace.</p>
-      <p>If either of you is at War when you sign, the offer lists what changes. The new ally joins at once the wars its partner is defending, and gets a separate call to arms for each war its partner started.</p>
-      {native ? <p>A Peace offer is between two teams. Both must agree. It ends only the war between them. Wars with their allies go on, and both Alliances stay. Making Peace on your own is not a betrayal. An offer to you waits on that empire’s page in the Victory race until you answer it.</p> : <p>A Peace offer is between two teams. Both must agree. It ends only the war between them. Wars with their allies go on, and both Alliances stay. Making Peace on your own is not a betrayal. An incoming Peace offer opens full-screen peace talks once; choose Decide later to leave it under Empires in Diplomacy, where Open peace talks brings it back. At War, Make a deal opens the deal table with Peace chosen. Declaring War opens a full-screen declaration that names who joins and who is asked to join.</p>}
+      <p>{t('guide.turns.peaceBorders')}</p>
+      <p><b>{t('guide.turns.dealsTitle')}</b> {t('guide.turns.dealsLead')} <b>{t('guide.turns.dealsTrade')}</b> {t('guide.turns.dealsMid')} <b>{t('guide.turns.dealsGpt')}</b>{t('guide.turns.dealsAnd')}<b>{t('guide.turns.dealsLease')}</b>{t('guide.turns.dealsRest')}</p>
+      {native ? <p>{t('guide.turns.dealNativeLead')} <b>{t('guide.turns.makeDeal')}</b>{t('guide.turns.dealNativeMid')} <b>{t('guide.turns.whatTake')}</b> {t('guide.turns.dealNativePrice')} <b>{t('guide.turns.offerDeal')}</b> {t('guide.turns.dealNativeRest')}</p> : <p><b>{t('guide.turns.makeDeal')}</b> {t('guide.turns.dealWebLead')} <b>{t('guide.turns.whatTake')}</b> {t('guide.turns.dealWebPrice')} <b>{t('guide.turns.quickDeals')}</b> {touch ? t('guide.turns.dealWebQuickTouch') : t('guide.turns.dealWebQuickMouse')} <b>{t('guide.turns.sell')}</b> {t('guide.turns.and')} <b>{t('guide.turns.buy')}</b> {touch ? t('guide.turns.dealWebTabsTouch') : t('guide.turns.dealWebTabsMouse')}</p>}
+      <p>{t('guide.turns.giftLead')} {native ? t('guide.turns.giftNative') : t('guide.turns.giftWeb')} {t('guide.turns.giftRest')} {giftArrivesText()}</p>
+      <p><b>{t('guide.turns.callsTitle')}</b> {t('guide.turns.callsBody')}</p>
+      <p>{t('guide.turns.queueDiplo')}{!native && t('guide.turns.queueDiploWeb', { n: OUTCOME_TURNS })}</p>
+      <p><b>{t('guide.turns.openBordersTitle')}</b> {t('guide.turns.openBordersBody')}</p>
+      <p>{t('guide.turns.surpriseLead')}{native && t('guide.turns.surpriseNative')} {t('guide.turns.truce', { n: TREATY_TERMS.guaranteeTurns })} {native ? t('guide.turns.giftTeamNative') : t('guide.turns.giftTeamWeb')} {t('guide.turns.giftTeamRest')}{native && t('guide.turns.goldAge')} {t('guide.turns.allianceScores')}</p>
+      {shell && !native && <p data-testid="guide-peace-tap">{touch ? t('guide.turns.peaceTapTouch') : t('guide.turns.peaceTapMouse')}</p>}
+      <p>{t('guide.turns.teamsStart')}</p>
+      <p>{t('guide.turns.allianceSight', { gold: alliance.upkeep })}{!native && t('guide.turns.allianceBreakdown')}</p>
+      <p>{t('guide.turns.allianceWaiver')}{native ? '' : t('guide.turns.allianceWaiverWeb')}</p>
+      <p>{t('guide.turns.mustMeet')}</p>
+      <p>{t('guide.turns.protected', { turns: alliance.protectedTurns, gold: alliance.breachCost })} {t('guide.turns.betray', { n: alliance.betrayalTurns })}{native ? t('guide.turns.betrayNative') : t('guide.turns.betrayWeb')}</p>
+      <p><b>{t('guide.turns.alliesTitle')}</b> {t('guide.turns.alliesBody')}</p>
+      <p>{t('guide.turns.signAtWar')}</p>
+      {native ? <p>{t('guide.turns.peaceOfferNative')}</p> : <p>{t('guide.turns.peaceOfferWeb')}</p>}
       {native
         ? null
         : touch
-        ? <p>With a human teammate you can ping: tap the Ping button (the pin on the right edge), then a tile, or hold a tile and choose Ping this tile. A ring marks it on their map until the turn ends. Your next ping replaces your last. Your teammate gets a notice with a button that goes to the ping. Pings are not saved with the game.</p>
-        : <p>With a human teammate you can ping. Press Ping at the foot of the right-hand panel, then click a tile. A ring marks it on their map until the turn ends. Your next ping replaces your last. Your teammate gets a Go to ping button that jumps to it. On a touch screen, use Ping this tile on the tile card. Pings are not saved with the game.</p>}
-      <p>Before you commit, every diplomatic action shows its Gold cost, its upkeep, when it takes effect and whether it is a betrayal.</p>
-      {!native && <p>The Relations tab in Diplomacy shows every met empire’s Peace, Alliance and War relationships in one table.</p>}
-      <h3>Coming from other 4X games</h3>
-      <p>There are no Builders or districts. Cities work tiles automatically, and they build both buildings and tile improvements as production items. Borders grow as cities gain population, you can buy tiles with Gold, and conquest can extend your territory. Diplomacy is Peace, Alliance or War, with explicit calls to arms. There is no navy yet. Victory is a race for points that everyone can watch, so a rival’s score matters long before you reach their capital.</p>
-      <h3>Barbarians</h3>
-      <p>Camps appear in the fog from turn {RULES.firstCampTurn}, away from cities and units. Each has a guard that never leaves and a scout. Barbarians are always hostile, so you never need to declare War on them.</p>
-      <p>Barbarian camps get stronger units as the game goes on, from Spearmen and Archers up to Modern-era units. Camps field a unit once half the empires still in the game know its technology. Once half know Steel, their Howitzers and later guns fire over hills, forests and mountains at units they can see, like yours.</p>
+        ? <p>{t('guide.turns.pingTouch')}</p>
+        : <p>{t('guide.turns.pingMouse')}</p>}
+      <p>{t('guide.turns.diploCost')}</p>
+      {!native && <p>{t('guide.turns.relations')}</p>}
+      <h3>{t('guide.turns.from4xTitle')}</h3>
+      <p>{t('guide.turns.from4xBody')}</p>
+      <h3>{t('guide.turns.barbTitle')}</h3>
+      <p>{t('guide.turns.barbCamps', { n: RULES.firstCampTurn })}</p>
+      <p>{t('guide.turns.barbGuns')}</p>
       <ul>
-        <li><b>Stop raids:</b> kill the scout before it gets home. A scout that saw a city and reaches its camp sends three raiders at that city.</li>
-        <li><b>Raiders want Gold.</b> They capture Settlers, attack units in the open, and pillage your improvements. Each pillage carries Gold back to their camp.</li>
-        <li><b>Raiders attack cities with no working Walls.</b> A city they break into is burned. A capital or original capital is looted instead: you lose up to <Amount n={RULES.barbarians.lootGoldPerPop} unit="Gold" /> per population and 1 population. Barbarians then leave it alone for {RULES.barbarians.lootRespite} turns. Raiders keep away from cities whose Walls still stand and pillage what they can reach.</li>
-        <li><b>Camps spend Gold on more raiders,</b> up to {RULES.barbarians.armyCap} at once.</li>
-        <li><b>Wounded barbarians retreat</b> to their camp when below {RULES.barbarians.retreatHp} health. They heal only beside their camp, or by pillaging a Farm or Pasture.</li>
-        <li><b>Clear a camp:</b> beat the guard, then move any military unit onto the camp for <Amount n={RULES.campClearGold} unit="Gold" /> (the Inca get <Amount n={RULES.campClearGold} unit="Food" /> in their nearest city). Settlers held there are freed. An empty camp can also be shot or struck down, but that pays nothing. Borders that grow over a camp disperse it with no reward.</li>
-        <li><b>The Celts</b> are the one empire barbarians never attack: they leave Celtic units, cities and Settlers alone, and never raid a Celtic city.</li>
+        <li><b>{t('guide.turns.stopTitle')}</b> {t('guide.turns.stopBody')}</li>
+        <li><b>{t('guide.turns.raidersTitle')}</b> {t('guide.turns.raidersBody')}</li>
+        <li><b>{t('guide.turns.wallsTitle')}</b> {t('guide.turns.wallsLead')} <Amount n={RULES.barbarians.lootGoldPerPop} unit="Gold" /> {t('guide.turns.wallsAfter', { n: RULES.barbarians.lootRespite })}</li>
+        <li><b>{t('guide.turns.campsGoldTitle')}</b> {t('guide.turns.campsGoldBody', { n: RULES.barbarians.armyCap })}</li>
+        <li><b>{t('guide.turns.woundedTitle')}</b> {t('guide.turns.woundedBody', { n: RULES.barbarians.retreatHp })}</li>
+        <li><b>{t('guide.turns.clearTitle')}</b> {t('guide.turns.clearLead')} <Amount n={RULES.campClearGold} unit="Gold" /> {t('guide.turns.clearMid')} <Amount n={RULES.campClearGold} unit="Food" /> {t('guide.turns.clearAfter')}</li>
+        <li><b>{t('guide.turns.celtsTitle')}</b> {t('guide.turns.celtsBody')}</li>
       </ul>
-      <p>Some games saved earlier have barbarians off. In those, the Celtic goal Raise the Warbands still raises camps. Borders never disperse those camps, and Celtic players get no Gold for clearing them.</p>
+      <p>{t('guide.turns.barbOff')}</p>
     </>;
     case 'cities': return <>
       <h3>Raze a captured city</h3>
