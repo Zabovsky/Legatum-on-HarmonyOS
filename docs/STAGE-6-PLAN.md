@@ -2,7 +2,9 @@
 
 Сохранённый план работ. Чеклист: [../plan.md](../plan.md). Решения и факты: [RUSSIAN-LOCALIZATION.md](RUSSIAN-LOCALIZATION.md).
 
-Статус на 2026-12-25: этап в работе. Каркас, шрифты, числа, склонения, падежи, display-имена, переключатель языка, проход «меню, титул, настройки, отказы сейвов» и части 6.1–6.3 (аккаунт, лобби, настройка партии; оболочка партии; город) лежат в дереве. Оставшиеся тексты идут частями 6.4–6.24 в [../plan.md](../plan.md). Игра на HarmonyOS не запускалась.
+Статус на 2026-12-25: этап в работе. Каркас, шрифты, числа, склонения, падежи, display-имена, переключатель языка, проход «меню, титул, настройки, отказы сейвов» и части 6.1–6.11 (аккаунт, лобби, настройка партии; оболочка партии; город; юнит; исследование; отказы приказов; дипломатия и гонка VP; карта и ресурсы; карточки; Guide `start`, `turns`, `cities`, `combat`) лежат в дереве. Оставшиеся тексты идут частями 6.12–6.24 в [../plan.md](../plan.md). Игра на HarmonyOS не запускалась.
+
+Каждую часть делает отдельный чат; чаты запускает только пользователь, выбирая модель и режим.
 
 ## Решения
 
@@ -24,7 +26,7 @@
 - каталоги `l10n/en` и `l10n/ru` по областям `ui`, `report`, `guide`, `advisor`, `factions`, `names`;
 - runtime `app/src/l10n/`: `t()`, `?lang=`, `localStorage` ключ `legatum.lang.v1`, `html lang`;
 - Vitest setup `app/src/test/setupL10n.ts` ставит английский;
-- `tools/l10n/check-missing.mjs`: 2585 ключей совпали (2026-12-25);
+- `tools/l10n/check-missing.mjs`: 6236 ключей совпали (2026-12-25, после части 6.11);
 - шрифты `app/src/brand/fonts.css` (latin, latin-ext, cyrillic, cyrillic-ext) и `document.fonts.load` с образцом;
 - `plural.ts` с `Intl.PluralRules('ru')`;
 - числа и даты через `app/src/l10n/numbers.ts`;
@@ -36,11 +38,13 @@
 
 Сделано 2026-12-25 (коммит `91802aca7`): 6.1 аккаунт, лобби, настройка партии (`ui.account`, `ui.host`, `ui.lobby`, `ui.setup`; тест `app/src/lobby.l10n.test.ts`); 6.2 оболочка партии (`ui.game`; `app/src/gameShell.l10n.test.ts`); 6.3 город (`ui.city`; `app/src/city.l10n.test.ts`). Три теста частей зелёные, сборка `app` прошла.
 
-Ещё не сделано: части 6.5–6.24 в [../plan.md](../plan.md). Каталоги `report` / `guide` / `advisor` / `factions` почти пустые. Исследование, отказы приказов, дипломатия, карта, карточки, Guide, advisor, отчёт хода и моменты ещё английские.
+Ещё не сделано: части 6.12–6.24 в [../plan.md](../plan.md). Каталоги `report` / `advisor` / `factions` почти пустые; в `guide` закрыты только `start`, `turns`, `cities`, `combat`. Остальные разделы Guide, advisor, faction sheets, отчёт хода и моменты ещё английские.
 
 Часть **6.4** юнит, плитка, прогноз боя, промоушен, авиация — сделано 2026-12-25: все 13 файлов части (`UnitPanel`, `UnitPage`, `UnitTray`, `UnitAction`, `TileCard`, `TileAim`, `ForecastCard`, `ForecastStrip`, `PromotionModal`, `UnitImprovements`, `AirWing`, `AirTray`, `forecastWarnings`) читаются через `t('ui.unit.…')`, каталог `ui.unit` — 602 ключей (шаг 6.4-a — `902070a06`, остальные 12 файлов — коммит `Localization: part 6.4 unit, tile, forecast, promotion, air`). `node tools/l10n/check-missing.mjs` дал `3187 keys match`, тест `app/src/unit.l10n.test.ts` зелёный, сборка `app` прошла. Английский хвост этих экранов вне файлов части — `forecastModel.ts`, `forecastWhy.ts`, `unitCardModel.ts`, `unitOrbs.ts`, `unitFacts.ts`, `unitNotes.ts`, `moveWords.ts`, `airWing.ts`, `promotion.ts`, `promotionChoices.ts`, `tileAimText.ts`, `orders.ts`, `path.ts`, `resources.ts`, `wonders.ts`, `goalCities.ts`, `empires.ts`, `barbarians.ts`: их нужно отнести к частям.
 
-Следующий шаг: **6.5** исследование.
+Следующий шаг: **6.12** Guide: `victory`, `factions`, `controls`, `credits` и оболочка `GuideDialog` / `GuidePage`.
+
+Сделано 2026-12-25 после 6.4: 6.5 исследование (`9283a7351`, `ui.tech`, `tech.l10n.test.ts`); 6.6 отказы приказов, 6.7a дипломатия, 6.7b гонка VP, 6.8 карта и ресурсы (`ae404920a`: `ui.refuse`, `ui.diplo`, `ui.race`, `ui.map`; `refuse`, `diplomacy`, `race`, `map` l10n-тесты); 6.9 карточки (`c2fee5af4`, `cc50e18e8`, `ui.card`, `card.l10n.test.ts`); 6.10–6.11 Guide `start`, `turns`, `cities`, `combat` (`cc50e18e8`, `6ca2f26b1`, каталог `guide`, `guide.l10n.test.ts`). `node tools/l10n/check-missing.mjs` дал `6236 keys match` (2026-12-25).
 
 ## 1. Каркас каталогов и runtime
 
