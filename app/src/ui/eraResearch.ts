@@ -1,4 +1,6 @@
 import { ERA_NAMES, RULES } from '../data';
+import { t } from '../l10n';
+import { counted } from '../plural';
 import { pendingAgePayment } from '../ageCards';
 import type { AgePrice, Order, OrderError, ResearchView, TechId, TechOption } from '../types';
 
@@ -116,11 +118,11 @@ export function treatiseNotice(view: ForecastView): string | null {
   const pause = treatisePause(view);
   if (!pause) return null;
   const n = pause.turns;
-  if (n === null) return 'Your Treatise takes all Science; research waits until it is paid.';
-  return `Your Treatise takes all Science ${n === 1 ? 'this turn' : `for ${n} more turns`}; research resumes on turn ${pause.resumes}.`;
+  if (n === null) return t('ui.tech.treatise.stuck');
+  return t('ui.tech.treatise.pause', { when: n === 1 ? t('ui.tech.treatise.thisTurn') : t('ui.tech.treatise.forTurns', { n: counted(n, t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few')) }), turn: pause.resumes });
 }
 
-export const turnsText = (n: number) => `${n} turn${n === 1 ? '' : 's'}`;
+export const turnsText = (n: number) => counted(n, t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few'));
 
 // ---- Queue edits -----------------------------------------------------------------------------
 
@@ -220,14 +222,14 @@ export function removeFromQueue(r: Pick<ResearchView, 'catalog' | 'known'>, queu
 
 export function queueRemovalHint(r: Pick<ResearchView, 'catalog' | 'known'>, queue: readonly TechId[], tech: TechId): string {
   return queue.length - removeFromQueue(r, queue, tech).length > 1
-    ? 'Remove from the queue, including technologies that need it.'
-    : 'Remove from the queue';
+    ? t('ui.tech.removeWithDependents')
+    : t('ui.tech.removeQueue');
 }
 
 /** When a technology lands: "done turn 12", or that the game ends first. A date after the last turn is never shown.
  * `tight` keeps the three words on one line where the text sits in a narrow column. */
 export function arrivalText(arrival: number, lastTurn: number, opts: { capital?: boolean; tight?: boolean } = {}): string {
-  if (arrival > lastTurn) return opts.capital ? 'After the game ends' : 'after the game ends';
-  const text = opts.capital ? `Done turn ${arrival}` : `done turn ${arrival}`;
+  if (arrival > lastTurn) return t(`ui.tech.arrival.after${opts.capital ? 'Capital' : ''}`);
+  const text = t(`ui.tech.arrival.done${opts.capital ? 'Capital' : ''}`, { turn: arrival });
   return opts.tight ? text.replaceAll(' ', '\u00a0') : text;
 }

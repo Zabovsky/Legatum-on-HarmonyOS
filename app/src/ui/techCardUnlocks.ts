@@ -1,8 +1,96 @@
-import { ENGINE_BUILDING_NAME, ENGINE_UNIT_NAME, enginePluralUnit, isGreatWork, itemKey, itemName, buildingIconName, techCardEffectsFor, unitIconName } from '../data';
+import { ENGINE_BUILDING_NAME, ENGINE_UNIT_NAME, enginePluralUnit, isGreatWork, itemKey, itemName, buildingIconName, pluralUnit, techCardEffectsFor, unitIconName } from '../data';
 import type { BuildingKind, Faction, ResearchView, TechId, TechUnlock, UnitKind } from '../types';
 import { YIELD_KEYS, YIELD_LABEL, type YieldKey } from './yieldKeys';
 import { revealedByTech, unitNeed } from '../resources';
+import { catalogText, getLanguage, t } from '../l10n';
+import { peopleIsPlural } from '../l10n/people';
 import { parseUpgradeDetail, parseUpgradeEffect } from './unlockCardModel';
+
+const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** The catalog key of an effect line: its English source, slugified. The parsers below keep reading the
+ * English source; only what the player sees goes through the catalog (a line the catalog lacks shows as it is). */
+const effectKey = (label: string) => `ui.tech.fx.${slug(label)}`;
+
+/** "Spearmen", "Keshigs": a unit as the card's English lines name it. */
+const UNIT_BY_WORD = (() => {
+  const map = new Map<string, UnitKind>();
+  for (const kind of Object.keys(ENGINE_UNIT_NAME) as UnitKind[]) {
+    map.set(enginePluralUnit(ENGINE_UNIT_NAME[kind]), kind);
+    map.set(ENGINE_UNIT_NAME[kind], kind);
+  }
+  map.set('Keshigs', 'Cataphract');
+  return map;
+})();
+
+const UPGRADE = /^(.+?) can upgrade to (.+?)( and lose the bow)?$/;
+const REVEALS = /^Reveals (\w+) on the map( · your deposits supply twice as much)?$/;
+
+/** A unit as an effect line names it, in the player's language: "Spearmen" → "Копейщики". */
+const unitWord = (word: string, faction: Faction) => {
+  const kind = UNIT_BY_WORD.get(word);
+  return kind ? pluralUnit(itemName({ kind: 'Unit', unit: kind }, faction)) : word;
+};
+
+/** An effect line in the player's language: "Spearmen can upgrade to Phalangites", "Mines +1 Production". */
+export function effectText(label: string, faction: Faction): string {
+  const upgrade = UPGRADE.exec(label);
+  if (upgrade?.[1] && upgrade[2]) return t(`ui.tech.fx.upgrade${upgrade[3] ? 'LosesBow' : ''}`, { from: unitWord(upgrade[1], faction), to: unitWord(upgrade[2], faction) });
+  const reveals = REVEALS.exec(label);
+  if (reveals?.[1]) return t(`ui.tech.fx.reveals${reveals[2] ? 'Twice' : ''}`, { resource: reveals[1] });
+  return catalogText(effectKey(label)) ?? label;
+}
+
+/** Why a world wonder is closed to this empire (core `great_work_closed`): "{Pyramids} was completed by {Rome}; only one can stand in the world." */
+export function lockedText(entry: TechCardUnlock): string {
+  const m = /^(.+) was completed by (.+?); only one can stand in the world.?$/.exec(entry.locked ?? '');
+  if (!m?.[2]) return entry.locked ?? '';
+  const rival = m[2] === 'an unknown empire' ? t('ui.tech.unknownEmpire') : m[2];
+  return t(`ui.tech.lockedWonder${peopleIsPlural(rival) ? 'Many' : ''}`, { wonder: entry.unlock ? itemName(entry.unlock.item) : m[1], rival });
+}
+
+/** The entry's name in the player's language: a building's or unit's display name, or its effect line. A closed wonder says why. */
+export const unlockLabel = (entry: TechCardUnlock, faction: Faction): string => {
+  const label = entry.locked ?? entry.label;
+  if (entry.kind !== 'Effect') return entry.locked ? lockedText(entry) : entry.unlock ? itemName(entry.unlock.item, faction) : label;
+  return effectText(label, faction);
+};
+
+/** The unit an entry upgrades from ("From Spearman"), in the player's language. */
+export const upgradeFromText = (entry: TechCardUnlock): string =>
+  (entry.upgradeFrom ?? '').replace(/ (loses the bow)$/, ` ${t('ui.tech.losesBow')}`);
+
+/** The card's wording of an entry (`techCardLine`), in the player's language; an effect card's own shorter line when the catalog has one. */
+export function unlockCardLine(entry: TechCardUnlock, faction: Faction): string {
+  if (getLanguage() === 'en') return techCardLine(entry);
+  if (entry.kind !== 'Effect') return unlockLabel(entry, faction);
+  const label = entry.locked ?? entry.label;
+  return catalogText(`${effectKey(label)}.card`) ?? effectText(label, faction);
+}
+
+/** What an unlock gives beside its name, in the player's language: "3 ranged", "10 strength", "+2 city strength". */
+export const strengthText = (entry: TechCardUnlock): string => {
+  const s = entry.strength;
+  if (!s) return '';
+  const ranged = /^(\d+) ranged$/.exec(s), strength = /^(\d+) strength$/.exec(s), city = /^\+(\d+) city strength$/.exec(s);
+  return ranged?.[1] ? t('ui.tech.stat.ranged', { n: ranged[1] })
+    : strength?.[1] ? t('ui.tech.stat.strength', { n: strength[1] })
+    : city?.[1] ? t('ui.tech.stat.city', { n: city[1] })
+    : s;
+};
+
+/** A unit row's own rule (`unitNote`) in the player's language. */
+export function noteText(note: string, faction: Faction): string {
+  const use = /^uses (\w+)$/.exec(note);
+  if (use?.[1]) return t('ui.tech.note.uses', { resource: use[1] });
+  if (note === 'strikes and scouts anywhere on the map') return t('ui.tech.note.scouts');
+  const only = /^only (.+) stop it$/.exec(note);
+  if (only?.[1]) return t('ui.tech.note.onlyStops', { unit: unitWord(only[1], faction) });
+  // "strikes 7 tiles, guards 7 tiles" (the first clause carries "tiles"): strike reach, then the guard ring.
+  const reach = /^strikes (\d+)(?: tiles)?(?:, guards (\d+) tiles)?$/.exec(note);
+  if (reach?.[1]) return t(`ui.tech.note.${reach[2] ? 'reachGuard' : 'reach'}`, { strike: reach[1], guard: reach[2] ?? '' });
+  return note;
+}
 
 const NAMED_ICONS: [string, string][] = [
   ...Object.entries(ENGINE_BUILDING_NAME).map(([kind, name]): [string, string] => [name, buildingIconName(kind as BuildingKind)]),
