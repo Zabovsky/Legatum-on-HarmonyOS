@@ -162,8 +162,19 @@ async function main() {
   writeFileSync(join(dist, 'versions.json'), `${JSON.stringify({ builds: [{ id: commit, label, rules: Number(rules), protocol: Number(protocol), deployedAt: new Date().toISOString(), retiredAt: null }] }, null, 2)}\n`);
   let films = 'не упакованы';
   if (process.env.LEGATUM_NO_FILMS === '1') warn('фильмы пропущены (LEGATUM_NO_FILMS=1)');
-  else if (await run('bundle-films', 'node', ['../tools/release/bundle-films.mjs', 'dist'], { cwd: join(ROOT, 'app') })) films = 'упакованы';
-  else { warn('фильмы не скачались с cinematics.playlegatum.com: игра покажет карточки эпох без роликов. Проверьте сеть и соберите ещё раз.'); rmSync(join(dist, 'cinematics'), { recursive: true, force: true }); }
+  else {
+    // bundle-films retries every film for minutes before it gives up, and a host may answer and still not send its
+    // files: so the first film is asked for once, briefly, first.
+    const manifest = JSON.parse(readFileSync(join(ROOT, 'app', 'src', 'assets', 'cinematics', 'manifest.json'), 'utf8'));
+    const first = Object.values(manifest.films)[0];
+    let firstFilm;
+    try { firstFilm = await fetch(first.url, { signal: AbortSignal.timeout(30000) }); } catch { firstFilm = null; }
+    if (!firstFilm?.ok) {
+      warn(`фильмы не скачиваются с ${manifest.baseUrl} (проверка первого ролика не удалась за 30 с): шаг фильмов пропущен, игра покажет карточки эпох без роликов. Проверьте сеть и соберите ещё раз.`);
+    }
+    else if (await run('bundle-films', 'node', ['../tools/release/bundle-films.mjs', 'dist'], { cwd: join(ROOT, 'app') })) films = 'упакованы';
+    else { warn('фильмы не скачались с cinematics.playlegatum.com: игра покажет карточки эпох без роликов. Проверьте сеть и соберите ещё раз.'); rmSync(join(dist, 'cinematics'), { recursive: true, force: true }); }
+  }
 
   step('8. Папка релиза');
   const size = (dir) => {
