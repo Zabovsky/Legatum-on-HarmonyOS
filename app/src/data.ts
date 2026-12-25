@@ -15,7 +15,7 @@ import type {
 } from './types';
 // The attribute lets Node's ESM loader (Playwright specs import data.ts) load it, as Vite does.
 import coreRules from './rules.generated.json' with { type: 'json' };
-import { getLanguage, t } from './l10n';
+import { catalogText, getLanguage, t } from './l10n';
 import { displayName, liveNames, optionalDisplayName, pluralOfUnitName } from './l10n/display';
 import { formatNumber } from './l10n/numbers';
 import { peopleAdjective, peopleName } from './l10n/people';
@@ -580,28 +580,67 @@ export const SWISS_CAPTURE_RULE = 'Lose a city and its captor takes that city’
 export const swissTollRule = (): string => `Each city earns +1 Gold for every ${RULES.swissTollPopulation} population.`;
 /** Switzerland's interest in plain words: no maximum (user, 2026-10-17); the number is core's `data::SWISS_INTEREST_THRESHOLD`. */
 export const swissInterestRule = (): string => `Every ${RULES.swissInterestThreshold} Gold in your treasury earns +1 Gold a turn in interest.`;
-/** Unique-piece prose where a faction has more than one piece. */
-const PIECE_TEXT: Partial<Record<Faction, Partial<Record<string, string>>>> = {
-  Byzantium: { 'u:Pikeman': BYZANTIUM_LEGIONARY },
-  Celts: {
-    'u:Phalangite': `Celtic charge infantry of the Classical era. Built to attack, not hold ground. ${MELEE_NOTE}`,
-  },
-  Inca: {
-    'u:Archer': `Inca slinger. Strikes from ${UNIT_STATS.Archer.range} tiles away, and the target can't hit back.`,
-    'b:Roadworks': `Friendly units resting here heal +${RULES.tambosHealBonus} health faster.`,
-  },
-};
-/** The build card's own line for a faction piece: the effect first, short enough to read whole in
- * the production list (the tooltip keeps the full text). */
-const CARD_TEXT: Partial<Record<Faction, Partial<Record<string, string>>>> = {
-  Mongols: {
-    'u:Cataphract': `Also shoots, at range ${RULES.keshig.range} with no return fire; a shot cannot take a city. Replaces Cataphract.`,
-  },
-  Sparta: {
-    'u:Spearman': '20 strength, 2 moves. Replaces Spearman.',
-    'b:Agoge': 'Units trained here start at level 2, and veterans retire here for Honour the Veterans.',
-  },
-};
+/** Catalog key for a production item's card line: `u.Cataphract`, `b.Agoge`. */
+const cardItemId = (item: ProductionItem): string | null =>
+  item.kind === 'Unit' ? `u.${item.unit}` : item.kind === 'Building' || item.kind === 'Wonder' ? `b.${item.building}` : null;
+
+/** Unique-piece and sibling-piece prose for a production card, from the catalog. */
+function pieceCardText(item: ProductionItem, faction: Faction): string | undefined {
+  const id = cardItemId(item);
+  if (!id) return undefined;
+  const piece = catalogText(`ui.card.piece.${faction}.${id}`);
+  if (piece) return t(`ui.card.piece.${faction}.${id}`, pieceCardVars(faction, id));
+  const unique = FACTION_PIECES[faction];
+  if (unique && sameItem(item, unique.item)) return t(`ui.card.unique.${faction}`, uniqueCardVars(faction));
+  return undefined;
+}
+
+function pieceCardVars(faction: Faction, id: string): Record<string, string | number> {
+  if (faction === 'Celts' && id === 'u.Phalangite') return { bonus: CLASS_BONUS_PERCENT };
+  if (faction === 'Inca' && id === 'u.Archer') return { range: UNIT_STATS.Archer.range };
+  if (faction === 'Inca' && id === 'b.Roadworks') return { heal: RULES.tambosHealBonus };
+  if (faction === 'Byzantium' && id === 'u.Pikeman') return uniqueCardVars('Byzantium');
+  return {};
+}
+
+function uniqueCardVars(faction: Faction): Record<string, string | number> {
+  const vars: Record<string, string | number> = {};
+  if (faction === 'Byzantium') vars.strength = unitStatsFor('Byzantium', 'Pikeman').strength;
+  if (faction === 'Mongols') {
+    const s = unitStatsFor('Mongols', KESHIG_KIND);
+    vars.cost = effectiveUnitCost('Mongols', KESHIG_KIND);
+    vars.strength = s.strength; vars.ranged = s.ranged; vars.range = s.range; vars.moves = s.moves;
+  }
+  if (faction === 'Inca') {
+    vars.range = RULES.tambosRange; vars.rail = RULES.railwaysTambosRange; vars.heal = RULES.tambosHealBonus;
+    vars.slinger = RULES.specialUnitNumbers.warakaqHillsBonusPercent; vars.cost = RULES.tambosCost;
+  }
+  if (faction === 'Russia') vars.homeland = RULES.cossackHomelandPercent;
+  return vars;
+}
+
+function unitBlurb(kind: UnitKind): string {
+  return t(`ui.card.unit.${kind}`, {
+    bonus: CLASS_BONUS_PERCENT, penalty: MOUNTED_CITY_PENALTY_PERCENT,
+    range: kind === 'RocketArtillery' ? RULES.rocketArtilleryRange : UNIT_STATS[kind].range,
+    siege: siegeBonusOf(kind), city: RULES.biplaneCityDamagePercent,
+  });
+}
+
+function buildingCardBlurb(building: BuildingKind): string {
+  return t(`ui.card.building.${building}`, {
+    vp: building === 'WallsOfConstantinople' ? RULES.factionGoals.Byzantium.vp : building === 'YamRelayStation' ? RULES.factionGoals.Mongols.vp : GREAT_WORK_VP,
+    quiet: RULES.constantinopleWallsQuietTurns,
+  });
+}
+
+function germanyFactoryNote(): string {
+  return t('ui.card.germanyFactory', { goal: getLanguage() === 'ru' ? 'Рурских литейных' : FACTION_GOAL.Germany.name });
+}
+
+function mongolsMarketNote(): string {
+  return t('ui.card.mongolsMarket');
+}
 
 /** Faction variants change the item's effect; the build list reads this instead of the base summary. */
 const CARD_SUMMARY: Partial<Record<Faction, Partial<Record<string, string>>>> = {
@@ -829,12 +868,12 @@ export const IMPROVEMENT_SUMMARY: Record<ImprovementKind, string> = {
 };
 /** A project's card text. Egypt's projects convert the build progress its surplus Food makes. */
 function projectCopy(project: 'Gold' | 'Science' | 'Food' | 'Grow', faction?: Faction): { summary: string; blurb: string } {
-  if (project === 'Grow') return { summary: 'Grows the city with its surplus Food instead of building', blurb: 'Surplus Food grows the city. Alone, it keeps growing; with a queued item after it, it grows once, then starts the next item.' };
+  if (project === 'Grow') return { summary: 'Grows the city with its surplus Food instead of building', blurb: t('ui.card.project.grow') };
   const pct = projectPercent(faction, project);
   const from = faction === 'Egypt' ? 'the city’s Food-made build progress' : 'city Production';
   return {
     summary: `Turns ${pct}% of ${from} into ${project}`,
-    blurb: `While it runs, this city builds nothing else, and ${pct}% of ${faction === 'Egypt' ? 'the city’s Food-made build progress' : 'its Production'} comes out as ${project} every turn. It never finishes: pick another item to stop it.`,
+    blurb: t(faction === 'Egypt' ? 'ui.card.project.egypt' : 'ui.card.project.standard', { pct, project: t(`ui.city.yields.${project.toLowerCase()}`) }),
   };
 }
 export const improvementName = (kind: ImprovementKind, upgraded = false): string =>
@@ -966,7 +1005,10 @@ for (const faction of FACTIONS) {
 
 /** What a production card says about an item: a faction piece's own short line, else the description. */
 export function itemCardText(item: ProductionItem, faction?: Faction): string {
-  return (faction && CARD_TEXT[faction]?.[itemKey(item)]) || itemDescription(item, faction);
+  const id = faction && cardItemId(item);
+  const short = faction && id && catalogText(`ui.card.short.${faction}.${id}`);
+  if (short) return t(`ui.card.short.${faction}.${id}`, { range: RULES.keshig.range, strength: 20, moves: 2 });
+  return itemDescription(item, faction);
 }
 
 /** A build card's More adds detail: drop the text's first sentence when it only restates a line the card already shows. */
@@ -987,7 +1029,9 @@ export function goldAsFood(faction: Faction | undefined, building: BuildingKind,
   if (!faction) return text;
   const was = BUILDING_STATS[building].yields, now = buildingStatsFor(faction, building).yields;
   const swapped = (was.gold ?? 0) > 0 && (now.gold ?? 0) === 0 && (now.food ?? 0) === (was.food ?? 0) + (was.gold ?? 0);
-  return swapped ? text.replace(/\bGold\b/g, 'Food') : text;
+  if (!swapped) return text;
+  if (getLanguage() === 'ru') return text.replaceAll(t('ui.city.yields.gold'), t('ui.city.yields.food'));
+  return text.replace(/\bGold\b/g, 'Food');
 }
 
 /** One short description for every production kind; detail, blockers and forecasts are separate. */
@@ -1009,48 +1053,51 @@ export function itemDescription(item: ProductionItem, faction?: Faction): string
     const info = IMPROVEMENT_INFO[item.improvement];
     const upgraded = improvementName(item.improvement, true);
     const upgradeNote = info.upgradeTech
-      ? ` Becomes ${/^[AEIOU]/.test(upgraded) ? 'an' : 'a'} ${upgraded} by itself with ${TECH_NAME[info.upgradeTech]}.`
+      ? t('ui.card.improve.upgrade', { article: /^[AEIOU]/.test(upgraded) ? 'an' : 'a', name: upgraded, tech: TECH_NAME[info.upgradeTech] })
       : '';
-    return `Improves a worked tile owned by this city.${upgradeNote}`;
+    return `${t('ui.card.improve.base')}${upgradeNote}`;
   }
   if (item.kind === 'Project') return projectCopy(item.project, faction).blurb;
-  const piece = faction ? FACTION_PIECES[faction] : null;
-  const pieceText = faction && (PIECE_TEXT[faction]?.[itemKey(item)] ?? (piece && sameItem(item, piece.item) ? FACTION_INFO[faction].unique : undefined));
-  if (faction && pieceText) return pieceText;
-  if (faction === 'Sparta' && item.kind === 'Building' && item.building === 'Agoge') return BUILDING_STATS.Agoge.blurb;
-  if (faction === 'Athens' && item.kind === 'Building' && item.building === 'Market') return `Athens Markets yield +${buildingStatsFor('Athens', 'Market').yields.gold ?? 0} Gold instead of +${BUILDING_STATS.Market.yields.gold ?? 0}.`;
+  const pieceText = faction && pieceCardText(item, faction);
+  if (pieceText) return pieceText;
+  if (faction === 'Sparta' && item.kind === 'Building' && item.building === 'Agoge') return buildingCardBlurb('Agoge');
+  if (faction === 'Athens' && item.kind === 'Building' && item.building === 'Market') {
+    return t('ui.card.athensMarket', { now: buildingStatsFor('Athens', 'Market').yields.gold ?? 0, was: BUILDING_STATS.Market.yields.gold ?? 0 });
+  }
   if (item.kind === 'Building' && BUILDING_STATS[item.building].predecessor) {
     const stats = BUILDING_STATS[item.building];
     const from = itemName({ kind: 'Building', building: stats.predecessor! }, faction);
-    const text = `${stats.blurb}. Upgrades your ${from}.${stats.minPopulation ? ` Needs ${stats.minPopulation} population.` : ''}`;
-    if (faction === 'Germany' && item.building === 'Factory') return `${text} ${GERMANY_FACTORY_NOTE}`;
-    return faction === 'Mongols' && buildingFamily(item.building) === 'Market' ? `${text} ${MONGOLS_MARKET_NOTE}` : text;
+    const text = t(stats.minPopulation ? 'ui.card.upgradeNeeds' : 'ui.card.upgrade', { blurb: buildingCardBlurb(item.building), from, pop: stats.minPopulation ?? 0 });
+    if (faction === 'Germany' && item.building === 'Factory') return `${text} ${germanyFactoryNote()}`;
+    return faction === 'Mongols' && buildingFamily(item.building) === 'Market' ? `${text} ${mongolsMarketNote()}` : text;
   }
-  if (faction === 'Mongols' && item.kind === 'Building' && buildingFamily(item.building) === 'Market') return `${BUILDING_STATS[item.building].blurb}. ${MONGOLS_MARKET_NOTE}`;
+  if (faction === 'Mongols' && item.kind === 'Building' && buildingFamily(item.building) === 'Market') return `${buildingCardBlurb(item.building)}. ${mongolsMarketNote()}`;
   if (item.kind === 'Unit') {
     const stats = unitStatsFor(faction ?? 'India', item.unit);
-    return `${stats.strength} strength${stats.ranged ? `, ${stats.ranged} ranged · ${hasUnlimitedAirRange(item.unit) ? 'strikes anywhere on the map' : `range ${stats.range}`}` : ''}${unitClass(item.unit) === 'Air' ? '' : `, ${stats.moves} moves`}. ${UNIT_STATS[item.unit].blurb}`;
+    let line = t('ui.card.unitLine.strength', { strength: stats.strength });
+    if (stats.ranged) line += hasUnlimitedAirRange(item.unit) ? t('ui.card.unitLine.anywhere', { ranged: stats.ranged }) : t('ui.card.unitLine.range', { ranged: stats.ranged, range: stats.range });
+    if (unitClass(item.unit) !== 'Air') line += t('ui.card.unitLine.moves', { moves: stats.moves });
+    return `${line}. ${unitBlurb(item.unit)}`;
   }
   const successor = BUILDING_KINDS.find((b) => BUILDING_STATS[b].predecessor === item.building);
   if (successor) {
     const next = BUILDING_STATS[successor];
-    return `${BUILDING_STATS[item.building].blurb}. Upgrades to the ${itemName({ kind: 'Building', building: successor }, faction)}${next.requires ? ` with ${TECH_NAME[next.requires]}` : ''}.`;
+    return t(next.requires ? 'ui.card.upgradesToTech' : 'ui.card.upgradesTo', {
+      blurb: buildingCardBlurb(item.building),
+      next: itemName({ kind: 'Building', building: successor }, faction),
+      tech: next.requires ? TECH_NAME[next.requires] : '',
+    });
   }
   return buildingBlurb(faction, item.building);
 }
 
 export function buildingBlurb(faction: Faction | undefined, building: BuildingKind): string {
-  if (nileWonder(faction, building)) {
-    return `The Nile gives Egypt no Production. Only one empire can build this wonder, and its builder scores +${GREAT_WORK_VP} VP while holding it.`;
-  }
-  return goldAsFood(faction, building, BUILDING_STATS[building].blurb);
+  if (nileWonder(faction, building)) return t('ui.card.nileWonder', { vp: GREAT_WORK_VP });
+  return goldAsFood(faction, building, buildingCardBlurb(building));
 }
 
 /** What a German Factory leaves standing: the Foundry stays, and the goal still counts it (core `goals::factory_cities` counts the Forge-slot building wherever it stands). */
 export const GERMANY_FACTORY_NOTE = `The city keeps its Ruhr Foundry, and it still counts for ${FACTION_GOAL.Germany.name}.`;
-
-/** The Mongol Market bonus on Market-family cards (once per city; upgrades add no more). */
-const MONGOLS_MARKET_NOTE = 'A city at least 8 tiles from your capital also earns +2 Gold, once for the Market and its upgrades.';
 
 export function itemName(item: ProductionItem, faction?: Faction): string {
   if (item.kind === 'Project') {

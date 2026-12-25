@@ -87,6 +87,7 @@ To find the full entry for a line, search `docs/learnings/` for the words in the
 - Order refusals stay English in the engine and in match keys (`AUTOMATION_NO_CHOICE`, `improvementReason` supply compares). Paint the already-parsed sentence for the player; do not translate the match key. [2026-12 "refusal paint after English parse"]
 - JavaScript `\b` is ASCII-only, so `/\bиз\b/` never matches a Russian goal count. Detect ` из ` (or the matched separator) when rewriting `7 из 5` to the cap. [2026-12 "js word boundary skips cyrillic"]
 - Resource and wonder display names follow the UI language; parsers of engine shortage and yield lines keep `ENGINE_RESOURCE_NAME`, `engineFixClause` and `ENGINE_WONDER_NAME`. Amounts match the Russian resource words without `\b`. [2026-12 "engine resource fix clause stays english"]
+- Catalog lookup splits every `.` in the key, so a JSON key cannot itself contain a dot (`u.Cataphract`). Nest those ids (`u.Cataphract` as `"u": { "Cataphract": "…" }`). [2026-12 "l10n catalog keys split on dots"]
 
 ## Web build, tests and deploy
 

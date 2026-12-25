@@ -5288,5 +5288,148 @@
       "line": "{name} +{n}%",
       "core": "{name} (+{n}%)"
     }
+  },
+  "card": {
+    "unitLine": {
+      "strength": "{strength} strength",
+      "range": ", {ranged} ranged · range {range}",
+      "anywhere": ", {ranged} ranged · strikes anywhere on the map",
+      "moves": ", {moves} moves"
+    },
+    "improve": {
+      "base": "Improves a worked tile owned by this city.",
+      "upgrade": " Becomes {article} {name} by itself with {tech}."
+    },
+    "upgrade": "{blurb}. Upgrades your {from}.",
+    "upgradeNeeds": "{blurb}. Upgrades your {from}. Needs {pop} population.",
+    "upgradesTo": "{blurb}. Upgrades to the {next}.",
+    "upgradesToTech": "{blurb}. Upgrades to the {next} with {tech}.",
+    "athensMarket": "Athens Markets yield +{now} Gold instead of +{was}.",
+    "nileWonder": "The Nile gives Egypt no Production. Only one empire can build this wonder, and its builder scores +{vp} VP while holding it.",
+    "germanyFactory": "The city keeps its Ruhr Foundry, and it still counts for {goal}.",
+    "mongolsMarket": "A city at least 8 tiles from your capital also earns +2 Gold, once for the Market and its upgrades.",
+    "project": {
+      "grow": "Surplus Food grows the city. Alone, it keeps growing; with a queued item after it, it grows once, then starts the next item.",
+      "standard": "While it runs, this city builds nothing else, and {pct}% of its Production comes out as {project} every turn. It never finishes: pick another item to stop it.",
+      "egypt": "While it runs, this city builds nothing else, and {pct}% of the city’s Food-made build progress comes out as {project} every turn. It never finishes: pick another item to stop it."
+    },
+    "short": {
+      "Mongols": {
+        "u": {
+          "Cataphract": "Also shoots, at range {range} with no return fire; a shot cannot take a city. Replaces Cataphract."
+        }
+      },
+      "Sparta": {
+        "u": {
+          "Spearman": "{strength} strength, {moves} moves. Replaces Spearman."
+        },
+        "b": {
+          "Agoge": "Units trained here start at level 2, and veterans retire here for Honour the Veterans."
+        }
+      }
+    },
+    "piece": {
+      "Byzantium": {
+        "u": {
+          "Pikeman": "Tagmatic Soldier replaces Pikeman: 162 Production, {strength} strength, 2 moves. Needs Feudalism. Phalangite upgrade costs 84 Gold."
+        }
+      },
+      "Celts": {
+        "u": {
+          "Phalangite": "Celtic charge infantry of the Classical era. Built to attack, not hold ground. +{bonus}% strength against mounted units."
+        }
+      },
+      "Inca": {
+        "u": {
+          "Archer": "Inca slinger. Strikes from {range} tiles away, and the target can't hit back."
+        },
+        "b": {
+          "Roadworks": "Friendly units resting here heal +{heal} health faster."
+        }
+      }
+    },
+    "unique": {
+      "Switzerland": "Alpine Redoubt replaces Walls: 120 Production, +15 city strength in the Ancient era, adjusted by era. Needs Masonry.",
+      "India": "Revenue Office replaces Market: 60 Production, +3 Gold. Needs Currency. Only India can build the Imperial Diwan after every owned city has one.",
+      "Byzantium": "Tagmatic Soldier replaces Pikeman: 162 Production, {strength} strength, 2 moves. Needs Feudalism. Phalangite upgrade costs 84 Gold.",
+      "Germany": "Ruhr Foundry replaces Forge: 320 Production, +6 Production. Needs Iron Working. Upgrades a Workshop in a city of 4 or more. Needs Iron.",
+      "Mongols": "Keshig replaces Cataphract: {cost} Production, {strength} strength, {ranged} ranged · range {range}, {moves} moves.",
+      "Sparta": "Spartan Hoplite replaces Spearman: 80 Production, 20 strength, 2 moves. Military units trained at the Agoge start one level higher.",
+      "Athens": "Lyceum replaces Library: 70 Production, +5 Science. Needs Writing.",
+      "Egypt": "Royal Granary replaces Granary: 50 Food, +3 Food total.",
+      "Rome": "Legionary replaces the Phalangite: a city it founds starts at population 2. Castrum replaces Walls: 100 Production, +10 city strength. Needs Masonry. Upgrading a melee unit here restores 50 health.",
+      "Russia": "Cossack replaces Cavalry: +{homeland}% combat strength in or next to own territory. Zemstvo replaces Mill: 200 Production, +4 Food, +1 Production. Needs Feudalism.",
+      "Inca": "Warak'aq replaces the Archer: +{slinger}% ranged strength from Hills. Tambos replaces Roadworks: {cost} Food, +1 Food. Needs Engineering. Links cities within {range} tiles ({rail} with Railways). Friendly units resting here heal +{heal} health faster."
+    },
+    "unit": {
+      "Scout": "Fast explorer. Finds ruins and rivals.",
+      "Settler": "Founds a new city. A city needs 2 population to train one, and loses 1 population when it does.",
+      "Spearman": "The spear line of the Ancient era. +{bonus}% strength against mounted units.",
+      "Phalangite": "The pike phalanx of the Classical era. +{bonus}% strength against mounted units.",
+      "Pikeman": "The pike line of the Medieval era. +{bonus}% strength against mounted units.",
+      "Musketman": "The musket line of the Renaissance. +{bonus}% strength against mounted units.",
+      "Rifleman": "The rifle line of the Industrial era. +{bonus}% strength against mounted units.",
+      "TrenchInfantry": "The trench line of the Machine Age. +{bonus}% strength against mounted units.",
+      "Infantry": "Stronger than Trench Infantry.",
+      "MechanisedInfantry": "Modern infantry in armoured carriers.",
+      "HunterKiller": "A four-legged armed autonomous robot.",
+      "Archer": "Strikes from 2 tiles away, and the target can't hit back.",
+      "CompositeArcher": "Classical composite bow. Strikes from 2 tiles away, and the target can't hit back.",
+      "Crossbowman": "Medieval crossbow line. Strikes from 2 tiles away, and the target can't hit back.",
+      "Arquebusier": "Renaissance gunpowder line. Strikes from 2 tiles away, and the target can't hit back.",
+      "FieldCannon": "Industrial gun line. Strikes from 2 tiles away, and the target can't hit back.",
+      "Howitzer": "Machine Age gun line. Fires over terrain from 2 tiles away. Its built-in Siege does full damage to Walls up to level V.",
+      "Artillery": "World War gun line. Fires over terrain at visible targets. Its built-in Siege does full damage to Walls up to level VI.",
+      "RocketArtillery": "Modern rocket launchers. Fire over terrain from {range} tiles away. Their built-in Siege does full damage to Walls up to level VII.",
+      "CombatDrone": "Future strike drones. Quick, and fire over terrain at visible targets. Their built-in Siege does full damage to Walls up to level VIII.",
+      "Horseman": "Riders of the Ancient era: +{bonus}% strength charging ranged units, −{penalty}% charging a city. Harrying: charges overtake fleeing enemies.",
+      "Cataphract": "Riders of the Classical era: +{bonus}% strength charging ranged units, −{penalty}% charging a city. Harrying: charges overtake fleeing enemies.",
+      "Knight": "Riders of the Medieval era: +{bonus}% strength charging ranged units, −{penalty}% charging a city. Harrying: charges overtake fleeing enemies.",
+      "Cuirassier": "Riders of the Renaissance era: +{bonus}% strength charging ranged units, −{penalty}% charging a city. Harrying: charges overtake fleeing enemies.",
+      "Cavalry": "Riders of the Industrial era: +{bonus}% strength charging ranged units, −{penalty}% charging a city. Harrying: charges overtake fleeing enemies.",
+      "EarlyTank": "The first armour, of the Machine Age. +{bonus}% strength charging ranged units, with no penalty charging a city.",
+      "Tank": "Armour of the World War era.",
+      "MainBattleTank": "Armour of the Modern era, stronger than the Tank.",
+      "AutonomousArmour": "Armour of the Future era, stronger than the Main Battle Tank.",
+      "Biplane": "Its targets can't hit back, but it does {city}% damage to city health. Stays in a city's hangar.",
+      "Fighter": "Its targets can't hit back. Stays in a city's hangar.",
+      "JetFighter": "Its targets can't hit back. Stays in a city's hangar.",
+      "Bomber": "Its targets can't hit back, and it gets +{siege} against city health. Stays in a city's hangar.",
+      "JetBomber": "Its targets can't hit back, and it gets +{siege} against city health. Stays in a city's hangar.",
+      "StealthFighter": "The only aircraft that stops a Stealth Bomber. Stays in a city's hangar.",
+      "StealthBomber": "Its targets can't hit back, and it gets +{siege} against city health. Stays in a city's hangar."
+    },
+    "building": {
+      "RiceStorehouse": "Not available to any people yet",
+      "Granary": "+2 Food",
+      "Workshop": "+2 Production",
+      "Market": "+3 Gold",
+      "ImperialDiwan": "India only: build after every owned city has a Revenue Office. Whoever holds its city scores 2 VP.",
+      "Library": "+3 Science",
+      "Walls": "+10 city strength. Hits land on the Walls first; the city fires at enemies within 2 tiles.",
+      "Supermarket": "+4 Food, on top of the Granary and Mill",
+      "WallsOfConstantinople": "Byzantium, first capital only: bigger Walls, growing each era, mending after {quiet} turns unattacked. {vp} VP while they stand; lost with the city.",
+      "AirDefence": "Stops one enemy air strike on this city each turn. Stealth Bombers pass it.",
+      "Mill": "+3 Food",
+      "Forge": "+3 Production",
+      "Agoge": "Spartan military units trained here start one level higher. Veterans retire here to Honour the Veterans.",
+      "ResearchLab": "+6 Science, on top of the Library and University",
+      "University": "+4 Science",
+      "Bank": "+4 Gold",
+      "StockExchange": "+6 Gold, on top of the Market and Bank",
+      "Factory": "+5 Production",
+      "UpgradeWalls": "Adds +10% to this city's era-scaled Walls bar (up to +50%) and repairs damaged Walls right away.",
+      "MaribDam": "Only one can exist. Its city gains +1 Food, and its builder scores +1 VP while holding it.",
+      "GreatLibrary": "Only one can exist. Gives +1 Science and +1 VP to its builder while held; build it in a city with a Library.",
+      "GrandCanal": "Only one can exist. Its city gains +2 Gold, and its builder scores +1 VP while holding it.",
+      "VenetianArsenal": "Only one can exist. Its city gains +2 Production, and its builder scores +1 VP while holding it.",
+      "SuezCanal": "Only one can exist. Gives +2 Gold and +1 VP to its builder while held; needs two Banks, one in its city.",
+      "HighlandParkFordPlant": "Only one can exist. Gives +3 Production and +1 VP to its builder while held; build it in a city with a Factory.",
+      "BletchleyPark": "Only one can exist. Its city gains +3 Science, and its builder scores +1 VP while holding it.",
+      "KennedySpaceCenter": "Only one can exist. Its city gains +3 Science, and its builder scores +1 VP while holding it.",
+      "Fab18": "Only one can exist. Its city gains +4 Production, and its builder scores +1 VP while holding it.",
+      "YamRelayStation": "Each Mongol empire gets one. It lays roads to every city on the map, and whoever holds its tile scores {vp} VP.",
+      "Roadworks": "+1 Gold. Builds roads to cities within 8 tiles, or 12 once you know Railways, including cities founded later. Rivals can use them too."
+    }
   }
 }
