@@ -194,6 +194,19 @@ async function main() {
   const nodeLicence = join(dirname(process.execPath), 'LICENSE');
   if (existsSync(nodeLicence)) copyFileSync(nodeLicence, join(RELEASE, 'runtime', 'LICENSE-node.txt'));
   for (const name of ['Legatum.vbs', 'Legatum.cmd', 'README.txt']) copyFileSync(join(ROOT, 'tools', 'release', 'windows', name), join(RELEASE, name));
+  // The one-click shortcut: Legatum, with the game's icon, starting Legatum.vbs. Made here, on the build PC,
+  // because a .lnk is a binary file. Without PowerShell the release still works: Legatum.vbs starts it too.
+  const shortcut = spawnSync('powershell.exe', ['-NoProfile', '-Command', `
+    $s = (New-Object -ComObject WScript.Shell).CreateShortcut('${join(RELEASE, 'Legatum.lnk').replaceAll("'", "''")}')
+    $s.TargetPath = 'C:\\Windows\\System32\\wscript.exe'
+    $s.Arguments = '"${join(RELEASE, 'Legatum.vbs').replaceAll("'", "''")}"'
+    $s.WorkingDirectory = '${RELEASE.replaceAll("'", "''")}'
+    $s.IconLocation = '${join(RELEASE, 'web', 'favicon.ico').replaceAll("'", "''")},0'
+    $s.Description = 'Legatum'
+    $s.Save()
+  `], { shell: false, encoding: 'utf8', timeout: 60000 });
+  if (existsSync(join(RELEASE, 'Legatum.lnk'))) say('  ярлык Legatum.lnk создан (запуск игры одним щелчком; можно скопировать на рабочий стол)');
+  else warn(`ярлык не создался${shortcut.stderr ? `: ${shortcut.stderr.trim().split(/\r?\n/)[0]}` : ''}; запускайте через Legatum.vbs`);
   say(`  release/windows/Legatum: ${(size(RELEASE) / 1048576).toFixed(0)} МБ, фильмы ${films}`);
 
   step('9. Проверка собранного сервера');

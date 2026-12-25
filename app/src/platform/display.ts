@@ -7,6 +7,8 @@
 // Install uses the browser's own prompt (`beforeinstallprompt`), which fires once at load on browsers that
 // can install the site from its manifest (public/manifest.webmanifest); it is kept here until Settings asks.
 import { create } from 'zustand';
+import { inPackagedApp } from './app';
+import { safeGetItem, safeSetItem } from './storage';
 
 interface InstallPromptEvent extends Event { prompt(): Promise<unknown>; userChoice?: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 type KeyboardLock = { lock?(keys?: string[]): Promise<void>; unlock?(): void };
@@ -31,8 +33,14 @@ interface DisplayState {
 
 export const useDisplay = create<DisplayState>(() => ({ fullscreen: false, installPrompt: null }));
 
-/** Enter or leave full screen. Never throws: a refusal (no user gesture, a policy) leaves the window as it was. */
+/** Where the choice of full screen is remembered for the next launch: the packaged apps, not the website. */
+const remembersFullscreen = (): boolean => inPackagedApp();
+const FULLSCREEN_PREF = 'legatum.display.fullscreen.v1';
+
+/** Enter or leave full screen. Never throws: a refusal (no user gesture, a policy) leaves the window as it was.
+ * The packaged apps keep the choice for their next launch (restoreFullscreen). */
 export async function setFullscreen(on: boolean): Promise<void> {
+  if (remembersFullscreen()) safeSetItem('local', FULLSCREEN_PREF, on ? 'on' : 'off');
   try {
     if (on && !document.fullscreenElement) {
       await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
@@ -44,6 +52,23 @@ export async function setFullscreen(on: boolean): Promise<void> {
   } catch {
     // Refused: the fullscreenchange listener keeps the store true to the window.
   }
+}
+
+/** Enter full screen again when the last session left it on: at once, or, where the browser wants a gesture first,
+ * at the first tap, click or key. Call once, at start. */
+export function restoreFullscreen(): void {
+  if (!remembersFullscreen() || safeGetItem('local', FULLSCREEN_PREF) !== 'on') return;
+  if (!fullscreenSupported() || document.fullscreenElement) return;
+  const enter = () => { void setFullscreen(true); };
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+    .then(() => keyboard()?.lock?.(['Escape']))
+    .catch(() => {
+      const once = () => {
+        for (const type of ['pointerdown', 'keydown', 'touchstart']) document.removeEventListener(type, once);
+        enter();
+      };
+      for (const type of ['pointerdown', 'keydown', 'touchstart']) document.addEventListener(type, once, { once: true });
+    });
 }
 
 /** Show the browser's install prompt. The prompt can be used once, so it is dropped whatever the answer. */
