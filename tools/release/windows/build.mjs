@@ -87,34 +87,61 @@ async function main() {
   const have = (name, command, hint) => {
     const found = version(command);
     if (found) say(`  ${name}: ${found}`);
-    else { missing.push(`${name} — ${hint}`); say(`  ${name}: НЕ НАЙДЕН`); }
+    else { missing.push({ name, command, hint }); say(`  ${name}: НЕ НАЙДЕН`); }
     return found;
   };
-  have('git', 'git', 'установите Git с https://git-scm.com/download/win');
-  have('Node.js', 'node', 'установите Node.js 22 или новее с https://nodejs.org (файл .msi)');
+  const gitFound = !!have('git', 'git', 'установите Git с https://git-scm.com/download/win');
+  const nodeFound = !!have('Node.js', 'node', 'установите Node.js 22 или новее с https://nodejs.org (файл .msi)');
   const cargo = have('cargo', 'cargo', 'установите Rust: скачайте и запустите rustup-init.exe с https://rustup.rs');
-  have('wasm-pack', 'wasm-pack', 'в командной строке выполните: cargo install wasm-pack');
+  have('wasm-pack', 'wasm-pack', 'батник сам установит его через cargo install wasm-pack');
   if (cargo) {
     const targetLib = read('rustc', ['--print', 'target-libdir', '--target', 'wasm32-unknown-unknown']);
     if (targetLib && existsSync(targetLib)) say('  target wasm32-unknown-unknown: установлен');
-    else { missing.push('target wasm32-unknown-unknown — в командной строке выполните: rustup target add wasm32-unknown-unknown'); say('  target wasm32-unknown-unknown: НЕ УСТАНОВЛЕН'); }
+    else missing.push({ name: 'wasm32-unknown-unknown', command: 'rustup', hint: 'батник сам выполнит rustup target add wasm32-unknown-unknown' });
   }
   if (Number(process.versions.node.split('.')[0]) < 22) warn(`Node.js ${process.version}: рассчитано на Node.js 22 или новее, сборка может не получиться`);
-  if (!findBrowser()) warn('не найден Microsoft Edge или Google Chrome: релиз соберётся, но на этом ПК его нечем будет запустить');
-  if (missing.length) {
-    say('\nНе хватает:');
-    for (const item of missing) say(`  - ${item}`);
-    say('\nУстановите недостающее, откройте новое окно командной строки и запустите build-release.bat ещё раз.');
-    fail('инструменты не готовы');
-  }
 
-  step('2. Очистка прошлой сборки');
+  // The build PC needs nothing done by hand where a quiet installer exists: wasm-pack and the wasm target come
+  // from cargo/rustup, and Git from winget (Windows 10/11), which asks for the administrator's permission itself.
+  let reopenAfterInstall = false;
+  if (missing.length) {
+    step('2. Установка недостающих инструментов');
+    for (const item of [...missing]) {
+      if (item.command === 'rustup' && cargo && await run('rustup target add wasm32-unknown-unknown', 'rustup', ['target', 'add', 'wasm32-unknown-unknown'])) {
+        say('  target wasm32-unknown-unknown: установлен');
+        missing.splice(missing.indexOf(item), 1);
+      } else if (item.command === 'wasm-pack' && cargo) {
+        say('  устанавливаю wasm-pack (компилируется из исходников, это занимает несколько минут)…');
+        if (await run('cargo install wasm-pack', 'cargo', ['install', 'wasm-pack', '--locked'])) {
+          say('  wasm-pack: установлен');
+          missing.splice(missing.indexOf(item), 1);
+        }
+      } else if (item.command === 'git' && version('winget')) {
+        say('  устанавливаю Git через winget (Windows может спросить разрешение администратора)…');
+        if (await run('winget install Git.Git', 'winget', ['install', '--id', 'Git.Git', '-e', '--silent', '--accept-package-agreements', '--accept-source-agreements'])) reopenAfterInstall = true;
+      }
+    }
+    if (reopenAfterInstall) {
+      say('\nУстановлено то, что вступает в силу только в новом окне (PATH обновляется при его открытии).');
+      say('Закройте это окно, откройте новое и запустите build-release.bat ещё раз.');
+      fail('установка закончена, нужен новый запуск');
+    }
+    if (missing.length) {
+      say('\nНе удалось установить автоматически:');
+      for (const item of missing) say(`  - ${item.name} — ${item.hint}`);
+      say('\nУстановите недостающее, откройте новое окно командной строки и запустите build-release.bat ещё раз.');
+      fail('инструменты не готовы');
+    }
+  }
+  if (!findBrowser()) warn('не найден Microsoft Edge или Google Chrome: релиз соберётся, но на этом ПК его нечем будет запустить');
+
+  step('3. Очистка прошлой сборки');
   for (const dir of [join(ROOT, 'app', 'src', 'wasm-pkg'), join(ROOT, 'app', 'dist'), RELEASE]) {
     say(`  удаляю ${dir}`);
     rmSync(dir, { recursive: true, force: true });
   }
 
-  step('3. Движок (WebAssembly)');
+  step('4. Движок (WebAssembly)');
   if (process.env.LEGATUM_WASM_NO_OPT === '1') say('  wasm-opt отключён (LEGATUM_WASM_NO_OPT=1)');
   const wasm = await run('wasm-pack build', 'wasm-pack', [
     'build', 'crates/wasm', '--target', 'web', '--profile', 'wasm-release',
@@ -125,14 +152,14 @@ async function main() {
   if (!existsSync(join(ROOT, 'app', 'src', 'wasm-pkg', 'legatum_bg.wasm'))) fail('после сборки нет app/src/wasm-pkg/legatum_bg.wasm');
   say(`  готово: ${(statSync(join(ROOT, 'app', 'src', 'wasm-pkg', 'legatum_bg.wasm')).size / 1048576).toFixed(1)} МБ`);
 
-  step('4. Зависимости веб-интерфейса');
+  step('5. Зависимости веб-интерфейса');
   if (existsSync(join(ROOT, 'app', 'node_modules'))) say('  app/node_modules уже есть — npm ci пропущен');
   else if (!await run('npm ci', 'npm', ['ci'], { cwd: join(ROOT, 'app') })) fail('npm ci не удалось (см. сообщения выше; нужна сеть до реестра npm)');
 
-  step('5. Лицензии сторонних компонентов');
+  step('6. Лицензии сторонних компонентов');
   if (!await run('third-party-licenses', 'node', ['../tools/release/third-party-licenses.mjs'], { cwd: join(ROOT, 'app') })) fail('не получились лицензионные уведомления (см. сообщения выше)');
 
-  step('6. Веб-сборка (офлайн, без relay)');
+  step('7. Веб-сборка (офлайн, без relay)');
   const appVersion = JSON.parse(readFileSync(join(ROOT, 'app', 'package.json'), 'utf8')).version;
   const commit = read('git', ['rev-parse', '--short=7', 'HEAD']) || 'local';
   const web = await run('vite build', 'npm', ['run', 'build'], {
@@ -150,7 +177,7 @@ async function main() {
   for (const name of ['media', '_headers', '404.html']) rmSync(join(dist, name), { recursive: true, force: true });
   if (!await run('check-dist-refs', 'node', ['../tools/release/check-dist-refs.mjs', 'dist'], { cwd: join(ROOT, 'app') })) fail('в сборке есть ссылка на отсутствующий файл (см. выше)');
 
-  step('7. Список сборки и фильмы');
+  step('8. Список сборки и фильмы');
   // What the iPhone app reads; empty: no relay, no uploads, no accounts.
   const label = `Version ${appVersion} · windows ${commit}`;
   writeFileSync(join(dist, 'app-config.json'), `${JSON.stringify({ gamesUrl: '', accountsUrl: '', relayUrl: '', buildLabel: label })}\n`);
@@ -176,7 +203,7 @@ async function main() {
     else { warn('фильмы не скачались с cinematics.playlegatum.com: игра покажет карточки эпох без роликов. Проверьте сеть и соберите ещё раз.'); rmSync(join(dist, 'cinematics'), { recursive: true, force: true }); }
   }
 
-  step('8. Папка релиза');
+  step('9. Папка релиза');
   const size = (dir) => {
     let total = 0;
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -209,7 +236,7 @@ async function main() {
   else warn(`ярлык не создался${shortcut.stderr ? `: ${shortcut.stderr.trim().split(/\r?\n/)[0]}` : ''}; запускайте через Legatum.vbs`);
   say(`  release/windows/Legatum: ${(size(RELEASE) / 1048576).toFixed(0)} МБ, фильмы ${films}`);
 
-  step('9. Проверка собранного сервера');
+  step('10. Проверка собранного сервера');
   const port = await freePort();
   const dataDir = join(OUT, 'smoke-data');
   const server = spawn(process.execPath, [join(RELEASE, 'server', 'server.cjs'), '--root', join(RELEASE, 'web'), '--port', String(port), '--no-open'], {

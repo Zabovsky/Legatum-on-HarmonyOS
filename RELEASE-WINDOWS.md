@@ -6,15 +6,18 @@
 
 ## Что требуется
 
-На ПК, **где собирают** (после `git clone` ничего кроме этого не нужно — ни bash, ни Python, ни DevEco):
+На ПК, **где собирают** (после `git clone` ничего руками ставить не обязательно — батник сам установит то, что
+ставится тихо: wasm-pack и wasm-target через cargo, Git и Node.js через winget; winget спросит разрешение
+администратора, а после установки Git/Node нужно закрыть окно и запустить батник ещё раз, PATH обновляется в
+новом окне):
 
-| Инструмент | Версия | Где взять |
+| Инструмент | Версия | Если ставить руками |
 |---|---|---|
 | Git | любой | <https://git-scm.com/download/win> |
-| Node.js | 22 или новее | <https://nodejs.org> (файл `.msi`) |
+| Node.js | 22 или новее (LTS) | <https://nodejs.org> (файл `.msi`) |
 | Rust | 1.98.1 (репозиторий сам переключит на нужную версию) | <https://rustup.rs> → `rustup-init.exe` |
-| target `wasm32-unknown-unknown` | | в командной строке: `rustup target add wasm32-unknown-unknown` |
-| wasm-pack | | в командной строке: `cargo install wasm-pack` |
+| target `wasm32-unknown-unknown` | | батник выполнит сам: `rustup target add wasm32-unknown-unknown` |
+| wasm-pack | | батник выполнит сам: `cargo install wasm-pack --locked` |
 | Edge или Chrome | любой из двух | обычно уже есть |
 
 Первый раз нужно соединение с интернетом: `npm ci` качает пакеты, `cargo` — исходники крейтов, `wasm-pack` —
@@ -26,8 +29,9 @@
 
 Двойной щелчок по `build-release.bat` в корне репозитория (или `build-release.bat` в командной строке).
 
-Батник проверяет инструменты и пишет по-русски, чего не хватает. Затем сам делает всё то же, что bash-скрипты
-сайта (`scripts/build-wasm.sh` → `scripts/build-web.sh` → `tools/release/app-dist.sh`), через
+Батник проверяет инструменты и по-русски сообщает, чего не хватает, а что может — устанавливает сам (wasm-pack и
+wasm-target через cargo, Git через winget; Node.js ставит через winget ещё до сборки). Затем делает всё то же, что
+bash-скрипты сайта (`scripts/build-wasm.sh` → `scripts/build-web.sh` → `tools/release/app-dist.sh`), через
 `tools/release/windows/build.mjs`:
 
 1. движок WebAssembly (`crates/wasm` → `app/src/wasm-pkg`);
