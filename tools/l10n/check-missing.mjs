@@ -5,7 +5,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const AREAS = ['ui', 'report', 'guide', 'advisor', 'factions', 'names'];
 const LANGS = ['en', 'ru'];
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -38,17 +37,8 @@ function jsonFiles(lang) {
 }
 
 function loadLang(lang) {
-  const files = jsonFiles(lang);
-  const extra = files.filter((name) => !AREAS.includes(name));
-  const missing = AREAS.filter((name) => !files.includes(name));
-  if (extra.length || missing.length) {
-    const parts = [];
-    if (missing.length) parts.push(`missing files: ${missing.map((n) => `${lang}/${n}.json`).join(', ')}`);
-    if (extra.length) parts.push(`unexpected files: ${extra.map((n) => `${lang}/${n}.json`).join(', ')}`);
-    throw new Error(parts.join('; '));
-  }
   const keys = new Map();
-  for (const area of AREAS) {
+  for (const area of jsonFiles(lang)) {
     const file = `${lang}/${area}.json`;
     const parsed = JSON.parse(readFileSync(join(l10nDir, file), 'utf8'));
     const flat = new Map();
@@ -62,6 +52,12 @@ const errors = [];
 let catalogs;
 try {
   catalogs = Object.fromEntries(LANGS.map((lang) => [lang, loadLang(lang)]));
+  const [first, ...others] = LANGS;
+  for (const lang of others) {
+    const mine = jsonFiles(lang);
+    for (const name of jsonFiles(first)) if (!mine.includes(name)) throw new Error(`missing files: ${lang}/${name}.json`);
+    for (const name of mine) if (!jsonFiles(first).includes(name)) throw new Error(`unexpected files: ${lang}/${name}.json`);
+  }
 } catch (error) {
   console.error(`check-missing: ${error instanceof Error ? error.message : error}`);
   process.exit(1);

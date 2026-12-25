@@ -2,29 +2,30 @@
 // only the strings the player sees go through t(). No i18next.
 // Language names on the Settings switch stay in their own language (Русский, English).
 
-import enAdvisor from '../../../l10n/en/advisor.json' with { type: 'json' };
-import enFactions from '../../../l10n/en/factions.json' with { type: 'json' };
-import enGuide from '../../../l10n/en/guide.json' with { type: 'json' };
-import enNames from '../../../l10n/en/names.json' with { type: 'json' };
-import enReport from '../../../l10n/en/report.json' with { type: 'json' };
-import enUi from '../../../l10n/en/ui.json' with { type: 'json' };
-import ruAdvisor from '../../../l10n/ru/advisor.json' with { type: 'json' };
-import ruFactions from '../../../l10n/ru/factions.json' with { type: 'json' };
-import ruGuide from '../../../l10n/ru/guide.json' with { type: 'json' };
-import ruNames from '../../../l10n/ru/names.json' with { type: 'json' };
-import ruReport from '../../../l10n/ru/report.json' with { type: 'json' };
-import ruUi from '../../../l10n/ru/ui.json' with { type: 'json' };
-
 export type Lang = 'en' | 'ru';
 
 export const LANG_STORAGE_KEY = 'legatum.lang.v1';
 export const DEFAULT_LANG: Lang = 'ru';
 
 type CatalogTree = { readonly [key: string]: string | CatalogTree };
+type CatalogFile = Record<string, CatalogTree | string>;
+
+// Every `l10n/<lang>/<area>.json` is one catalog area named after its file, so separate parts of the
+// localization each own a file and never edit the same one.
+const EN_FILES = import.meta.glob<CatalogFile>('../../../l10n/en/*.json', { eager: true, import: 'default' });
+const RU_FILES = import.meta.glob<CatalogFile>('../../../l10n/ru/*.json', { eager: true, import: 'default' });
+
+function areas(files: Record<string, CatalogFile>): Record<string, CatalogTree> {
+  const out: Record<string, CatalogTree> = {};
+  for (const [path, data] of Object.entries(files)) {
+    out[path.slice(path.lastIndexOf('/') + 1, -'.json'.length)] = data;
+  }
+  return out;
+}
 
 const CATALOGS: Record<Lang, Record<string, CatalogTree>> = {
-  en: { ui: enUi, report: enReport, guide: enGuide, advisor: enAdvisor, factions: enFactions, names: enNames },
-  ru: { ui: ruUi, report: ruReport, guide: ruGuide, advisor: ruAdvisor, factions: ruFactions, names: ruNames },
+  en: areas(EN_FILES),
+  ru: areas(RU_FILES),
 };
 
 const listeners = new Set<() => void>();
