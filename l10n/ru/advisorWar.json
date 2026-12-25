@@ -1,0 +1,136 @@
+{
+  "counted": {
+    "unitOne": "военный юнит",
+    "unitMany": "военных юнитов",
+    "unitFew": "военных юнита"
+  },
+  "word": {
+    "haveOne": "имеет",
+    "haveMany": "имеют",
+    "gold": "золота"
+  },
+  "openCity": {
+    "clickLink": "{press}: «{open}».",
+    "again": "{press}: {city} ещё раз, чтобы открыть город.",
+    "more": "{press}: {city} — ещё {n}, чтобы открыть город."
+  },
+  "army": {
+    "title": "Усилите армию",
+    "why": "Очки армии: у {rival} — {them}, у вас — {mine}. Они рядом, и на слабую армию легко напасть.",
+    "step": "Стройте военные юниты или {walls} в приграничных городах."
+  },
+  "war": {
+    "titleDefend": "Защитите {city}",
+    "titleDeclaredOne": "{people} объявляет войну",
+    "titleDeclaredMany": "{people} объявляют войну",
+    "whyDeclared": "Ваша команда в войне с {people}. Защищайте {city}.",
+    "whyNear": "У {people} рядом с {city} — {n} {units}."
+  },
+  "build": {
+    "buildItem": "Строить: {item}.",
+    "buildMilitary": "Постройте военный юнит.",
+    "buildArticle": "Строить: {item}."
+  },
+  "early": {
+    "moveToward": "Подведите военные юниты к {city}.",
+    "have": "В {range} клетках от города у вас {n} {units}: {tail}",
+    "tailItBeside": "поставьте его рядом с {city}.",
+    "tailThemBeside": "поставьте их рядом с {city}.",
+    "tailItInto": "введите его в {city}.",
+    "tailOneInto": "одного введите в {city}, остальных поставьте рядом.",
+    "titleDeclaredOne": "{people} объявляет войну",
+    "titleDeclaredMany": "{people} объявляют войну",
+    "whyArmy": "{force} — рядом с {city}. Если все они атакуют разом, прогноз для {city}: {forecast}.",
+    "stands": "стоит",
+    "stand": "стоят",
+    "is": "",
+    "whyNoArmy": "В {range} клетках от {city} врага не видно. Из ваших городов этот ближе всех к нему.",
+    "buildDefender": "Постройте защитника или {walls}."
+  },
+  "heal": {
+    "titleHere": "Лечение: {unit}",
+    "titleBack": "Отведите {unit} лечиться",
+    "why": "На своей территории юниты лечатся быстрее. Сильно раненый юнит может погибнуть с одного удара.",
+    "stepHealCity": "Выберите «{heal}» или двигайтесь к {city}.",
+    "stepHealTerritory": "Выберите «{heal}» или уйдите на свою территорию.",
+    "stepMoveTerritory": "Уйдите на свою территорию, чтобы подлечиться."
+  },
+  "air": {
+    "struck": "Авиация {people} нанесла удар с воздуха.",
+    "hasAircraft": "У {people} есть авиация.",
+    "titleUpgrade": "Улучшите: {unit}",
+    "titleDefend": "Защититесь от ударов с воздуха",
+    "titleResearch": "Исследуйте {tech} против авиации",
+    "whyStealth": "У {people} — малозаметные бомбардировщики. Их перехватывают только {to} в {range} клетках от своего города.",
+    "whyDefence": "{threat} {defence} прикрывает свой город от ударов с воздуха.",
+    "whyFighters": "{threat} {to} перехватывают налёты в {range} клетках от своего города.",
+    "whyTech": "{threat} {tech} открывает: {what}.",
+    "unlocksFighters": "истребители, они перехватывают налёты в {range} клетках",
+    "unlocksDefence": "ПВО для защиты ваших городов",
+    "stepSelect": "{press}: {city}{times}, чтобы выбрать {unit}.",
+    "times": " ({n})",
+    "stepUpgrade": "{press} «{upgrade}» → {to}."
+  },
+  "siege": {
+    "walls": "У {city} — {walls} уровня {level}.",
+    "them": "ним",
+    "it": "нему",
+    "titleResearch": "Исследуйте {tech}, чтобы ломать стены",
+    "whyResearch": "{walls} {tech} даёт осаду: с ней урон по {targetWalls} выше.",
+    "titleEquip": "Возьмите осаду, чтобы ломать стены",
+    "whyFull": "{walls} С осадой юнит бьёт по {them} в полную силу.",
+    "whyMore": "{walls} С осадой урон по {them} выше, а в полную силу — по {targetWalls} не выше уровня {level}.",
+    "titleIron": "Добудьте железо для осады",
+    "whyIron": "{walls} На юнит нужна 1 свободная единица железа.",
+    "titleHome": "Возьмите осаду на своей территории",
+    "whyHome": "{walls} Осаду ставят только на своей территории."
+  },
+  "research": {
+    "planPath": "{press} «{research}» и проложите путь к {tech}."
+  },
+  "food": {
+    "title": "{city} голодает",
+    "whyLoses": "{city} теряет {n} еды за ход{tail}.",
+    "tail": " и потеряет жителя через {n} {turns}",
+    "turnOne": "ход",
+    "turnMany": "ходов",
+    "turnFew": "хода",
+    "whyUses": "{city} тратит еды больше, чем производит."
+  },
+  "count": {
+    "barbarians": "у варваров {n} {units}",
+    "enemies": "{n} {units} противника",
+    "owner": "у {of} {n} {units}"
+  },
+  "support": {
+    "title": "Поддержите {city}",
+    "whyFirst": "Рядом с {city} — {count}. {unit} может поддержать город вместо атаки.",
+    "whyAgain": "Рядом с {city} — {count}. {unit} может снова поддержать город.",
+    "detail": "Поддерживающие остаются на своей клетке, делят урон города и все отвечают ударом. Если гарнизон падёт, его место займёт один из них. Поддержка длится один ход."
+  },
+  "defender": {
+    "titleBuy": "Купить защитника для {city}",
+    "whyBuy": "Рядом с {city} — {count}, и защищает город только гарнизон. Купленный там юнит ближнего боя поддержит город в этот же ход.",
+    "stepBuy": "{press} «{buy}» рядом с {item}.",
+    "titleBuild": "Добавьте защитника рядом с {city}",
+    "whyBuild": "Рядом с {city} — {count}, и защищает город только гарнизон. Юнит рядом с {city} поддержит его при атаке.",
+    "stepBuild": "Строить: {item}. Появится рядом с {city}."
+  },
+  "garrison": {
+    "title": "Освободите армию",
+    "why": "Завоёванный город удерживает часть вашей армии, пока вы воюете с {people}. Мир освободит её.",
+    "step": "Подумайте о «{peace}» с {people} в «{diplomacy}»."
+  },
+  "resource": {
+    "reasonShort": "Не хватает: {r} — нужен для {item}.",
+    "reasonNone": "У вас нет {of}, а этот ресурс нужен юнитам и зданиям.",
+    "titleBuy": "Купить клетку с {of} у {city}",
+    "whyBuy": "{reason} {city} может купить её за {price} {gold}, затем улучшите клетку.",
+    "stepBuyTile": "{press}: «{action}».",
+    "stepTile": "{press} клетку с {of}.",
+    "titleFound": "Основать город рядом с {of}",
+    "whyFound": "{reason} Рядом с {city} есть ничья клетка с {r}. Город рядом захватит её и улучшит.",
+    "stepSend": "Отправьте {unit} основать город рядом с {of}.",
+    "stepSettler": "Постройте {unit}, затем основайте город рядом с {of}."
+  }
+}

@@ -1,0 +1,173 @@
+{
+  "title": "Turn report",
+  "category": {
+    "losses": "Losses",
+    "attack": "Under attack",
+    "diplomacy": "Diplomacy",
+    "discoveries": "Discoveries",
+    "victory": "Victory race",
+    "combat": "Combat",
+    "cities": "Cities",
+    "science": "Research",
+    "economy": "Economy",
+    "movement": "Movement",
+    "orders": "Orders"
+  },
+  "tone": {
+    "good": "Good for you",
+    "bad": "Bad for you"
+  },
+  "chip": {
+    "bad": {
+      "one": "bad",
+      "few": "bad",
+      "many": "bad"
+    },
+    "good": {
+      "one": "good",
+      "few": "good",
+      "many": "good"
+    },
+    "other": {
+      "one": "other",
+      "few": "other",
+      "many": "other"
+    }
+  },
+  "lastTurn": {
+    "label": "Turn report",
+    "labelTurn": "Turn report · T{n}",
+    "openTitle": "Open the turn report (L)",
+    "closeTitle": "Close the turn report (L)",
+    "noneTitle": "No report yet: one appears when this turn ends"
+  },
+  "stepper": {
+    "group": "Turn",
+    "turn": "Turn {n} · {calendar}",
+    "previous": "Previous turn: turn {n}",
+    "previousTitle": "Turn {n} ([)",
+    "noEarlier": "No earlier report",
+    "keptTitle": "Reports are kept for the last {n} {turns}",
+    "next": "Next turn: turn {n}",
+    "nextTitle": "Turn {n} (])",
+    "latest": "This is the latest report",
+    "latestTitle": "Latest report"
+  },
+  "age": {
+    "one": "{n} turn ago",
+    "few": "{n} turns ago",
+    "many": "{n} turns ago"
+  },
+  "filter": {
+    "toggle": "Filter",
+    "mine": "Mine",
+    "team": "Team",
+    "all": "Everyone",
+    "hidden": "{n} hidden"
+  },
+  "close": {
+    "aria": "Close report",
+    "title": "Close (Esc, or L)"
+  },
+  "empty": {
+    "all": "Nothing happened on turn {n}.",
+    "filtered": "Nothing to report with these filters."
+  },
+  "line": {
+    "showUnlock": "Show the unlock card again",
+    "showScoreCheck": "Show the score check again",
+    "showEra": "Show the era card again",
+    "mapFrom": "Show on the map, with an arrow from the attacker",
+    "map": "Show on the map",
+    "showMap": "Show on map",
+    "showCard": "Show card",
+    "scoreCheck": "Show score check",
+    "ledger": "Score ledger",
+    "diplomacy": "Open Diplomacy"
+  },
+  "foot": {
+    "before": "Reopen any time: ",
+    "in": " in This Turn,",
+    "or": " or "
+  },
+  "page": {
+    "title": "Game report",
+    "back": "Back to the result",
+    "viewMap": "View the map",
+    "summary": "Summary",
+    "overTime": "Over time",
+    "battles": "Battles",
+    "standings": "Final standings",
+    "won": "Won the game",
+    "fell": "Fell on turn {n}",
+    "stillStanding": "Still standing",
+    "fallen": "Fallen",
+    "score": "Score",
+    "keyEvents": "Key events",
+    "yourStory": "Your story",
+    "turn": "Turn {n}",
+    "measure": "Measure",
+    "chart": "{label} of every empire over the game",
+    "target": "VP each turn · target {n}",
+    "decided": "The score decided the game. ",
+    "atEnd": "At the end",
+    "warsKeyBefore": " wars · ",
+    "warsKeyAfter": " cities taken and lost",
+    "warsCities": "Wars and cities",
+    "tally": "{wars}, {taken}, {lost}",
+    "war": {
+      "one": "war",
+      "few": "wars",
+      "many": "wars"
+    },
+    "taken": {
+      "one": "city taken",
+      "few": "cities taken",
+      "many": "cities taken"
+    },
+    "lost": {
+      "one": "lost",
+      "few": "lost",
+      "many": "lost"
+    },
+    "noWars": "No wars were fought this game."
+  },
+  "metric": {
+    "vp": {
+      "label": "VP",
+      "note": "VP at the end of each turn"
+    },
+    "cities": {
+      "label": "Cities",
+      "note": "Cities held at the end of each turn"
+    },
+    "territory": {
+      "label": "Territory",
+      "note": "Tiles owned at the end of each turn"
+    },
+    "population": {
+      "label": "Population",
+      "note": "Population of all cities"
+    },
+    "production": {
+      "label": "Production",
+      "note": "Production made by all cities each turn"
+    },
+    "science": {
+      "label": "Science",
+      "note": "Science produced each turn"
+    },
+    "techs": {
+      "label": "Technologies",
+      "note": "Technologies known at the end of each turn"
+    },
+    "gold": {
+      "label": "Gold",
+      "note": "Gold in the treasury at the end of each turn"
+    },
+    "army": {
+      "label": "Army points",
+      "note": "Army points at the end of each turn"
+    }
+  }
+}

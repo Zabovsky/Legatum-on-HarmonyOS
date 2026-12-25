@@ -15,7 +15,7 @@ import type {
 } from './types';
 // The attribute lets Node's ESM loader (Playwright specs import data.ts) load it, as Vite does.
 import coreRules from './rules.generated.json' with { type: 'json' };
-import { catalogText, getLanguage, t } from './l10n';
+import { catalogText, getLanguage, t, type CatalogVars } from './l10n';
 import { displayName, liveNames, optionalDisplayName, pluralOfUnitName } from './l10n/display';
 import { formatNumber } from './l10n/numbers';
 import { peopleAdjective, peopleName } from './l10n/people';
@@ -490,14 +490,16 @@ export interface FactionInfo {
   glyph: string;
 }
 
-const factionInfo = (id: string, name: string, motto: string, ability: string, unique: string, goal: string, weakness: string): FactionInfo => {
+/** One faction's tooltip. `texts` is read on every access, so the lines follow the UI language; the heraldry URLs are fixed. */
+const factionInfo = (faction: Faction, texts: () => Omit<FactionInfo, 'name' | 'rule' | 'crest' | 'glyph'>, crest: string, glyph: string): FactionInfo => {
+  const { motto, ability, unique, goal, weakness } = texts();
   const info: FactionInfo = {
-    name, motto, ability, unique, goal, weakness,
-    rule: `${ability}${unique ? ` Unique piece: ${unique}` : ''} Weakness: ${weakness}`,
-    crest: new URL(`./assets/heraldry/raster/crest-${id}-512.png`, import.meta.url).href,
-    glyph: new URL(`./assets/heraldry/glyph-${id}.svg`, import.meta.url).href,
+    name: faction, motto, ability, unique, goal, weakness,
+    rule: `${ability}${unique ? ` ${t('factions.rule.unique')} ${unique}` : ''} ${t('factions.rule.weakness')} ${weakness}`,
+    crest,
+    glyph,
   };
-  Object.defineProperty(info, 'name', { enumerable: true, configurable: true, get: () => peopleName(name) });
+  Object.defineProperty(info, 'name', { enumerable: true, configurable: true, get: () => peopleName(faction) });
   return info;
 };
 
@@ -554,7 +556,6 @@ export const uniquePieceGain = (faction: Faction, sameAs?: string): string => {
   const piece = UNIQUE_PIECE[faction];
   return piece ? [sameAs ? `${piece.effect}, ${sameAs}` : piece.effect, ...piece.rules.map((r) => r.replace(/\.$/, ''))].join('. ') : '';
 };
-const BYZANTIUM_LEGIONARY = uniquePieceText(UNIQUE_PIECE.Byzantium);
 /** Byzantium's rule break, Buy a city (core `buy_city`, rules 85): the card's rule; the Guide prints `byzantiumBuyCityDetail`. */
 export const BYZANTIUM_BUY_CITY = 'Buy a bordering rival city with Gold. The Gold goes to its owner.';
 /** Its price, the fall of Constantinople (core `buy_city::capital_fall`). */
@@ -833,34 +834,147 @@ export const factionGoalTerms = (faction: Faction): string => {
   if (faction === 'Byzantium') return `+${goalVp(faction)} VP while the Walls stand`;
   return `+${goalVp(faction)} VP ${g.held ? `while you hold ${g.heldItem ?? 'it'}` : g.live ? 'while held' : 'once, kept for good'}`;
 };
-/** The goal as one line (the picker, the Guide). */
-const goalLine = (faction: Faction): string => {
-  const g = FACTION_GOAL[faction];
-  if (faction === 'Byzantium' || faction === 'Rome' || faction === 'Egypt') return `${g.name}: ${g.detail()}.`;
-  return `${g.name}: ${g.detail()} (+${goalVp(faction)} ${g.held ? `VP while you hold ${g.heldItem ?? 'it'}` : g.live ? 'VP while held' : 'VP once, kept for good'}).`;
-};
 
 export const FLOWER_WARS = 'Flower Wars: when Aztec melee units help kill an enemy military unit and survive, the nearest Aztec city gains +1 population (no barbarians or Scouts).';
 export const AZTEC_NO_HORSES = RULES.aztecNoHorses;
 export const HORSE_MOUNTED = RULES.horseMounted as UnitKind[];
 /** Core `data::is_horse_mounted`: pre-Modern horse-mounted units (Horseman through Cavalry; not armour). */
 export const isHorseMounted = (kind: UnitKind): boolean => HORSE_MOUNTED.includes(kind);
-export const FACTION_INFO: Record<Faction, FactionInfo> = {
-  Egypt: factionInfo('egypt', 'Egypt', 'The river builds everything.', `Egyptian cities get +${RULES.egyptNileFoodPercent - 100}% Food. Food beyond what their people eat builds whatever the city is working on, units and Settlers included${RULES.egyptNileBuildPercent === 100 ? '' : `: ${RULES.egyptNileBuildPercent} progress for every 100 Food`}.`, uniquePieceText(UNIQUE_PIECE.Egypt, 'Egypt'), goalLine('Egypt'), "Egypt has no Production. A city that is building doesn't grow: switch it to Grow to grow it."),
-  Aztecs: factionInfo('aztecs', 'Aztecs', 'War feeds the city. Torches carry the New Fire.', FLOWER_WARS, '', goalLine('Aztecs'), AZTEC_NO_HORSES + '.'),
-  Switzerland: factionInfo("switzerland", "Switzerland", "Guard the passes. Keep the accounts.", `${swissTollRule()} ${swissInterestRule()} ${SWISS_CHEAP_BUYS}`, uniquePieceText(UNIQUE_PIECE.Switzerland), goalLine('Switzerland'), `Military unit upkeep is triple: 3 Gold a turn instead of 1. ${SWISS_CAPTURE_RULE}`),
-  India: factionInfo("india", "India", "Akbar's regional courts bind a populous empire.", `Cities can be founded 3 tiles apart. +1 Food in every city. Each other Indian city within ${RULES.indiaNetworkRadius} tiles adds ${RULES.indiaNetworkPercentPerCity}% to Food and Production. A city with a Revenue Office pays no city upkeep.`, uniquePieceText(UNIQUE_PIECE.India), goalLine('India'), `Corruption cuts all four city yields by ${RULES.indiaYieldPercentPerHex}% per tile beyond ${RULES.indiaCapitalRadius} from the capital, up to 100%. Production never falls below 3.`),
-  Byzantium: factionInfo("byzantium", "Byzantium", "Hold Constantinople.", BYZANTIUM_BUY_CITY, BYZANTIUM_LEGIONARY, goalLine('Byzantium'), BYZANTIUM_COLLAPSE),
-  Germany: factionInfo("germany", "Germany", "Coal, steel, and skilled hands.", `Your strategic deposits supply twice as much. Your Gold and Science projects pay more: ${RULES.germanyProjectGoldPercent}% and ${RULES.germanyProjectSciencePercent}% of a city’s Production. Other empires get ${RULES.projectGoldPercent}% and ${RULES.projectSciencePercent}%.`, uniquePieceText(UNIQUE_PIECE.Germany), goalLine('Germany'), 'Each Production building in a German city costs 1 Food.'),
-  Celts: factionInfo("celts", "Celts", "Raid, burn and move on.", `A sack takes ${RULES.celtsSackGoldPerPopulation} Gold per population and raises a warband camp. Barbarians don't attack the Celts.`, '', goalLine('Celts'), `Celts burn the cities they capture, except original capitals. A city you founded comes home intact when you retake it. Each barbarian camp within ${RULES.celtsWarbandFeedRadius} tiles of your cities costs ${RULES.celtsWarbandFeedGold} Gold a turn.`),
-  Mongols: factionInfo("mongols", "Mongols", "Across the steppe, news travels.", "Military units, Scouts too, get +1 move. Settlers keep 2 moves. Start with a Horseman instead of a Spearman. Horse-mounted units cost 33% less Production and Gold. A city with a Market at least 8 tiles from your capital earns +2 Gold.", uniquePieceText(UNIQUE_PIECE.Mongols), goalLine('Mongols'), "Mongol military units get no defence bonus from terrain, though fortifying still works. The Mongols never build or upgrade Walls, and a city they capture loses its Walls."),
-  Sparta: factionInfo("sparta", "Sparta", "Train in the agoge. Hold the line.", `Spartan military units start at level 1, gain experience 50% faster, and alone can reach level 6, Spartan Veteran. Each level adds ${RULES.promotion.strengthPercent}% to a unit's strength. Hoplites gain +${HOPLITE_PHALANX_STRENGTH} strength next to another Hoplite. The melee line fights at full strength when wounded. Capturing a city fully heals Spartan melee units within 2 tiles.`, uniquePieceText(UNIQUE_PIECE.Sparta), goalLine('Sparta'), `Settlers and non-military buildings cost 50% more Production, except Walls and its upgrades and the Agoge.`),
-  Athens: factionInfo("athens", "Athens", "Debate in the agora. Study at the Lyceum.", "Every ruin also gives you 20 Science.", uniquePieceText(UNIQUE_PIECE.Athens), goalLine('Athens'), `Markets yield only +1 Gold instead of +3, at the normal ${RULES.buildingStats.Market.cost} Production cost. A rival that captures one of your cities gets one free technology you know and it lacks (once per city for each rival).`),
-  Rome: factionInfo('rome', 'Rome', 'Serve the legion. Earn the land.', 'A full-health melee veteran (level 1 or higher) can found a city; the unit is consumed.', 'Legionary replaces the Phalangite: a city it founds starts at population 2. ' + uniquePieceText(UNIQUE_PIECE.Rome), goalLine('Rome'), 'Rome cannot train or buy Settlers.'),
-  Russia: factionInfo('russia', 'Russia', 'Endless land. Endless levies.', 'Mass Conscription: land military units (melee, ranged, mounted; not Scouts or Aircraft) cost 50% Production and 50% Gold.', `Cossack replaces Cavalry: +${RULES.cossackHomelandPercent}% combat strength in or next to own territory. ` + uniquePieceText(UNIQUE_PIECE.Russia), goalLine('Russia'), `Every land military unit requires city population 2+, consumes 1 population on training or purchase, and fights at −${RULES.russiaConscriptPenaltyPercent}% combat strength.`),
-  Inca: factionInfo('inca', 'Inca', 'Stone, roads, and full granaries — no coin.', `Mit'a moneyless economy: unit upgrades cost 0 Gold, and zero Gold upkeep for armies, cities, or Alliances. Start with a Warak'aq instead of a Spearman. All Inca units spend 1 move to enter Hills or Forest, plus any river crossing cost.`, `Warak'aq replaces the Archer: +${RULES.specialUnitNumbers.warakaqHillsBonusPercent}% ranged strength from Hills. ` + uniquePieceText(UNIQUE_PIECE.Inca), goalLine('Inca'), `The Inca use no Gold; they pay the Tribute in Food. Each military unit beyond the first two costs ${RULES.incaMitaArmyFoodUpkeep} Food per turn from their cities.`),
+/** One sentence of the faction tooltips (`factions` area of the catalog), in the UI language. */
+const factionText = (key: string, vars?: CatalogVars): string => t(`factions.${key}`, vars);
+/** A unit's display name in the plural ("Settlers", "Поселенцы"). */
+const unitPluralName = (kind: UnitKind): string => catalogText(`names.unitPlural.${kind}`) ?? UNIT_NAME[kind];
+/** A faction's renamed building as its own people name it ("Revenue Office"). */
+const ownBuildingName = (faction: Faction, building: BuildingKind): string => itemName({ kind: 'Building', building }, faction);
+const wallsName = (): string => itemName({ kind: 'Building', building: 'Walls' });
 
+/** Each faction's motto, ability, unique piece, goal and weakness, built in the current UI language. */
+const FACTION_TEXT: Record<Faction, () => Omit<FactionInfo, 'name' | 'rule' | 'crest' | 'glyph'>> = {
+  Egypt: () => {
+    const rate = RULES.egyptNileBuildPercent === 100 ? '' : factionText('Egypt.nileRate', { build: RULES.egyptNileBuildPercent });
+    return {
+      motto: factionText('Egypt.motto'),
+      ability: factionText('Egypt.nile', { nile: RULES.egyptNileFoodPercent - 100, rate }),
+      unique: uniquePieceText(UNIQUE_PIECE.Egypt, 'Egypt'),
+      goal: factionText('Egypt.goal', { tombTurns: RULES.tombTurns, vp: goalVp('Egypt') }),
+      weakness: factionText('Egypt.noProduction', { grow: itemName({ kind: 'Project', project: 'Grow' }) }),
+    };
+  },
+  Aztecs: () => ({
+    motto: factionText('Aztecs.motto'),
+    ability: factionText('Aztecs.flowerWars'),
+    unique: '',
+    goal: factionText('Aztecs.goal', { pop: RULES.swarmPopulation, vp: goalVp('Aztecs') }),
+    weakness: factionText('Aztecs.noHorsesDetail'),
+  }),
+  Switzerland: () => ({
+    motto: factionText('Switzerland.motto'),
+    ability: `${factionText('Switzerland.toll', { pop: RULES.swissTollPopulation })} ${factionText('Switzerland.interest', { threshold: RULES.swissInterestThreshold })} ${factionText('Switzerland.cheapBuys')}`,
+    unique: uniquePieceText(UNIQUE_PIECE.Switzerland),
+    goal: factionText('Switzerland.goal', { gold: fmtInt(factionGoalTarget('Switzerland')), vp: goalVp('Switzerland') }),
+    weakness: `${factionText('Switzerland.upkeep')} ${factionText('Switzerland.capture')}`,
+  }),
+  India: () => {
+    const office = ownBuildingName('India', 'Market');
+    const diwan = itemName({ kind: 'Building', building: 'ImperialDiwan' });
+    return {
+      motto: factionText('India.motto'),
+      ability: factionText('India.ability', { radius: RULES.indiaNetworkRadius, pct: RULES.indiaNetworkPercentPerCity, office }),
+      unique: uniquePieceText(UNIQUE_PIECE.India),
+      goal: factionText('India.goal', { office, diwan, vp: goalVp('India') }),
+      weakness: factionText('India.corruptionInfo', { pct: RULES.indiaYieldPercentPerHex, cap: RULES.indiaCapitalRadius }),
+    };
+  },
+  Byzantium: () => ({
+    motto: factionText('Byzantium.motto'),
+    ability: factionText('Byzantium.buyCity'),
+    unique: uniquePieceText(UNIQUE_PIECE.Byzantium),
+    goal: factionText('Byzantium.goal', { constantinople: BUILDING_NAME.WallsOfConstantinople, cost: BUILDING_STATS.WallsOfConstantinople.cost, vp: goalVp('Byzantium'), quiet: RULES.constantinopleWallsQuietTurns, rec: RULES.constantinopleWallsRecoveryPercent }),
+    weakness: factionText('Byzantium.collapse'),
+  }),
+  Germany: () => ({
+    motto: factionText('Germany.motto'),
+    ability: factionText('Germany.ability', { gold: RULES.germanyProjectGoldPercent, science: RULES.germanyProjectSciencePercent, goldBase: RULES.projectGoldPercent, scienceBase: RULES.projectSciencePercent }),
+    unique: uniquePieceText(UNIQUE_PIECE.Germany),
+    goal: factionText('Germany.goal', { foundry: pluralOfUnitName(ownBuildingName('Germany', 'Forge')) ?? ownBuildingName('Germany', 'Forge'), vp: goalVp('Germany') }),
+    weakness: factionText('Germany.foodCost'),
+  }),
+  Celts: () => {
+    const burn = factionText('Celts.burn');
+    const camps = { radius: RULES.celtsWarbandFeedRadius, gold: RULES.celtsWarbandFeedGold };
+    return {
+      motto: factionText('Celts.motto'),
+      ability: factionText('Celts.ability', { gold: RULES.celtsSackGoldPerPopulation, noAttack: factionText('Celts.noAttack') }),
+      unique: '',
+      goal: factionText('Celts.goal', { cool: RULES.wildCooldownTurns, gold: RULES.celtsWarbandFeedGold, vp: goalVp('Celts') }),
+      weakness: `${burn}${factionText('Celts.retake')} ${factionText('Celts.camps', camps)}`,
+    };
+  },
+  Mongols: () => {
+    const horse = { horseman: UNIT_NAME.Horseman, spearman: UNIT_NAME.Spearman };
+    return {
+      motto: factionText('Mongols.motto'),
+      ability: factionText('Mongols.ability', { move: factionText('Mongols.move', { scouts: unitPluralName('Scout') }), settlersKeep: factionText('Mongols.settlersKeep'), horse: factionText('Mongols.horse', horse), market: factionText('Mongols.market', { market: itemName({ kind: 'Building', building: 'Market' }) }) }),
+      unique: uniquePieceText(UNIQUE_PIECE.Mongols),
+      goal: factionText('Mongols.goal', { station: BUILDING_NAME.YamRelayStation, vp: goalVp('Mongols') }),
+      weakness: factionText('Mongols.weakness', { walls: wallsName() }),
+    };
+  },
+  Sparta: () => {
+    const shared = { settlers: unitPluralName('Settler'), walls: wallsName(), agoge: BUILDING_NAME.Agoge };
+    return {
+      motto: factionText('Sparta.motto'),
+      ability: factionText('Sparta.ability', { veteran: t('ui.unit.panel.rankSpartan'), pct: RULES.promotion.strengthPercent, hoplites: pluralOfUnitName(specialUnitName('Sparta')) ?? specialUnitName('Sparta'), phalanx: HOPLITE_PHALANX_STRENGTH }),
+      unique: uniquePieceText(UNIQUE_PIECE.Sparta),
+      goal: factionText('Sparta.goal', { target: factionGoalTarget('Sparta'), level: RULES.spartaRetireLevel, agoge: shared.agoge, vp: goalVp('Sparta') }),
+      weakness: factionText('Sparta.weakness', shared),
+    };
+  },
+  Athens: () => {
+    const market = itemName({ kind: 'Building', building: 'Market' });
+    const cost = BUILDING_STATS.Market.cost;
+    return {
+      motto: factionText('Athens.motto'),
+      ability: factionText('Athens.ruins'),
+      unique: uniquePieceText(UNIQUE_PIECE.Athens),
+      goal: factionText('Athens.goal', { techs: RULES.signalFreeTechs, vp: goalVp('Athens') }),
+      weakness: `${factionText('Athens.marketsInfo', { market, cost })} ${factionText('Athens.freeTechInfo')}`,
+    };
+  },
+  Rome: () => ({
+    motto: factionText('Rome.motto'),
+    ability: factionText('Rome.founder'),
+    unique: `${factionText('Rome.uniqueLead', { legionary: factionItemName('Rome', 'Phalangite') ?? 'Legionary', phalangite: UNIT_NAME.Phalangite })} ${uniquePieceText(UNIQUE_PIECE.Rome)}`,
+    goal: factionText('Rome.goal', { level: RULES.coloniaLevel, reach: RULES.coloniaBorderReach, vp: goalVp('Rome') }),
+    weakness: factionText('Rome.noSettlers', { settlers: unitPluralName('Settler') }),
+  }),
+  Russia: () => ({
+    motto: factionText('Russia.motto'),
+    ability: factionText('Russia.conscriptInfo'),
+    unique: `${factionText('Russia.uniqueLead', { cossack: factionItemName('Russia', 'Cavalry') ?? 'Cossack', cavalry: UNIT_NAME.Cavalry, homeland: RULES.cossackHomelandPercent })} ${uniquePieceText(UNIQUE_PIECE.Russia)}`,
+    goal: factionText('Russia.goal', { min: RULES.russiaScorchedEarthMinImprovements, vp: goalVp('Russia') }),
+    weakness: factionText('Russia.weakness', { pct: RULES.russiaConscriptPenaltyPercent }),
+  }),
+  Inca: () => ({
+    motto: factionText('Inca.motto'),
+    ability: factionText('Inca.mitaInfo', { start: factionText('Inca.warakaqInfo', { unit: specialUnitName('Inca'), spearman: UNIT_NAME.Spearman, hills: TERRAIN_NAME.Hills, forest: TERRAIN_NAME.Forest }) }),
+    unique: `${factionText('Inca.uniqueLead', { unit: specialUnitName('Inca'), archer: UNIT_NAME.Archer, slinger: RULES.specialUnitNumbers.warakaqHillsBonusPercent })} ${uniquePieceText(UNIQUE_PIECE.Inca)}`,
+    goal: factionText('Inca.goal', { food: RULES.incaGranariesNetFood, vp: goalVp('Inca') }),
+    weakness: factionText('Inca.tribute', { food: RULES.incaMitaArmyFoodUpkeep }),
+  }),
 };
+
+/** The faction tooltips. Every text is read in the UI language at access time; the heraldry URLs are fixed. */
+export const FACTION_INFO: Record<Faction, FactionInfo> = {} as Record<Faction, FactionInfo>;
+for (const faction of FACTIONS) {
+  const crest = new URL(`./assets/heraldry/raster/crest-${faction.toLowerCase()}-512.png`, import.meta.url).href;
+  const glyph = new URL(`./assets/heraldry/glyph-${faction.toLowerCase()}.svg`, import.meta.url).href;
+  Object.defineProperty(FACTION_INFO, faction, {
+    enumerable: true,
+    configurable: true,
+    get: () => factionInfo(faction, FACTION_TEXT[faction], crest, glyph),
+  });
+}
 
 /** Permanent award for the paid faction objective, matching core scoring. */
 export const factionGoalVp = (faction: Faction): number => goalVp(faction);

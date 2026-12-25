@@ -1,0 +1,136 @@
+{
+  "counted": {
+    "unitOne": "unit",
+    "unitMany": "units",
+    "unitFew": "units"
+  },
+  "word": {
+    "haveOne": "has",
+    "haveMany": "have",
+    "gold": "Gold"
+  },
+  "openCity": {
+    "clickLink": "{press} {open}.",
+    "again": "{press} {city} again to open it.",
+    "more": "{press} {city} {n} more times to open it."
+  },
+  "army": {
+    "title": "Build up your army",
+    "why": "Army points: {them} for {rival}, {mine} for you. They are close to you, and a weak army invites an attack.",
+    "step": "Build military units, or {walls} in your border cities."
+  },
+  "war": {
+    "titleDefend": "Defend {city}",
+    "titleDeclaredOne": "{people} declared war",
+    "titleDeclaredMany": "{people} declared war",
+    "whyDeclared": "{people} declared war on your team. Defend {city}.",
+    "whyNear": "{people} {have} {n} military {units} near {city}."
+  },
+  "build": {
+    "buildItem": "Build {item}.",
+    "buildMilitary": "Build a military unit.",
+    "buildArticle": "Build {item}."
+  },
+  "early": {
+    "moveToward": "Move military units toward {city}.",
+    "have": "You have {n} military {units} within {range} tiles: {tail}",
+    "tailItBeside": "move it beside {city}.",
+    "tailThemBeside": "move them beside {city}.",
+    "tailItInto": "move it into {city}.",
+    "tailOneInto": "move one into {city} and the rest beside it.",
+    "titleDeclaredOne": "{people} declared War",
+    "titleDeclaredMany": "{people} declared War",
+    "whyArmy": "{force} {verb} near {city}. If they all attack, {city} {is}{forecast}.",
+    "stands": "stands",
+    "stand": "stand",
+    "is": "is ",
+    "whyNoArmy": "You see no enemy army within {range} tiles of {city}. It is your closest city to them.",
+    "buildDefender": "Build a defender or {walls}."
+  },
+  "heal": {
+    "titleHere": "Heal your {unit}",
+    "titleBack": "Pull your {unit} back to heal",
+    "why": "Units heal faster in your territory. A badly hurt unit can die in one attack.",
+    "stepHealCity": "Use {heal}, or move toward {city}.",
+    "stepHealTerritory": "Use {heal} or move into your territory.",
+    "stepMoveTerritory": "Move into your territory to heal."
+  },
+  "air": {
+    "struck": "{people} struck from the air.",
+    "hasAircraft": "{people} {have} aircraft.",
+    "titleUpgrade": "Upgrade your {unit}",
+    "titleDefend": "Defend against air strikes",
+    "titleResearch": "Research {tech} for air defence",
+    "whyStealth": "{people} {have} Stealth Bombers. Only {to} intercept them, within {range} tiles of their city.",
+    "whyDefence": "{threat} {defence} guards its city from air strikes.",
+    "whyFighters": "{threat} {to} intercept air strikes within {range} tiles of their city.",
+    "whyTech": "{threat} {tech} unlocks {what}.",
+    "unlocksFighters": "Fighters to intercept strikes within {range} tiles",
+    "unlocksDefence": "Air Defence to guard your cities",
+    "stepSelect": "{press} {city}{times} to select your {unit}.",
+    "times": " {n} times",
+    "stepUpgrade": "{press} Upgrade to {to}."
+  },
+  "siege": {
+    "walls": "{city} has {walls} {level}.",
+    "them": "them",
+    "it": "it",
+    "titleResearch": "Research {tech} to break Walls",
+    "whyResearch": "{walls} {tech} lets you equip Siege, which does more damage to {targetWalls}.",
+    "titleEquip": "Equip Siege to break Walls",
+    "whyFull": "{walls} Siege lets a unit do full damage to {them}.",
+    "whyMore": "{walls} Siege lets a unit do more damage to {them}, and full damage to {targetWalls} up to level {level}.",
+    "titleIron": "Get Iron to equip Siege",
+    "whyIron": "{walls} Each unit needs 1 spare Iron to equip Siege.",
+    "titleHome": "Equip Siege at home",
+    "whyHome": "{walls} Siege is equipped in your own territory."
+  },
+  "research": {
+    "planPath": "{press} {research} and plan a path to {tech}."
+  },
+  "food": {
+    "title": "{city} is starving",
+    "whyLoses": "{city} loses {n} Food a turn{tail}.",
+    "tail": " and shrinks in {n} {turns}",
+    "turnOne": "turn",
+    "turnMany": "turns",
+    "turnFew": "turns",
+    "whyUses": "{city} uses more Food than it makes."
+  },
+  "count": {
+    "barbarians": "Barbarians have {n} {units}",
+    "enemies": "{n} enemy {units} are",
+    "owner": "{owner} {have} {n} {units}"
+  },
+  "support": {
+    "title": "Support {city}",
+    "whyFirst": "{count} near {city}. Your {unit} can support it instead of attacking.",
+    "whyAgain": "{count} near {city}. Your {unit} can support it again.",
+    "detail": "Supporters stay on their own tile, share the city's damage and all fight back. If the garrison falls, a supporter takes its place. Support lasts one turn."
+  },
+  "defender": {
+    "titleBuy": "Buy a defender for {city}",
+    "whyBuy": "{count} near {city}, and only its garrison defends it. A melee unit bought there supports it this turn.",
+    "stepBuy": "{press} Buy beside {item}.",
+    "titleBuild": "Add a defender beside {city}",
+    "whyBuild": "{count} near {city}, and only its garrison defends it. A unit beside {city} can support it when it is attacked.",
+    "stepBuild": "Build {item}. It appears beside {city}."
+  },
+  "garrison": {
+    "title": "Free your army",
+    "why": "A conquered city holds part of your army while you fight {people}. Peace would free it.",
+    "step": "Consider {peace} with {people} in {diplomacy}."
+  },
+  "resource": {
+    "reasonShort": "You are short of {r}: {item} needs it.",
+    "reasonNone": "You have no {of}, and some units and buildings need it.",
+    "titleBuy": "Buy the {of} tile near {city}",
+    "whyBuy": "{reason} {city} can buy it for {price} {gold}; then improve it.",
+    "stepBuyTile": "{press} {action}.",
+    "stepTile": "{press} the {of} tile.",
+    "titleFound": "Found a city near the {of}",
+    "whyFound": "{reason} There is unclaimed {r} near {city}. A city beside it can claim it and improve it.",
+    "stepSend": "Send your {unit} to found a city next to the {of}.",
+    "stepSettler": "Build a {unit}, then found a city next to the {of}."
+  }
+}

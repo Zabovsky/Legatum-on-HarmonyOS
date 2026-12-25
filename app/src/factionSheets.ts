@@ -3,20 +3,32 @@
 // FACTION_INFO entries in data.ts; where the exact wording already exists there (motto, goal, the
 // unique piece's stat line), this file points at it instead of retyping it, so a rule has one
 // wording. Ratings and the lore paragraph are new presentation, not duplicates of anything.
+// Every sentence is read from the catalog (`l10n/<lang>/factions.json`, area `factions`) in the UI
+// language; unit, building and technology names come from the display getters, never from the catalog.
 import {
-  FLOWER_WARS, AZTEC_NO_HORSES, BUILDING_STATS, INDIA_CAPITAL_RADIUS, INDIA_NETWORK_PERCENT_PER_CITY, INDIA_NETWORK_RADIUS, INDIA_YIELD_PERCENT_PER_HEX,
-  GERMANY_PROJECT_GOLD_PERCENT, GERMANY_PROJECT_SCIENCE_PERCENT, PROJECT_GOLD_PERCENT, PROJECT_SCIENCE_PERCENT, EGYPT_NILE_BUILD_PERCENT,
-  KESHIG_KIND, RULES, BYZANTIUM_BUY_CITY, BYZANTIUM_COLLAPSE, BYZANTIUM_COLLAPSE_DETAIL, byzantiumBuyCityDetail, SPECIAL_UNIT, TECH_NAME, UNIT_NAME, UNIT_STATS, specialUnitEdge, specialUnitName, factionGoalVp, itemName, swissInterestRule, swissTollRule, SWISS_CHEAP_BUYS, SWISS_CAPTURE_RULE, unitStatsFor,
+  BUILDING_STATS, INDIA_CAPITAL_RADIUS, INDIA_NETWORK_PERCENT_PER_CITY, INDIA_NETWORK_RADIUS, INDIA_YIELD_PERCENT_PER_HEX,
+  KESHIG_KIND, RULES, SPECIAL_UNIT, TECH_NAME, UNIT_NAME, UNIT_STATS, specialUnitEdge, specialUnitName, factionGoalVp, itemName, unitStatsFor,
+  FACTIONS, TERRAIN_NAME,
 } from './data';
+import { pluralOfUnitName } from './l10n/display';
+import { catalogText, t, type CatalogVars } from './l10n';
 import { pieceAgainst } from './pieceCompare';
-import type { BuildingKind, Faction, ProductionItem, TechId } from './types';
+import type { BuildingKind, Faction, ProductionItem, TechId, UnitKind } from './types';
 
 /** Tiles from the capital at which an Indian city's Food, Gold and Science reach zero. */
 const indiaZeroAt = INDIA_CAPITAL_RADIUS + 100 / INDIA_YIELD_PERCENT_PER_HEX;
 const keshig = unitStatsFor('Mongols', KESHIG_KIND);
-/** The row for a faction's special unit: what it replaces and the edge that sets it apart (the Guide prints it; the sheet shows the unit's card instead). */
+
+/** One sentence of the faction sheets and the faction tooltips. */
+const ft = (key: string, vars?: CatalogVars): string => t(`factions.${key}`, vars);
+/** A unit's display name in the plural ("Settlers", "Поселенцы"). */
+const unitPlural = (kind: UnitKind): string => catalogText(`names.unitPlural.${kind}`) ?? UNIT_NAME[kind];
+/** A faction's renamed building, as its own people name it ("Royal Granary"). */
+const ownBuilding = (faction: Faction, building: BuildingKind): string => itemName({ kind: 'Building', building }, faction);
+const specialUnitPlural = (faction: Faction): string => pluralOfUnitName(specialUnitName(faction)) ?? specialUnitName(faction);
+
 const specialRow = (faction: Faction, icon: string): FactionPair =>
-  ({ strength: `${specialUnitName(faction)} replaces the ${UNIT_NAME[SPECIAL_UNIT[faction]]}: ${specialUnitEdge(faction)}.`, strengthIcon: icon, onCard: true });
+  ({ strength: ft('sheet.specialRow', { unit: specialUnitName(faction), plain: UNIT_NAME[SPECIAL_UNIT[faction]], edge: specialUnitEdge(faction) }), strengthIcon: icon, onCard: true });
 
 interface FactionPair {
   /** The strength card (green): what the faction can do that others can't. */
@@ -89,7 +101,7 @@ const SPECIAL_BUILDINGS: Partial<Record<Faction, BuildingKind[]>> = {
 /** Rules a card must state because its numbers cannot: the Agoge's levels. */
 const BUILDING_RULE: Partial<Record<BuildingKind, string>> = { Agoge: BUILDING_STATS.Agoge.summary };
 
-const requiresText = (tech: TechId | null): string[] => tech ? [`Needs ${TECH_NAME[tech]}.`] : [];
+const requiresText = (tech: TechId | null): string[] => tech ? [ft('sheet.needs', { tech: TECH_NAME[tech] })] : [];
 
 const sheetCard = (faction: Faction, item: ProductionItem, text: string[]): SheetCard => {
   const against = pieceAgainst(faction, item);
@@ -107,187 +119,251 @@ export function sheetCards(faction: Faction): SheetCard[] {
   return cards;
 }
 
-export const FACTION_SHEETS: Record<Faction, FactionSheet> = {
-  Egypt: {
+const egyptSheet = (): FactionSheet => {
+  const rate = RULES.egyptNileBuildPercent === 100 ? '' : ft('Egypt.nileRate', { build: RULES.egyptNileBuildPercent });
+  const nile = RULES.egyptNileFoodPercent - 100;
+  return {
     tier: 'paid',
-    identity: 'The river builds everything',
-    lore: 'The Nile flood fed the builders of Egypt. In play, each city chooses between building with its Food and growing with it.',
+    identity: ft('Egypt.identity'),
+    lore: ft('Egypt.lore'),
     ratings: { aggression: 2, economy: 5, complexity: 5 },
     pairs: [
-      { strength: `Egyptian cities get +${RULES.egyptNileFoodPercent - 100}% Food, and surplus Food builds what the city is working on.`, strengthDetail: `Egyptian cities get +${RULES.egyptNileFoodPercent - 100}% Food. Food beyond what their people eat builds whatever the city is working on, units and Settlers included${EGYPT_NILE_BUILD_PERCENT === 100 ? '' : `: ${EGYPT_NILE_BUILD_PERCENT} progress for every 100 Food`}.`, price: "Egypt has no Production. A city that is building doesn't grow: switch it to Grow to grow it.", strengthIcon: 'yield-food', priceIcon: 'yield-production' },
-      { strength: 'Royal Granary replaces the Granary and gives +3 Food total.', strengthIcon: 'building-royalgranary', onCard: true },
+      { strength: ft('Egypt.nileShort', { nile }), strengthDetail: ft('Egypt.nile', { nile, rate }), price: ft('Egypt.noProduction', { grow: itemName({ kind: 'Project', project: 'Grow' }) }), strengthIcon: 'yield-food', priceIcon: 'yield-production' },
+      { strength: ft('Egypt.granary', { royal: ownBuilding('Egypt', 'Granary'), granary: itemName({ kind: 'Building', building: 'Granary' }) }), strengthIcon: 'building-royalgranary', onCard: true },
       specialRow('Egypt', 'unit-chariot-archer'),
     ],
-    counteredBy: 'Strike while it grows or builds the Royal Tomb, take its Food-rich sites, and fight its Chariot Archers in Forest or Hills.',
-  },
-  Rome: {
+    counteredBy: ft('Egypt.counteredBy', { unit: specialUnitPlural('Egypt'), forest: TERRAIN_NAME.Forest, hills: TERRAIN_NAME.Hills }),
+  };
+};
+
+const romeSheet = (): FactionSheet => {
+  const settlers = unitPlural('Settler');
+  const castrum = ft('Rome.castrum', { castrum: ownBuilding('Rome', 'Walls'), walls: itemName({ kind: 'Building', building: 'Walls' }) });
+  return {
     tier: 'paid',
-    identity: 'Veterans found cities',
-    lore: 'Roman veterans received land after military service. In play, each new city costs a seasoned soldier, leaving fewer defenders in the field.',
+    identity: ft('Rome.identity'),
+    lore: ft('Rome.lore'),
     ratings: { aggression: 5, economy: 2, complexity: 5 },
     pairs: [
-      { strength: 'A melee veteran at full health can found a city.', strengthDetail: 'A full-health melee veteran (level 1 or higher) can found a city; the unit is consumed.', price: 'Rome cannot train or buy Settlers.', strengthIcon: 'faction-rome', priceIcon: 'unit-settler' },
-      { strength: `Roman units gain +${RULES.romeBarbarianBonusPercent}% combat strength against barbarians. Clearing a camp on a valid site founds a city instead of paying Gold.`, price: 'Barbarians spawn more camps on Rome’s frontier and prefer raiding Roman cities.', strengthIcon: 'ui-camp', priceIcon: 'ui-camp' },
+      { strength: ft('Rome.founderShort'), strengthDetail: ft('Rome.founder'), price: ft('Rome.noSettlers', { settlers }), strengthIcon: 'faction-rome', priceIcon: 'unit-settler' },
+      { strength: ft('Rome.barbarians', { bonus: RULES.romeBarbarianBonusPercent }), price: ft('Rome.frontier'), strengthIcon: 'ui-camp', priceIcon: 'ui-camp' },
       specialRow('Rome', 'unit-legionary'),
-      { strength: 'Castrum replaces Walls. Upgrading a melee unit in its city restores 50 health.', strengthDetail: 'Castrum replaces Walls. Upgrading a melee unit in its city restores 50 health, up to full health, once per upgrade order.', strengthIcon: 'building-castrum', onCard: true },
+      { strength: `${castrum}.`, strengthDetail: `${castrum}${ft('Rome.castrumDetail')}.`, strengthIcon: 'building-castrum', onCard: true },
     ],
-    counteredBy: 'Wound a founder before the city appears, claim the site first, or attack the army left behind.',
-  },
-  Inca: {
+    counteredBy: ft('Rome.counteredBy'),
+  };
+};
+
+const incaSheet = (): FactionSheet => {
+  const food = RULES.incaMitaArmyFoodUpkeep;
+  const warakaq = { unit: specialUnitName('Inca'), spearman: UNIT_NAME.Spearman, hills: TERRAIN_NAME.Hills, forest: TERRAIN_NAME.Forest };
+  return {
     tier: 'paid',
-    identity: 'Moneyless labour economy',
+    identity: ft('Inca.identity'),
     beta: true,
-    lore: 'Tawantinsuyu ran without coinage: subjects paid mit\'a labour tax, stone roads linked the Andes, and state granaries fed the empire.',
+    lore: ft('Inca.lore'),
     ratings: { aggression: 3, economy: 5, complexity: 4 },
     pairs: [
-      { strength: `Mit'a: free unit upgrades, and 0 Gold upkeep for armies, cities, and Alliances.`, strengthDetail: `Unit upgrades cost 0 Gold, and armies, cities, and Alliances pay no Gold upkeep.`, price: `No Gold at all; each military unit past two costs ${RULES.incaMitaArmyFoodUpkeep} Food/turn from your cities.`, strengthIcon: 'yield-production', priceIcon: 'yield-food' },
-      { strength: `Start with a Warak'aq. Your units cross Hills and Forest for 1 move.`, strengthDetail: `Start with a Warak'aq instead of a Spearman. All Inca units spend 1 move to enter Hills or Forest (river crossings still add 1).`, strengthIcon: 'mark-move' },
-      { strength: `Tambos replaces Roadworks (${RULES.tambosCost} Production, ${RULES.tambosRange}/${RULES.railwaysTambosRange} tile range, +1 Food, +${RULES.tambosHealBonus} health heal).`, strengthIcon: 'building-roadworks', onCard: true },
+      { strength: ft('Inca.mita'), strengthDetail: ft('Inca.mitaDetail'), price: ft('Inca.noGold', { food }), strengthIcon: 'yield-production', priceIcon: 'yield-food' },
+      { strength: ft('Inca.warakaq', warakaq), strengthDetail: ft('Inca.warakaqDetail', warakaq), strengthIcon: 'mark-move' },
+      { strength: ft('Inca.tambos', { tambos: ownBuilding('Inca', 'Roadworks'), roadworks: itemName({ kind: 'Building', building: 'Roadworks' }), cost: RULES.tambosCost, range: RULES.tambosRange, rail: RULES.railwaysTambosRange, heal: RULES.tambosHealBonus }), strengthIcon: 'building-roadworks', onCard: true },
       specialRow('Inca', 'unit-archer'),
     ],
-    counteredBy: 'Raid their cities: the Inca can’t buy defenders. Make them raise armies, or take their Food cities.',
-  },
-  Aztecs: {
+    counteredBy: ft('Inca.counteredBy'),
+  };
+};
+
+const aztecSheet = (): FactionSheet => ({
+  tier: 'starter',
+  identity: ft('Aztecs.identity'),
+  lore: ft('Aztecs.lore'),
+  ratings: { aggression: 5, economy: 3, complexity: 2 },
+  pairs: [{ strength: ft('Aztecs.flowerWarsShort'), strengthDetail: ft('Aztecs.flowerWars'), price: ft('Aztecs.noHorses'), priceDetail: ft('Aztecs.noHorsesDetail'), strengthIcon: 'milestone-twenty-population', priceIcon: 'unit-horseman' }, specialRow('Aztecs', 'unit-eaglewarrior')],
+  lose: ft('Aztecs.lose'),
+  counteredBy: ft('Aztecs.counteredBy'),
+});
+
+const swissSheet = (): FactionSheet => {
+  const strength = `${ft('Switzerland.toll', { pop: RULES.swissTollPopulation })} ${ft('Switzerland.interest', { threshold: RULES.swissInterestThreshold })}`;
+  const capture = ft('Switzerland.capture');
+  return {
     tier: 'starter',
-    identity: 'War feeds cities',
-    lore: 'From Tenochtitlan, a city of canals and causeways, the Mexica fought to take captives. At the New Fire ceremony, torches carried a renewed flame to the cities.',
-    ratings: { aggression: 5, economy: 3, complexity: 2 },
-    pairs: [{ strength: 'Flower Wars: when your melee units kill an enemy military unit, your nearest city gains +1 population.', strengthDetail: FLOWER_WARS, price: `You can't train horse-mounted units.`, priceDetail: AZTEC_NO_HORSES + '.', strengthIcon: 'milestone-twenty-population', priceIcon: 'unit-horseman' }, specialRow('Aztecs', 'unit-eaglewarrior')],
-    lose: 'Ranged armies and Walls deny you the melee victories that grow your cities.',
-    counteredBy: 'Keep your soldiers alive; contest the smaller cities after the rite.',
-  },
-  Switzerland: {
-    tier: 'starter',
-    identity: 'Alpine stewards of coin',
-    lore: 'Swiss communities guarded Alpine passes and later developed strong traditions of banking and public finance. In play, that wealth buys buildings and units cheaply but is exposed when a city falls.',
+    identity: ft('Switzerland.identity'),
+    lore: ft('Switzerland.lore'),
     ratings: { aggression: 1, economy: 5, complexity: 1 },
     pairs: [
-      { strength: `${swissTollRule()} ${swissInterestRule()}`, price: 'Military unit upkeep is triple: 3 Gold a turn instead of 1.', strengthIcon: 'yield-gold', priceIcon: 'unit-spearman' },
-      { strength: SWISS_CHEAP_BUYS, price: 'A rival that captures one of your cities takes part of your treasury.', priceDetail: SWISS_CAPTURE_RULE, strengthIcon: 'building-market', priceIcon: 'city' },
+      { strength, price: ft('Switzerland.upkeep'), strengthIcon: 'yield-gold', priceIcon: 'unit-spearman' },
+      { strength: ft('Switzerland.cheapBuys'), price: capture, priceDetail: capture, strengthIcon: 'building-market', priceIcon: 'city' },
       specialRow('Switzerland', 'unit-reislaufer'),
     ],
-    counteredBy: 'Capture their cities to take a share of their treasury.',
-  },
-  India: {
+    counteredBy: ft('Switzerland.counteredBy'),
+  };
+};
+
+const indiaSheet = (): FactionSheet => {
+  const office = ownBuilding('India', 'Market');
+  const market = itemName({ kind: 'Building', building: 'Market' });
+  const diwan = itemName({ kind: 'Building', building: 'ImperialDiwan' });
+  const corruption = { pct: INDIA_YIELD_PERCENT_PER_HEX, cap: INDIA_CAPITAL_RADIUS };
+  return {
     tier: 'starter',
-    identity: 'The regional courts',
-    lore: 'Akbar ruled a populous Mughal empire through provincial courts and a central treasury. Compact settlements grow quickly, but distant provinces resist the centre.',
+    identity: ft('India.identity'),
+    lore: ft('India.lore'),
     ratings: { aggression: 2, economy: 4, complexity: 4 },
     pairs: [
-      { strength: `A city gains ${INDIA_NETWORK_PERCENT_PER_CITY}% Food and Production for every other Indian city within ${INDIA_NETWORK_RADIUS} tiles.`, price: `Cities lose ${INDIA_YIELD_PERCENT_PER_HEX}% of their yields for every tile beyond ${INDIA_CAPITAL_RADIUS} from your capital.`, priceDetail: `Corruption cuts all four yields by ${INDIA_YIELD_PERCENT_PER_HEX}% per tile beyond ${INDIA_CAPITAL_RADIUS} from the capital. At ${indiaZeroAt} tiles its Food, Gold and Science reach zero, though Production never falls below 3.`, strengthIcon: 'city', priceIcon: 'capital' },
-      { strength: 'Cities can be founded 3 tiles apart, closer than anyone else. Every city gets +1 Food.', strengthIcon: 'yield-food' },
-      { strength: 'Revenue Office replaces the Market. Build one in every city to unlock the Imperial Diwan.', strengthDetail: `Revenue Office replaces the Market and keeps +3 Gold. Its city pays no city upkeep, but still counts toward the empire's city total. Build one in every owned city to unlock the Imperial Diwan; whoever holds its city scores ${factionGoalVp('India')} VP.`, strengthIcon: 'building-market-india', onCard: true },
+      { strength: ft('India.network', { pct: INDIA_NETWORK_PERCENT_PER_CITY, radius: INDIA_NETWORK_RADIUS }), price: ft('India.corruption', corruption), priceDetail: ft('India.corruptionDetail', { ...corruption, zero: indiaZeroAt }), strengthIcon: 'city', priceIcon: 'capital' },
+      { strength: ft('India.close'), strengthIcon: 'yield-food' },
+      { strength: ft('India.officeShort', { office, market, diwan }), strengthDetail: ft('India.officeDetail', { office, market, diwan, vp: factionGoalVp('India') }), strengthIcon: 'building-market-india', onCard: true },
       specialRow('India', 'unit-warelephant'),
     ],
-    counteredBy: 'Capture the Imperial Diwan to take its points. Contest the compact city network.',
-  },
-  Byzantium: {
+    counteredBy: ft('India.counteredBy', { diwan }),
+  };
+};
+
+const byzantiumSheet = (): FactionSheet => {
+  const collapse = ft('Byzantium.collapse');
+  return {
     tier: 'paid',
-    identity: 'Buys its empire',
-    lore: 'The eastern Roman Empire held Constantinople for a thousand years. It took the Armenian kingdoms of Vaspurakan in 1021 and Ani in 1045 when their kings ceded them for estates and titles.',
+    identity: ft('Byzantium.identity'),
+    lore: ft('Byzantium.lore'),
     ratings: { aggression: 2, economy: 3, complexity: 4 },
     pairs: [
-      { strength: BYZANTIUM_BUY_CITY, strengthDetail: byzantiumBuyCityDetail(), price: BYZANTIUM_COLLAPSE, priceDetail: BYZANTIUM_COLLAPSE_DETAIL, strengthIcon: 'yield-gold', priceIcon: 'capital' },
+      { strength: ft('Byzantium.buyCity'), price: collapse, priceDetail: ft('Byzantium.collapseDetail'), strengthIcon: 'yield-gold', priceIcon: 'capital' },
       specialRow('Byzantium', 'unit-tagmatic'),
     ],
-    counteredBy: 'Defend the cities next to Byzantium to raise their price, or go to War. Take Constantinople and you take every Byzantine city.',
-  },
-  Germany: {
+    counteredBy: ft('Byzantium.counteredBy'),
+  };
+};
+
+const germanySheet = (): FactionSheet => {
+  const projects = ft('Germany.projects', { gold: RULES.germanyProjectGoldPercent, science: RULES.germanyProjectSciencePercent });
+  return {
     tier: 'starter',
-    identity: 'Industry shapes the land',
-    lore: 'Nineteenth-century German-speaking lands became centres of engineering, coal and steel. Their workshops and foundries draw workers from farms to drive industry.',
+    identity: ft('Germany.identity'),
+    lore: ft('Germany.lore'),
     ratings: { aggression: 2, economy: 5, complexity: 1 },
     piecePairs: true,
     pairs: [
-      { strength: 'Ruhr Foundry: +6 Production (a Forge gives +3).', strengthIcon: 'building-foundry', onCard: true },
-      { price: 'Each Production building in a German city costs 1 Food.', priceIcon: 'yield-food' },
-      { strength: 'Your strategic deposits supply twice as much.', strengthIcon: 'resource-iron' },
-      { strength: `Your Gold and Science projects turn ${GERMANY_PROJECT_GOLD_PERCENT}% and ${GERMANY_PROJECT_SCIENCE_PERCENT}% of a city’s Production into Gold and Science.`, strengthDetail: `Your Gold and Science projects turn ${GERMANY_PROJECT_GOLD_PERCENT}% and ${GERMANY_PROJECT_SCIENCE_PERCENT}% of a city’s Production into Gold and Science. Other empires get ${PROJECT_GOLD_PERCENT}% and ${PROJECT_SCIENCE_PERCENT}%.`, strengthIcon: 'yield-gold' },
+      { strength: ft('Germany.foundry', { foundry: ownBuilding('Germany', 'Forge'), forge: itemName({ kind: 'Building', building: 'Forge' }) }), strengthIcon: 'building-foundry', onCard: true },
+      { price: ft('Germany.foodCost'), priceIcon: 'yield-food' },
+      { strength: ft('Germany.deposits'), strengthIcon: 'resource-iron' },
+      { strength: `${projects}.`, strengthDetail: `${projects}${ft('Germany.projectsOther', { goldBase: RULES.projectGoldPercent, scienceBase: RULES.projectSciencePercent })}`, strengthIcon: 'yield-gold' },
       specialRow('Germany', 'unit-panzer'),
     ],
-    counteredBy: 'Attack early, before their Production builds up.',
-  },
-  Celts: {
+    counteredBy: ft('Germany.counteredBy'),
+  };
+};
+
+const celtsSheet = (): FactionSheet => {
+  const burn = ft('Celts.burn');
+  const noAttack = ft('Celts.noAttack');
+  return {
     tier: 'paid',
-    identity: 'Communities of the land',
-    lore: 'Celtic-speaking peoples formed many communities across Europe, not one state. In play, warbands raid and burn rather than hold what they take.',
+    identity: ft('Celts.identity'),
+    lore: ft('Celts.lore'),
     ratings: { aggression: 4, economy: 3, complexity: 5 },
     pairs: [
-      { strength: `A sack carries off ${RULES.celtsSackGoldPerPopulation} Gold per population and raises a warband camp near the ruins.`, price: 'Celts burn the cities they capture, except original capitals.', priceDetail: 'Celts burn the cities they capture, except original capitals, which they keep. A city you founded comes home intact when you retake it.', strengthIcon: 'yield-gold', priceIcon: 'city' },
-      { strength: "Barbarians don't attack the Celts.", price: `Each barbarian camp within ${RULES.celtsWarbandFeedRadius} tiles of your cities costs ${RULES.celtsWarbandFeedGold} Gold a turn.`, strengthIcon: 'ui-camp', priceIcon: 'yield-gold' },
+      { strength: ft('Celts.sack', { gold: RULES.celtsSackGoldPerPopulation }), price: `${burn}.`, priceDetail: `${burn}${ft('Celts.burnDetail')}`, strengthIcon: 'yield-gold', priceIcon: 'city' },
+      { strength: noAttack, price: ft('Celts.camps', { radius: RULES.celtsWarbandFeedRadius, gold: RULES.celtsWarbandFeedGold }), strengthIcon: 'ui-camp', priceIcon: 'yield-gold' },
       specialRow('Celts', 'unit-gaesatae'),
     ],
-    counteredBy: 'Garrison your cities and build Walls: a sacked city is gone, but a held one costs the Celts their army.',
-  },
-  Mongols: {
+    counteredBy: ft('Celts.counteredBy', { walls: itemName({ kind: 'Building', building: 'Walls' }) }),
+  };
+};
+
+const mongolsSheet = (): FactionSheet => {
+  const walls = itemName({ kind: 'Building', building: 'Walls' });
+  const horse = { horseman: UNIT_NAME.Horseman, spearman: UNIT_NAME.Spearman };
+  return {
     tier: 'paid',
-    identity: 'Riders of the steppe',
-    lore: 'Mongol horse archers shot at full gallop; the yam relay network linked an empire.',
+    identity: ft('Mongols.identity'),
+    lore: ft('Mongols.lore'),
     ratings: { aggression: 4, economy: 2, complexity: 3 },
     pairs: [
-      { strength: 'Your military units, Scouts too, get +1 move.', price: 'Your units get no terrain defence. You never build or upgrade Walls.', strengthIcon: 'mark-move', priceIcon: 'fortify' },
-      { strength: 'Start with a Horseman instead of a Spearman. Horse-mounted units cost 33% less Production and Gold.', strengthDetail: 'Your starting military unit is a Horseman instead of a Spearman. Horse-mounted units (Horseman through Cavalry) cost 33% less Production and Gold.', strengthIcon: 'unit-horseman' },
-      { strength: `Horsemanship unlocks it. A Cataphract that can shoot, ${keshig.ranged} ranged strength, ${keshig.range} tiles.`, price: `A Keshig costs ${Math.floor((keshig.cost * RULES.mongolsHorseCostPercent) / 100)} Production.`, strengthIcon: 'unit-keshig', priceIcon: 'yield-production', onCard: true },
-      { strength: 'A city with a Market at least 8 tiles from your capital earns +2 Gold more.', strengthIcon: 'building-market' },
+      { strength: ft('Mongols.move', { scouts: unitPlural('Scout') }), price: ft('Mongols.noTerrainDefence', { walls }), strengthIcon: 'mark-move', priceIcon: 'fortify' },
+      { strength: ft('Mongols.horse', horse), strengthDetail: ft('Mongols.horseDetail', { ...horse, cavalry: UNIT_NAME.Cavalry }), strengthIcon: 'unit-horseman' },
+      { strength: ft('Mongols.keshig', { tech: TECH_NAME.Horsemanship, cataphract: UNIT_NAME.Cataphract, ranged: keshig.ranged, range: keshig.range }), price: ft('Mongols.keshigCost', { keshig: itemName({ kind: 'Unit', unit: KESHIG_KIND }, 'Mongols'), cost: Math.floor((keshig.cost * RULES.mongolsHorseCostPercent) / 100) }), strengthIcon: 'unit-keshig', priceIcon: 'yield-production', onCard: true },
+      { strength: `${ft('Mongols.market', { market: itemName({ kind: 'Building', building: 'Market' }) })}.`, strengthIcon: 'building-market' },
     ],
-    counteredBy: 'Attack their cities, which never have Walls. Hold behind Walls with Spearmen and Archers.',
-  },
-  Sparta: {
+    counteredBy: ft('Mongols.counteredBy', { walls, spearmen: unitPlural('Spearman'), archers: unitPlural('Archer') }),
+  };
+};
+
+const spartaSheet = (): FactionSheet => {
+  const shared = { settlers: unitPlural('Settler'), walls: itemName({ kind: 'Building', building: 'Walls' }), agoge: itemName({ kind: 'Building', building: 'Agoge' }) };
+  const price = ft('Sparta.price', shared);
+  return {
     tier: 'starter',
-    identity: 'Raised for war',
-    lore: 'Spartan citizens trained for war through the agoge and fought in disciplined hoplite formations, supported by coerced helot labour.',
+    identity: ft('Sparta.identity'),
+    lore: ft('Sparta.lore'),
     ratings: { aggression: 5, economy: 1, complexity: 3 },
     pairs: [
-      { strength: 'Your military units start at level 1, level up faster and can reach level 6.', strengthDetail: `Your military units start at level 1, gain experience 50% faster and can reach level 6, Spartan Veteran. Each level adds ${RULES.promotion.strengthPercent}% to a unit’s strength.`, strengthIcon: 'unit-spartanhoplite' },
-      { strength: 'Capturing a city fully heals nearby melee units.', strengthDetail: 'Capturing a city fully heals your melee units within 2 tiles.', strengthIcon: 'mark-heal' },
-      { price: 'Settlers and non-military buildings cost 50% more Production.', priceDetail: 'Settlers and non-military buildings cost 50% more Production. Walls, Walls upgrades and the Agoge cost the normal price.', priceIcon: 'unit-settler' },
+      { strength: ft('Sparta.levels'), strengthDetail: ft('Sparta.levelsDetail', { veteran: t('ui.unit.panel.rankSpartan'), pct: RULES.promotion.strengthPercent }), strengthIcon: 'unit-spartanhoplite' },
+      { strength: ft('Sparta.heal'), strengthDetail: ft('Sparta.healDetail'), strengthIcon: 'mark-heal' },
+      { price, priceDetail: ft('Sparta.priceDetail', { ...shared, price }), priceIcon: 'unit-settler' },
     ],
-    counteredBy: 'Hold behind Walls and protect your cities, so their wounded infantry cannot heal on capture.',
-  },
-  Athens: {
+    counteredBy: ft('Sparta.counteredBy', { walls: shared.walls }),
+  };
+};
+
+const athensSheet = (): FactionSheet => {
+  const markets = ft('Athens.markets', { market: itemName({ kind: 'Building', building: 'Market' }) });
+  return {
     tier: 'starter',
-    identity: 'Learning in the agora',
-    lore: 'Classical Athens was known for civic debate and learning. In play, Athenian scholarship brings quick discoveries at a cost to its treasury.',
+    identity: ft('Athens.identity'),
+    lore: ft('Athens.lore'),
     ratings: { aggression: 1, economy: 4, complexity: 1 },
     pairs: [
-      { strength: 'Every ruin also gives you 20 Science.', price: 'Your Markets give +1 Gold instead of +3.', priceDetail: `Your Markets give +1 Gold a turn instead of +3, at the normal ${BUILDING_STATS.Market.cost} Production.`, strengthIcon: 'ruin', priceIcon: 'building-market' },
-      { strength: 'The Lyceum replaces the Library and gives +5 Science a turn.', strengthIcon: 'building-lyceum', onCard: true },
-      { price: 'A rival that captures one of your cities gets a free technology you have and they lack.', priceDetail: 'A rival that captures one of your cities gets one free technology Athens knows that the captor lacks (once per city for each rival).', priceIcon: 'ui-trend-down' },
+      { strength: ft('Athens.ruins'), price: `${markets}.`, priceDetail: `${markets}${ft('Athens.marketsDetail', { cost: BUILDING_STATS.Market.cost })}`, strengthIcon: 'ruin', priceIcon: 'building-market' },
+      { strength: ft('Athens.lyceum', { lyceum: ownBuilding('Athens', 'Library'), library: itemName({ kind: 'Building', building: 'Library' }) }), strengthIcon: 'building-lyceum', onCard: true },
+      { price: ft('Athens.freeTech'), priceDetail: ft('Athens.freeTechDetail'), priceIcon: 'ui-trend-down' },
       specialRow('Athens', 'unit-peltast'),
     ],
-    counteredBy: 'Capture an Athenian city for a free technology Athens knows.',
-  },
-  Russia: {
-    tier: 'paid',
-    beta: true,
-    identity: 'Endless land, endless levies',
-    lore: 'Across vast steppe and forest, Russia raised massive conscript armies from its populous heartland and burned the countryside before invaders.',
-    ratings: { aggression: 4, economy: 3, complexity: 3 },
-    pairs: [
-      {
-        strength: 'Mass Conscription: land military units cost 50% Production and 50% Gold.',
-        strengthDetail: 'Mass Conscription halves the Production and Gold cost of land military units (melee, ranged and mounted; Scouts and Aircraft are unaffected).',
-        price: 'Every land military unit requires city population 2+ and consumes 1 population on training or purchase.',
-        strengthIcon: 'unit-spearman',
-        priceIcon: 'milestone-twenty-population',
-      },
-      {
-        strength: 'Your capital starts at population 2.',
-        strengthDetail: 'Your capital starts at population 2, so it can train a land military unit on turn 1. Cities you found later start at population 1.',
-        strengthIcon: 'capital',
-      },
-      {
-        price: `Land military units fight at −${RULES.russiaConscriptPenaltyPercent}% combat strength.`,
-        priceDetail: `Mass Conscription reduces the melee and ranged combat strength of Russian land military units by ${RULES.russiaConscriptPenaltyPercent}% (Scouts and Aircraft are unaffected).`,
-        priceIcon: 'ui-trend-down',
-      },
-      {
-        strength: 'Zemstvo replaces the Mill and gives +4 Food and +1 Production.',
-        strengthIcon: 'building-mill',
-        onCard: true,
-      },
-      specialRow('Russia', 'unit-cavalry'),
-    ],
-    counteredBy: 'Strike frontier cities of population 1: they cannot conscript defenders. Pillage Farms and Zemstvos; avoid Cossacks near Russian borders.',
-  },
+    counteredBy: ft('Athens.counteredBy'),
+  };
 };
+
+const russiaSheet = (): FactionSheet => ({
+  tier: 'paid',
+  beta: true,
+  identity: ft('Russia.identity'),
+  lore: ft('Russia.lore'),
+  ratings: { aggression: 4, economy: 3, complexity: 3 },
+  pairs: [
+    {
+      strength: ft('Russia.conscript'),
+      strengthDetail: ft('Russia.conscriptDetail'),
+      price: ft('Russia.population'),
+      strengthIcon: 'unit-spearman',
+      priceIcon: 'milestone-twenty-population',
+    },
+    {
+      strength: ft('Russia.capital'),
+      strengthDetail: ft('Russia.capitalDetail'),
+      strengthIcon: 'capital',
+    },
+    {
+      price: ft('Russia.penalty', { pct: RULES.russiaConscriptPenaltyPercent }),
+      priceDetail: ft('Russia.penaltyDetail', { pct: RULES.russiaConscriptPenaltyPercent }),
+      priceIcon: 'ui-trend-down',
+    },
+    {
+      strength: ft('Russia.zemstvo', { zemstvo: ownBuilding('Russia', 'Mill'), mill: itemName({ kind: 'Building', building: 'Mill' }) }),
+      strengthIcon: 'building-mill',
+      onCard: true,
+    },
+    specialRow('Russia', 'unit-cavalry'),
+  ],
+  counteredBy: ft('Russia.counteredBy', { zemstvos: pluralOfUnitName(ownBuilding('Russia', 'Mill')) ?? ownBuilding('Russia', 'Mill'), cossacks: specialUnitPlural('Russia') }),
+});
+
+const SHEETS: Record<Faction, () => FactionSheet> = {
+  Egypt: egyptSheet, Rome: romeSheet, Inca: incaSheet, Aztecs: aztecSheet, Switzerland: swissSheet, India: indiaSheet,
+  Byzantium: byzantiumSheet, Germany: germanySheet, Celts: celtsSheet, Mongols: mongolsSheet, Sparta: spartaSheet, Athens: athensSheet, Russia: russiaSheet,
+};
+
+/** Every sheet is read in the UI language at access time, so a Settings switch shows at once. */
+export const FACTION_SHEETS = {} as Record<Faction, FactionSheet>;
+for (const faction of FACTIONS) {
+  Object.defineProperty(FACTION_SHEETS, faction, { enumerable: true, configurable: true, get: SHEETS[faction] });
+}

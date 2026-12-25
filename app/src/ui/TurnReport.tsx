@@ -15,22 +15,29 @@ import { StarDivider } from './premium';
 import { useCoarsePointer } from './useCoarsePointer';
 import { Amounts } from './Amounts';
 import { RankMark } from './RankMark';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
+import { counted } from '../plural';
+import { formatNumber } from '../l10n/numbers';
+
+const nf = (n: number) => formatNumber(n);
+/** "1 bad · 1 good · 2 other": each count with its noun, in the current language. */
+const chipWord = (n: number, kind: 'bad' | 'good' | 'other') =>
+  kind === 'other' ? counted(n, t('reportShell.chip.other.one'), t('reportShell.chip.other.many'), t('reportShell.chip.other.few'))
+    : counted(n, t(`reportShell.chip.${kind}.one`), t(`reportShell.chip.${kind}.many`), t(`reportShell.chip.${kind}.few`));
+const turnWord = (n: number) => counted(n, t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few'));
 
 /** Never colour alone: each tone has a mark and words for screen readers. */
-const TONE_MARK: Record<Tone, { label: string }> = {
-  good: { label: 'Good for you' },
-  bad: { label: 'Bad for you' },
-  neutral: { label: '' },
-};
+const toneMark = (tone: Tone): { label: string } => (tone === 'good' ? { label: t('reportShell.tone.good') } : tone === 'bad' ? { label: t('reportShell.tone.bad') } : { label: '' });
 
 /** "1 bad · 1 good · 2 other", or just the count when nothing is good or bad. */
 export function chipCounts(lines: ReportLine[]): { text: string; tone: Tone }[] {
   const c = toneCounts(lines);
   if (!c.bad && !c.good) return [{ text: String(c.neutral), tone: 'neutral' }];
   return [
-    ...(c.bad ? [{ text: `${c.bad} bad`, tone: 'bad' as const }] : []),
-    ...(c.good ? [{ text: `${c.good} good`, tone: 'good' as const }] : []),
-    ...(c.neutral ? [{ text: `${c.neutral} other`, tone: 'neutral' as const }] : []),
+    ...(c.bad ? [{ text: chipWord(c.bad, 'bad'), tone: 'bad' as const }] : []),
+    ...(c.good ? [{ text: chipWord(c.good, 'good'), tone: 'good' as const }] : []),
+    ...(c.neutral ? [{ text: chipWord(c.neutral, 'other'), tone: 'neutral' as const }] : []),
   ];
 }
 
@@ -39,6 +46,7 @@ export function chipCounts(lines: ReportLine[]): { text: string; tone: Tone }[] 
  * the last turn went for you, so a hit you missed while the report flashed by is still findable.
  */
 export function LastTurnButton({ className = '' }: { className?: string }) {
+  useLanguage();
   const report = useGame((s) => s.report);
   const requested = useGame((s) => s.reportOpen);
   const open = !useReportHeldBack() && requested;
@@ -54,12 +62,12 @@ export function LastTurnButton({ className = '' }: { className?: string }) {
   }, [report, views, seat, godView]);
   return (
     <button className={`btn quiet last-turn ${className}`} disabled={!report} aria-expanded={open}
-      onClick={toggleLastTurnReport}
-      title={report ? `${open ? 'Close' : 'Open'} the turn report (L)` : 'No report yet: one appears when this turn ends'}>
-      <span className="last-turn-label">{`Turn report${report ? ` · T${report.turn}` : ''}`}</span>
+      title={report ? t(open ? 'reportShell.lastTurn.closeTitle' : 'reportShell.lastTurn.openTitle') : t('reportShell.lastTurn.noneTitle')}
+      onClick={toggleLastTurnReport}>
+      <span className="last-turn-label">{report ? t('reportShell.lastTurn.labelTurn', { n: report.turn }) : t('reportShell.lastTurn.label')}</span>
       {counts && (counts.bad > 0 || counts.good > 0) && <span className="last-turn-counts">
-        {counts.bad > 0 && <span className="chip-count bad"><ToneIcon tone="bad" />{counts.bad}<span className="sr-only"> bad</span></span>}
-        {counts.good > 0 && <span className="chip-count good"><ToneIcon tone="good" />{counts.good}<span className="sr-only"> good</span></span>}
+        {counts.bad > 0 && <span className="chip-count bad"><ToneIcon tone="bad" />{counts.bad}<span className="sr-only"> {chipWord(counts.bad, 'bad')}</span></span>}
+        {counts.good > 0 && <span className="chip-count good"><ToneIcon tone="good" />{counts.good}<span className="sr-only"> {chipWord(counts.good, 'good')}</span></span>}
       </span>}
       {!touch && <Kbd>L</Kbd>}
     </button>
@@ -92,6 +100,7 @@ function useReportHeldBack(embedded = false): boolean {
 
 /** Drawer with a turn's events, grouped and filterable, steppable through recent turns; click a line to jump there. */
 export function TurnReport({ embedded = false }: { embedded?: boolean }) {
+  useLanguage();
   const report = useGame(viewedReport);
   const latest = useGame((s) => s.report);
   const history = useGame((s) => s.reportHistory);
@@ -199,7 +208,8 @@ export function TurnReport({ embedded = false }: { embedded?: boolean }) {
   const isLatest = report === latest;
   const close = () => set({ reportOpen: false });
   const turnsAgo = (latest?.turn ?? report.turn) - report.turn;
-  const age = !isLatest && <span className="report-age">{turnsAgo} turn{turnsAgo === 1 ? '' : 's'} ago</span>;
+  const age = !isLatest && <span className="report-age">{t(`reportShell.age.${turnsAgo % 10 === 1 && turnsAgo % 100 !== 11 ? 'one' : [2, 3, 4].includes(turnsAgo % 10) && ![12, 13, 14].includes(turnsAgo % 100) ? 'few' : 'many'}`, { n: nf(turnsAgo) })}</span>;
+  const scopeWord = { mine: t('reportShell.filter.mine'), team: t('reportShell.filter.team'), all: t('reportShell.filter.all') };
   const show = (l: ReportLine) => {
     if (!l.at) return;
     jumpTo(l.at, true);
@@ -209,25 +219,25 @@ export function TurnReport({ embedded = false }: { embedded?: boolean }) {
   };
 
   return (
-    <aside ref={panelRef} className="report" data-dismissible="report" data-overlay-slot={embedded ? undefined : 'story-report'} aria-label="Turn report" data-report-turn={report.turn} onKeyDown={(e) => {
+    <aside ref={panelRef} className="report" data-dismissible="report" data-overlay-slot={embedded ? undefined : 'story-report'} aria-label={t('reportShell.title')} data-report-turn={report.turn} onKeyDown={(e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
     }}>
       <div className={`report-head${embedded ? ' compact' : ''}`}>
         <div className="report-head-main">
-          {!embedded && <div className="report-title"><h3>Turn report</h3>{age}</div>}
-          <div className="report-stepper" role="group" aria-label="Turn">
+          {!embedded && <div className="report-title"><h3>{t('reportShell.title')}</h3>{age}</div>}
+          <div className="report-stepper" role="group" aria-label={t('reportShell.stepper.group')}>
             <button className="icon-btn report-step" disabled={!older} onClick={() => stepReport(-1)}
-              aria-label={older ? `Previous turn: turn ${older.turn}` : 'No earlier report'} title={older ? `Turn ${older.turn} ([)` : `Reports are kept for the last ${history.length} turns`}>{'\u25C0\uFE0E'}</button>
-            <span className="report-turn" title={calendarNote()}>Turn {report.turn} · {calendarLabel(report.turn)}{embedded && age}</span>
+              aria-label={older ? t('reportShell.stepper.previous', { n: older.turn }) : t('reportShell.stepper.noEarlier')} title={older ? t('reportShell.stepper.previousTitle', { n: older.turn }) : t('reportShell.stepper.keptTitle', { n: nf(history.length), turns: turnWord(history.length) })}>{'\u25C0\uFE0E'}</button>
+            <span className="report-turn" title={calendarNote()}>{t('reportShell.stepper.turn', { n: nf(report.turn), calendar: calendarLabel(report.turn) })}{embedded && age}</span>
             <button className="icon-btn report-step" disabled={!newer} onClick={() => stepReport(1)}
-              aria-label={newer ? `Next turn: turn ${newer.turn}` : 'This is the latest report'} title={newer ? `Turn ${newer.turn} (])` : 'Latest report'}>{'\u25B6\uFE0E'}</button>
+              aria-label={newer ? t('reportShell.stepper.next', { n: newer.turn }) : t('reportShell.stepper.latest')} title={newer ? t('reportShell.stepper.nextTitle', { n: newer.turn }) : t('reportShell.stepper.latestTitle')}>{'\u25B6\uFE0E'}</button>
           </div>
         </div>
         {embedded && <button className="btn quiet report-filter-toggle" aria-expanded={filtersOpen} aria-controls="report-filters"
           onClick={() => setFiltersOpen(!filtersOpen)}>
-          Filter <span className="muted">{filter === 'mine' ? 'Mine' : filter === 'team' ? 'Team' : 'Everyone'}{hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ''}</span> <Icon name={filtersOpen ? 'ui-chevron-up' : 'ui-chevron-down'} size={12} className="ui-mark" />
+          {t('reportShell.filter.toggle')} <span className="muted">{scopeWord[filter]}{hiddenCount > 0 ? ` · ${t('reportShell.filter.hidden', { n: hiddenCount })}` : ''}</span> <Icon name={filtersOpen ? 'ui-chevron-up' : 'ui-chevron-down'} size={12} className="ui-mark" />
         </button>}
-        {!embedded && <button ref={closeButton} className="icon-btn" onClick={close} aria-label="Close report" title="Close (Esc, or L)">
+        {!embedded && <button ref={closeButton} className="icon-btn" onClick={close} aria-label={t('reportShell.close.aria')} title={t('reportShell.close.title')}>
           <Icon name="ui-cross" size={14} />
         </button>}
       </div>
@@ -235,7 +245,7 @@ export function TurnReport({ embedded = false }: { embedded?: boolean }) {
         {!watching && <div className="seg small">
           {((solo ? ['mine', 'all'] : ['mine', 'team', 'all']) as ReportFilter[]).map((f) => (
             <button key={f} className={filter === f ? 'on' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              {f === 'mine' ? 'Mine' : f === 'team' ? 'Team' : 'Everyone'}
+              {scopeWord[f]}
             </button>
           ))}
         </div>}
@@ -262,7 +272,7 @@ export function TurnReport({ embedded = false }: { embedded?: boolean }) {
       </div>
       <div className="report-body">
         {shownGroups.length === 0 && (
-          <div className="muted report-empty">{filter === 'all' && hiddenCount === 0 ? `Nothing happened on turn ${report.turn}.` : 'Nothing to report with these filters.'}</div>
+          <div className="muted report-empty">{filter === 'all' && hiddenCount === 0 ? t('reportShell.empty.all', { n: nf(report.turn) }) : t('reportShell.empty.filtered')}</div>
         )}
         {shownGroups.map((g, gi) => (
             <div key={g.category} className="report-group" data-category={g.category}>
@@ -276,7 +286,7 @@ export function TurnReport({ embedded = false }: { embedded?: boolean }) {
                 const isOpen = expanded === id;
                 const detailsId = `report-details-${id}`;
                 const Line = l.at || l.details.length || l.reopenTech || l.reopenEra ? 'button' : 'div';
-                const mark = TONE_MARK[l.tone];
+                const mark = toneMark(l.tone);
                 return (
                   <div
                     key={i}
@@ -286,7 +296,7 @@ export function TurnReport({ embedded = false }: { embedded?: boolean }) {
                     <Line className="rline-text"
                       aria-expanded={l.details.length ? isOpen : undefined}
                       aria-controls={l.details.length ? detailsId : undefined}
-                      title={l.reopenTech ? 'Show the unlock card again' : l.reopenEra ? (l.reopenEra.age != null ? 'Show the score check again' : 'Show the era card again') : l.at ? (l.from ? 'Show on the map, with an arrow from the attacker' : 'Show on the map') : undefined}
+                      title={l.reopenTech ? t('reportShell.line.showUnlock') : l.reopenEra ? (l.reopenEra.age != null ? t('reportShell.line.showScoreCheck') : t('reportShell.line.showEra')) : l.at ? (l.from ? t('reportShell.line.mapFrom') : t('reportShell.line.map')) : undefined}
                       onClick={() => {
                         if (l.reopenTech) { useGame.getState().reopenUnlock(l.reopenTech); return; }
                         if (l.reopenEra) { useGame.getState().reopenEra(l.reopenEra.era, l.reopenEra.first, l.reopenEra.age); return; }
@@ -309,14 +319,14 @@ export function TurnReport({ embedded = false }: { embedded?: boolean }) {
                       </span>
                       {l.details.length > 0 && <span className="rline-more">{isOpen ? '−' : '+'}</span>}
                     </Line>
-                    {l.at && <button className="link rline-show-map" onClick={() => show(l)}>Show on map</button>}
-                    {l.reopenTech && <button className="link rline-show-card" onClick={() => useGame.getState().reopenUnlock(l.reopenTech!)}>Show card</button>}
-                    {l.reopenEra && <button className="link rline-show-card" onClick={() => useGame.getState().reopenEra(l.reopenEra!.era, l.reopenEra!.first, l.reopenEra!.age)}>{l.reopenEra.age != null ? 'Show score check' : 'Show card'}</button>}
-                    {l.openLedger && <button className="link rline-show-card" onClick={() => set({ vpExpanded: true })}>Score ledger</button>}
-                    {l.reopenHold && <button className="link rline-show-card" onClick={() => set({ holdReopen: l.reopenHold! })}>Show card</button>}
+                    {l.at && <button className="link rline-show-map" onClick={() => show(l)}>{t('reportShell.line.showMap')}</button>}
+                    {l.reopenTech && <button className="link rline-show-card" onClick={() => useGame.getState().reopenUnlock(l.reopenTech!)}>{t('reportShell.line.showCard')}</button>}
+                    {l.reopenEra && <button className="link rline-show-card" onClick={() => useGame.getState().reopenEra(l.reopenEra!.era, l.reopenEra!.first, l.reopenEra!.age)}>{l.reopenEra.age != null ? t('reportShell.line.scoreCheck') : t('reportShell.line.showCard')}</button>}
+                    {l.openLedger && <button className="link rline-show-card" onClick={() => set({ vpExpanded: true })}>{t('reportShell.line.ledger')}</button>}
+                    {l.reopenHold && <button className="link rline-show-card" onClick={() => set({ holdReopen: l.reopenHold! })}>{t('reportShell.line.showCard')}</button>}
                     {l.openInboxTeam !== undefined && <button className="btn" onClick={() => set({
                       diplomacyOpen: true, diplomacyTeam: l.openInboxTeam!, reportOpen: false,
-                    })}>Open Diplomacy</button>}
+                    })}>{t('reportShell.line.diplomacy')}</button>}
                     {l.details.length > 0 && (
                       <div id={detailsId} className="rline-details" hidden={!isOpen}>
                         {l.details.map((d, k) => (
@@ -330,7 +340,7 @@ export function TurnReport({ embedded = false }: { embedded?: boolean }) {
             </div>
           ))}
       </div>
-      {!touch && <div className="report-foot muted">Reopen any time: <b>Turn report</b>{observing ? '' : ' in This Turn,'} or <Kbd>L</Kbd></div>}
+      {!touch && <div className="report-foot muted">{t('reportShell.foot.before')}<b>{t('reportShell.title')}</b>{observing ? '' : t('reportShell.foot.in')}{t('reportShell.foot.or')}<Kbd>L</Kbd></div>}
     </aside>
   );
 }
