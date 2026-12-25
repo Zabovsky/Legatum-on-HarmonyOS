@@ -176,7 +176,7 @@ export function UnitPanel({ unit, view }: { unit: UnitView; view: PlayerView }) 
           {canFound && (
             <Action label={foundLabel} hotkey="B" primary={lead === 'found'} active={pending?.type === 'FoundCity'} onClick={foundCitySelected}
               disabled={!!foundBlocked} reason={foundBlocked ?? undefined}
-              tip={coloniaHere ? t('ui.unit.panel.foundColoniaTip', { lead: COLONIA_SITE_LEAD }) : unit.kind === 'Settler' ? t('ui.unit.panel.foundTip', { gap: minCityGap(owner?.faction ?? 'Athens') }) : t('ui.unit.panel.foundVeteranTip', { level: unit.level })} />
+              tip={coloniaHere ? t('ui.unit.panel.foundColoniaTip', { lead: COLONIA_SITE_LEAD() }) : unit.kind === 'Settler' ? t('ui.unit.panel.foundTip', { gap: minCityGap(owner?.faction ?? 'Athens') }) : t('ui.unit.panel.foundVeteranTip', { level: unit.level })} />
           )}
           {readyToFound && cityUpkeepForecast(view) && <div className="prod-upkeep paid" data-testid="found-city-upkeep"><Amounts text={cityUpkeepForecast(view)!} /></div>}
           {unit.pillage && (() => {

@@ -167,7 +167,7 @@ export function useUnitCard(unit: UnitView, view: PlayerView, peek = false) {
   const foundBlocked = canFound ? foundCityUnitBlocker(view, unit, peek) : null;
   // Rome's Colonia Victrix: a level 3 melee veteran on a site that counts founds it, and the button says so.
   const coloniaHere = canFound && !foundBlocked && coloniaSiteHere(view, unit);
-  const foundLabel = coloniaHere ? COLONIA_FOUND_LABEL : 'Found City';
+  const foundLabel = coloniaHere ? COLONIA_FOUND_LABEL() : 'Found City';
   // Heal is offered to a damaged unit (or one already healing, to stop it); where nothing heals it says why, right under the row.
   const healBlocked = mine ? healBlocker(unit) : null;
   const healOffered = mine && !exploring && (unit.hp < 100 || standing === 'Heal');

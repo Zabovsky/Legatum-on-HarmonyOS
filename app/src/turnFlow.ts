@@ -14,6 +14,7 @@ import { aircraftNeedingOrders, type Hold } from './airWing';
 import { hasUnlimitedAirRange, isFighter, strikeRange } from './airText';
 import { goalDecisionText, readyGoalAction } from './goalDecision';
 import { AUTOMATION_NO_CHOICE, cityAutomationPreview } from './automation';
+import { paintRefusal } from './orderRefuse';
 import { tombOnAfterOrders } from './goalCities';
 import { pluralName, verbFor } from './plural';
 import { coloniaSiteKnown } from './settlement';
@@ -176,7 +177,8 @@ export function pendingDecisions(view: PlayerView, orders: Order[], errors: Orde
       const invalid = orders.findIndex((o, i) => 'unit' in o && o.unit === u.id && errors.some((e) => e.index === i));
       const issue = invalid >= 0 ? errors.find((e) => e.index === invalid) : undefined;
       const name = `${itemName({ kind: 'Unit', unit: u.kind }, view.players.find((p) => p.id === u.owner)?.faction)} #${u.id}`;
-      const fix = issue ? `${name}: ${issue.message}${/[.!?]$/.test(issue.message) ? '' : '.'}` : undefined;
+      const shown = issue ? paintRefusal(issue.message) : undefined;
+      const fix = shown ? `${name}: ${shown}${/[.!?]$/.test(shown) ? '' : '.'}` : undefined;
       return { kind: 'unit', id: u.id, issue: issue?.message, fix, ...(healed.has(u.id) && !fix ? { healed: true } : {}),
         label: fix ? `${fix} Change or remove its order.` : `${name}: ${healed.has(u.id) ? 'healed to full, needs orders' : 'needs orders'}` };
     }),

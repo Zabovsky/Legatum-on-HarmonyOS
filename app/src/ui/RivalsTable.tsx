@@ -16,6 +16,9 @@ import { AgeEffectChips, CapitalChip, ClosedChip, DecadenceChip, LeadChip, TombC
 import { STRONG_ARMY_RATIO, teamStats, type RivalStats } from '../raceView';
 import './rivals.css';
 import { formatNumber } from '../l10n/numbers';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
+import { empiresCounted } from '../raceCopy';
 
 
 
@@ -37,18 +40,18 @@ export { STRONG_ARMY_RATIO, teamStats, type RivalStats };
 
 /** What each column of the rivals table counts: the hover text on its icon (an icon alone never explains itself). */
 export const COLUMN_TIPS = {
-  vp: (target: number) => <><b>Victory points (VP)</b><div>The first team to hold {target} VP for {HOLD_TURNS} turns wins.</div></>,
-  gold: <><b>Gold</b><div>Gold in the treasury.</div></>,
-  army: <><b>Army points</b><div>The fighting strength of all its units. Red: {STRONG_ARMY_RATIO} times yours or more.</div></>,
-  cities: <><b>Cities</b><div>How many cities it owns.</div></>,
-  score: (limit: number) => <><b>Score</b><div>The highest score after turn {limit} wins.</div></>,
-  science: <><b>Science</b><div>Science per turn.</div></>,
+  vp: (target: number) => <><b>{t('ui.race.rivalsTable.vpTitle')}</b><div>{t('ui.race.rivalsTable.vpRule', { target, turns: HOLD_TURNS })}</div></>,
+  gold: () => <><b>{t('ui.race.rivalsTable.goldTitle')}</b><div>{t('ui.race.rivalsTable.goldBody')}</div></>,
+  army: () => <><b>{t('ui.race.rivalsTable.armyTitle')}</b><div>{t('ui.race.rivalsTable.armyBody', { ratio: STRONG_ARMY_RATIO })}</div></>,
+  cities: () => <><b>{t('ui.race.rivalsTable.citiesTitle')}</b><div>{t('ui.race.rivalsTable.citiesBody')}</div></>,
+  score: (limit: number) => <><b>{t('ui.race.rivalsTable.scoreTitle')}</b><div>{t('ui.race.rivalsTable.scoreRule', { limit })}</div></>,
+  science: () => <><b>{t('ui.race.rivalsTable.scienceTitle')}</b><div>{t('ui.race.rivalsTable.scienceBody')}</div></>,
 };
 
 /** A score game's row tip: the parts of the team's score, public for every empire met or not. */
 function scoreTip(r: ScoreRow) {
   const parts = r.lines.filter((l) => l.count > 0);
-  return <><b>Score {thousands(r.score)}</b>{parts.length ? parts.map((l) => <div key={l.part}>{partText(l)}</div>) : <div>Nothing scored yet.</div>}</>;
+  return <><b>{t('ui.race.rivalsTable.scoreTip', { score: thousands(r.score) })}</b>{parts.length ? parts.map((l) => <div key={l.part}>{partText(l)}</div>) : <div>{t('ui.race.rivalsTable.nothingScored')}</div>}</>;
 }
 
 /**
@@ -64,6 +67,7 @@ export function RivalsTable({ view, model, relationOf, onOpen, observerPerspecti
   /** Shown right under one team's row: the coalition strip under a runaway leader (`CoalitionStrip`). */
   below?: { team: number; node: ReactNode } | null;
 }) {
+  useLanguage();
   const observing = observerPerspective !== undefined;
   const mine = model.rows.find((r) => r.isMine);
   const myArmy = mine ? teamStats(view, mine).army : 0;
@@ -75,14 +79,14 @@ export function RivalsTable({ view, model, relationOf, onOpen, observerPerspecti
   // Unmet empires with no VP fold together, but only with others that share their target (team sizes can differ).
   const foldOf = observing ? () => null : unmetFolds(model.rows, (row) => !!relationOf(row)?.declared);
   return (
-    <div className={`rivals${scores ? ' scored' : ''}`} role="table" aria-label="Rivals">
+    <div className={`rivals${scores ? ' scored' : ''}`} role="table" aria-label={t('ui.race.rivals')}>
       <div className="rv-grid rv-head" role="row">
-        <span role="columnheader">Empire</span>
-        <span role="columnheader"><Tip hoverOnly placement="top" className="rv-head-tip" content={scores ? COLUMN_TIPS.score(view.turn_limit ?? scoreTurnLimit()) : COLUMN_TIPS.vp(target)}>{scores ? 'Score' : 'VP'}</Tip></span>
-        <span role="columnheader" aria-label="Gold" className="rv-x"><Tip hoverOnly placement="top" className="rv-head-tip" content={COLUMN_TIPS.gold}><Icon name="yield-gold" size={13} /></Tip></span>
-        <span role="columnheader" aria-label="Army points" className="rv-x"><Tip hoverOnly placement="top" className="rv-head-tip" content={COLUMN_TIPS.army}><Icon name="title-strongest-army" size={13} /></Tip></span>
-        <span role="columnheader" aria-label="Cities" className="rv-x"><Tip hoverOnly placement="top" className="rv-head-tip" content={COLUMN_TIPS.cities}><Icon name="city" size={13} /></Tip></span>
-        <span role="columnheader" aria-label="Science per turn" className="rv-x"><Tip hoverOnly placement="top" className="rv-head-tip" content={COLUMN_TIPS.science}><Icon name="yield-science" size={13} /></Tip></span>
+        <span role="columnheader">{t('ui.race.empireWord')}</span>
+        <span role="columnheader"><Tip hoverOnly placement="top" className="rv-head-tip" content={scores ? COLUMN_TIPS.score(view.turn_limit ?? scoreTurnLimit()) : COLUMN_TIPS.vp(target)}>{scores ? t('ui.race.scoreWord') : t('ui.race.vp')}</Tip></span>
+        <span role="columnheader" aria-label={t('ui.race.gold')} className="rv-x"><Tip hoverOnly placement="top" className="rv-head-tip" content={COLUMN_TIPS.gold()}>{<Icon name="yield-gold" size={13} />}</Tip></span>
+        <span role="columnheader" aria-label={t('ui.race.armyPoints')} className="rv-x"><Tip hoverOnly placement="top" className="rv-head-tip" content={COLUMN_TIPS.army()}>{<Icon name="title-strongest-army" size={13} />}</Tip></span>
+        <span role="columnheader" aria-label={t('ui.race.cities')} className="rv-x"><Tip hoverOnly placement="top" className="rv-head-tip" content={COLUMN_TIPS.cities()}>{<Icon name="city" size={13} />}</Tip></span>
+        <span role="columnheader" aria-label={t('ui.race.sciencePerTurn')} className="rv-x"><Tip hoverOnly placement="top" className="rv-head-tip" content={COLUMN_TIPS.science()}>{<Icon name="yield-science" size={13} />}</Tip></span>
       </div>
       {rows.map((row) => {
         // Unmet empires with no VP say nothing apart: they fold into one line where the first of them ranks.
@@ -91,11 +95,11 @@ export function RivalsTable({ view, model, relationOf, onOpen, observerPerspecti
           if (row !== rows.find((r) => folded.includes(r))) return null;
           const best = scores ? Math.max(...folded.map((r) => scoreOf(r.team)?.score ?? 0)) : 0;
           return <div key={`unmet-fold-${row.target}`} className="rv-grid rv-row unmet rv-unmet-fold" role="row" data-testid="rivals-unmet-fold"
-            aria-label={scores ? `${folded.length} empires not met yet: best score ${thousands(best)}` : `${folded.length} empires not met yet: 0 of ${row.target} VP each`}>
-            <span className="rv-who" role="cell">{scores && <span className="rv-rank" aria-hidden="true">{scoreOf(folded.find((r) => scoreOf(r.team)?.score === best)?.team ?? row.team)?.rank}</span>}<span className="rv-crests"><span className="rv-unknown" aria-hidden="true">?</span></span><span className="rv-name-col"><span className="rv-name">{folded.length} empires</span></span></span>
+            aria-label={scores ? t('ui.race.rivalsTable.foldScoreAria', { n: folded.length, score: thousands(best) }) : t('ui.race.rivalsTable.foldVpAria', { n: folded.length, target: row.target })}>
+            <span className="rv-who" role="cell">{scores && <span className="rv-rank" aria-hidden="true">{scoreOf(folded.find((r) => scoreOf(r.team)?.score === best)?.team ?? row.team)?.rank}</span>}<span className="rv-crests"><span className="rv-unknown" aria-hidden="true">?</span></span><span className="rv-name-col"><span className="rv-name">{empiresCounted(folded.length)}</span></span></span>
             {scores ? <span className="rv-num rv-vp" role="cell"><b>{thousands(best)}</b></span>
               : <span className="rv-num rv-vp" role="cell"><b>0</b><small>/{row.target}</small></span>}
-            <span className="rv-hidden rv-x" role="cell">Not met yet</span>
+            <span className="rv-hidden rv-x" role="cell">{t('ui.race.notMet')}</span>
           </div>;
         }
         const s = teamStats(view, row);
@@ -105,24 +109,24 @@ export function RivalsTable({ view, model, relationOf, onOpen, observerPerspecti
         const inspected = observing && observerPerspective !== 'god' && row.members.some((m) => m.id === observerPerspective);
         const strong = !observing && !row.isMine && !unmet && myArmy >= 0 && s.army > 0 && s.army >= myArmy * STRONG_ARMY_RATIO;
         const label = observing
-          ? (unmet ? 'Unknown' : empireTitle(view, row.team))
-          : row.isMine ? (row.members.length > 1 ? 'Your team' : 'You') : unmet ? 'Unknown' : row.unmet ? empireTitle(view, row.team) : row.label;
+          ? (unmet ? t('ui.race.unknown') : empireTitle(view, row.team))
+          : row.isMine ? (row.members.length > 1 ? t('ui.race.yourTeam') : t('ui.race.you')) : unmet ? t('ui.race.unknown') : row.unmet ? empireTitle(view, row.team) : row.label;
         const sc = scoreOf(row.team);
         const vp = sc
           ? <span className="rv-num rv-vp rv-score" role="cell" data-testid={`rivals-score-${row.team}`} data-celebration-counter={row.isMine ? 'vp' : undefined}><Tip hoverOnly placement="top" content={scoreTip(sc)}><b>{thousands(sc.score)}</b></Tip>{row.isMine && !observing && <CounterDelta counter="vp" />}</span>
           : <span className="rv-num rv-vp" role="cell" data-celebration-counter={row.isMine ? 'vp' : undefined}><b>{row.vp}</b><small>/{row.target}</small>{row.isMine && !observing && <CounterDelta counter="vp" />}</span>;
         const cells = unmet
-          ? <span className="rv-hidden rv-x" role="cell">Not met yet</span>
+          ? <span className="rv-hidden rv-x" role="cell">{t('ui.race.notMet')}</span>
           : <>
-            <span className="rv-num rv-x" role="cell"><Tip hoverOnly content={`Gold in the treasury: ${exact(s.gold)}`}>{shortNumber(s.gold)}</Tip></span>
-            <span className={`rv-num rv-x${strong ? ' strong' : ''}`} role="cell"><Tip hoverOnly content={strong ? `Army points ${exact(s.army)}: ${STRONG_ARMY_RATIO} times yours or more` : `Army points: ${exact(s.army)}`}>{shortNumber(s.army)}</Tip></span>
-            <span className="rv-num rv-x" role="cell"><Tip hoverOnly content={`Cities: ${exact(s.cities)}`}>{shortNumber(s.cities)}</Tip></span>
-            <span className="rv-num rv-x" role="cell"><Tip hoverOnly content={`Science per turn: ${exact(s.science)}`}>{shortNumber(s.science)}</Tip></span>
+            <span className="rv-num rv-x" role="cell"><Tip hoverOnly content={t('ui.race.rivalsTable.goldTip', { n: exact(s.gold) })}>{shortNumber(s.gold)}</Tip></span>
+            <span className={`rv-num rv-x${strong ? ' strong' : ''}`} role="cell"><Tip hoverOnly content={strong ? t('ui.race.rivalsTable.armyStrongTip', { n: exact(s.army), ratio: STRONG_ARMY_RATIO }) : t('ui.race.rivalsTable.armyTip', { n: exact(s.army) })}>{shortNumber(s.army)}</Tip></span>
+            <span className="rv-num rv-x" role="cell"><Tip hoverOnly content={t('ui.race.rivalsTable.citiesTip', { n: exact(s.cities) })}>{shortNumber(s.cities)}</Tip></span>
+            <span className="rv-num rv-x" role="cell"><Tip hoverOnly content={t('ui.race.rivalsTable.scienceTip', { n: exact(s.science) })}>{shortNumber(s.science)}</Tip></span>
           </>;
         // A rival's name says its AI level and that the row opens Diplomacy (or switches perspective in Observer Mode).
         const nameTip = observing
-          ? (inspected ? 'Click to return to God view.' : `Click to inspect ${possessiveName(empireTitle(view, row.team))} view.`)
-          : row.isMine || unmet ? null : `${row.members.filter((m) => m.aiLevel).map((m) => `${row.members.length > 1 ? `${empireOfPlayer(view, m.id)}: ` : ''}AI · ${m.aiLevel}. `).join('')}Click to open Diplomacy.`;
+          ? (inspected ? t('ui.race.rivalsTable.inspectBack') : t('ui.race.rivalsTable.inspect', { who: possessiveName(empireTitle(view, row.team)) }))
+          : row.isMine || unmet ? null : `${row.members.filter((m) => m.aiLevel).map((m) => `${row.members.length > 1 ? t('ui.race.rivalsTable.aiNamed', { who: empireOfPlayer(view, m.id), level: m.aiLevel }) : t('ui.race.rivalsTable.aiLevel', { level: m.aiLevel })}`).join('')}${t('ui.race.rivalsTable.openDiplo')}`;
         const who = <span className="rv-who" role="cell">
           {sc && <span className="rv-rank" aria-hidden="true">{sc.alive ? sc.rank : '–'}</span>}
           <span className="rv-crests">
@@ -139,26 +143,26 @@ export function RivalsTable({ view, model, relationOf, onOpen, observerPerspecti
         </span>;
         // Public chips get their own line across the row, so a long one never runs into the numbers.
         const chips = !unmet && <span className="rv-status">
-          {!observing && !row.isMine && bordersOpen(view, row.team) && <Tip hoverOnly content="Open Borders: your units may enter each other’s land."><span className="rv-borders" data-testid="rivals-open-borders"
-            ><TreatyEmblem kind="OpenBorders" size={12} />Open Borders</span></Tip>}
+          {!observing && !row.isMine && bordersOpen(view, row.team) && <Tip hoverOnly content={t('ui.race.rivalsTable.openBordersTip')}><span className="rv-borders" data-testid="rivals-open-borders"
+            ><TreatyEmblem kind="OpenBorders" size={12} />{t('ui.race.rivalsTable.openBorders')}</span></Tip>}
           <ClosedChip members={row.members} />
           <TombChip members={row.members} />
           <AgeEffectChips members={row.members} />
           <LeadChip members={row.members} rules={model.raceRules.rules} />
           <DecadenceChip members={row.members} rules={model.raceRules.rules} />
-          {!row.capitalStands && <CapitalChip row={row} nameOf={(e) => !observing && e.isMe ? 'You' : empireOfPlayer(view, e.id)} />}
+          {!row.capitalStands && <CapitalChip row={row} nameOf={(e) => !observing && e.isMe ? t('ui.race.you') : empireOfPlayer(view, e.id)} />}
         </span>;
         const highlight = observing ? inspected : row.isMine;
         const cls = `rv-grid rv-row${highlight ? ' mine' : ''}${unmet ? ' unmet' : ''}${rel?.kind === 'war' ? ' at-war' : ''}${row.hold ? ' holding' : ''}`;
-        const aria = `${label}: ${sc ? `${sc.alive ? `rank ${sc.rank}, ` : ''}score ${thousands(sc.score)}` : `${row.vp} of ${row.target} VP`}${rel && !unmet ? `, ${rel.text}` : ''}${unmet ? '' : `, Gold ${s.gold}, army points ${s.army}, ${s.cities} cities, Science ${s.science} per turn`}`;
+        const aria = `${sc ? t('ui.race.rivalsTable.ariaScore', { label, rank: sc.alive ? t('ui.race.rivalsTable.ariaRank', { n: sc.rank }) : '', score: thousands(sc.score) }) : t('ui.race.rivalsTable.ariaVp', { label, vp: row.vp, target: row.target })}${rel && !unmet ? t('ui.race.rivalsTable.ariaRel', { rel: rel.text }) : ''}${unmet ? '' : t('ui.race.rivalsTable.ariaStats', { gold: s.gold, army: s.army, cities: s.cities, science: s.science })}`;
         const style = unmet ? undefined : empireVars(row.members[0]);
         if (observing) {
-          return <button key={row.team} type="button" className={cls} style={style} role="row" aria-label={`${aria}. ${inspected ? 'Return to God view' : 'Inspect view'}`} onClick={() => onOpen(row.team)}>{who}{vp}{cells}{chips}</button>;
+          return <button key={row.team} type="button" className={cls} style={style} role="row" aria-label={t('ui.race.rivalsTable.observeAria', { aria, action: inspected ? t('ui.race.rivalsTable.returnGod') : t('ui.race.rivalsTable.inspectView') })} onClick={() => onOpen(row.team)}>{who}{vp}{cells}{chips}</button>;
         }
         // A met rival's row opens Diplomacy with it; your own row and an unmet one are not buttons.
         const el = row.isMine || unmet
           ? <div className={cls} style={style} role="row" aria-label={aria}>{who}{vp}{cells}{chips}</div>
-          : <button type="button" className={cls} style={style} role="row" data-rival-team={String(row.team)} aria-label={`${aria}. Open Diplomacy`} onClick={() => onOpen(row.team)}>{who}{vp}{cells}{chips}</button>;
+          : <button type="button" className={cls} style={style} role="row" data-rival-team={String(row.team)} aria-label={t('ui.race.rivalsTable.openDiploAria', { aria })} onClick={() => onOpen(row.team)}>{who}{vp}{cells}{chips}</button>;
         return <Fragment key={row.team}>{el}{below?.team === row.team && below.node}</Fragment>;
       })}
     </div>

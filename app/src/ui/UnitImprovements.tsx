@@ -5,9 +5,10 @@ import type { ReactNode } from 'react';
 import type { Breakdown, Faction, PlayerView, Resource, UnitKind, UnitView } from '../types';
 import { builtInSiege, isNoGoldPlayer, itemName, siegeExplained, SIEGE_USES_IRON, TECH_NAME, UNIT_STATS, unitClass, unitStatsFor } from '../data';
 import { siegeTier } from '../combat';
-import { aWorks, fixClause, supplyPerMine, withArticle } from '../resources';
+import { aWorks, engineFixClause, resourceName, supplyPerMine, withArticle } from '../resources';
 import { strengthBonus } from '../promotion';
 import { siegeSelected, upgradeSelected } from '../commands';
+import { paintRefusal } from '../orderRefuse';
 import { tileIndex } from '../hex';
 import { Amounts } from './Amounts';
 import { goldOnHand } from './productionPurchases';
@@ -26,29 +27,30 @@ export function improvementReason(reason: string | null, resource: Resource | nu
   const faction = view.players.find((p) => p.id === view.me)?.faction;
   // The refusal is the engine's English: the comparison reads the English catalog, whatever the UI language.
   const en = (key: string, vars: Record<string, string | number> = {}) => catalogIn('en', key, vars)!;
-  const noSupply = en('ui.unit.improve.needShort', { resource, fix: fixClause(resource, false, faction) });
+  const noSupply = en('ui.unit.improve.needShort', { resource, fix: engineFixClause(resource, false, faction) });
   const occupied = en('ui.unit.improve.occupied', { resource, total: s.supplied.total });
   const siegePrefix = (text: string) => en('ui.unit.improve.siegePrefix', { text: text.charAt(0).toLowerCase() + text.slice(1) });
   if (reason !== noSupply && reason !== siegePrefix(noSupply) && !reason.startsWith(occupied) && !reason.startsWith(siegePrefix(occupied))) return knownReason(reason);
   const subject = t(reason.startsWith('Siege: ') ? 'ui.unit.improve.siege' : 'ui.unit.improve.upgrade');
+  const shown = resourceName(resource);
   // A Mine adds supply only on a deposit: with no supply, the deposit is the only step.
   const fix = s.supplied.total
-    ? t('ui.unit.improve.fixBuild', { resource, works: aWorks(resource), per: supplyPerMine(faction) })
-    : t('ui.unit.improve.fixBring', { deposit: getLanguage() === 'ru' ? resource : withArticle(resource) });
-  const state = !s.supplied.total ? t('ui.unit.improve.stateNone', { resource })
-    : (s.idle?.length ?? 0) ? t('ui.unit.improve.stateShort', { n: Math.max(s.used.total - s.supplied.total, s.idle?.length ?? 0), resource })
-    : (s.held?.length ?? 0) ? t('ui.unit.improve.stateHeld', { total: s.supplied.total, resource, held: s.held?.length ?? 0 })
-    : t('ui.unit.improve.stateInUse', { total: s.supplied.total, resource });
-  return t('ui.unit.improve.needSentence', { subject, resource, state, fix });
+    ? t('ui.unit.improve.fixBuild', { resource: shown, works: aWorks(resource), per: supplyPerMine(faction) })
+    : t('ui.unit.improve.fixBring', { deposit: getLanguage() === 'ru' ? shown : withArticle(shown) });
+  const state = !s.supplied.total ? t('ui.unit.improve.stateNone', { resource: shown })
+    : (s.idle?.length ?? 0) ? t('ui.unit.improve.stateShort', { n: Math.max(s.used.total - s.supplied.total, s.idle?.length ?? 0), resource: shown })
+    : (s.held?.length ?? 0) ? t('ui.unit.improve.stateHeld', { total: s.supplied.total, resource: shown, held: s.held?.length ?? 0 })
+    : t('ui.unit.improve.stateInUse', { total: s.supplied.total, resource: shown });
+  return t('ui.unit.improve.needSentence', { subject, resource: shown, state, fix });
 }
 
-/** The UI's own English refusals in the player's language; the engine's other words stay verbatim. */
+/** The UI's own English refusals in the player's language; leftover engine lines are painted after the English parse. */
 function knownReason(reason: string | null): string | null {
   if (!reason) return reason;
   const key = KNOWN.find(([text]) => text === reason)?.[1];
   return key ? t(key)
     : /^No \w+ to spare after your queued orders\.$/.test(reason) ? t('ui.unit.improve.noSpareQueued')
-    : reason;
+    : paintRefusal(reason);
 }
 
 
@@ -123,7 +125,7 @@ export function UnitImprovements({ unit, view, check, primary, pending, gold, si
       </>} />}
     {check && held && <div className="upgrade-line unit-better upgrade-held-back" data-better={held.to}>
       <Tip as="span" className="upgrade-detail" placement="right" summary={held.reason} content={<p><Amounts text={held.reason} /></p>}>
-        <ResourceReason text={t('ui.unit.improve.unitNeeds', { unit: itemName({ kind: 'Unit', unit: held.to }, faction), need: held.need })} resource={held.need} />
+        <ResourceReason text={t('ui.unit.improve.unitNeeds', { unit: itemName({ kind: 'Unit', unit: held.to }, faction), need: resourceName(held.need) })} resource={held.need} />
       </Tip>
     </div>}
     {offer && <ImproveRow label={t('ui.unit.warn.siege')} effect={t('ui.unit.improve.siegeEffect', { level: ['', 'I', 'II', 'III'][siegeTier(view.research.known)] })}
@@ -182,7 +184,7 @@ function subjectOf(text: string): string | undefined {
 function ImproveReason({ text, resource }: { text: string; resource: Resource | null }) {
   const subject = subjectOf(text) ?? '';
   const rest = text.slice(subject.length);
-  return <>{subject && <b>{subject}</b>}{resource && rest.includes(resource) ? <ResourceReason text={rest} resource={resource} /> : <Amounts text={rest} />}</>;
+  return <>{subject && <b>{subject}</b>}{resource && (rest.includes(resource) || rest.includes(resourceName(resource))) ? <ResourceReason text={rest} resource={resource} /> : <Amounts text={rest} />}</>;
 }
 
 export function ImproveRow({ label, effect, icon, cost, resource, closed, primary, active, blocked, reasonId, onClick, tip, hotkey }: {
@@ -190,8 +192,8 @@ export function ImproveRow({ label, effect, icon, cost, resource, closed, primar
   primary: boolean; active: boolean; blocked: boolean; reasonId?: string; onClick(): void; tip: ReactNode; hotkey?: string;
 }) {
   const costAria = cost !== null && cost > 0
-    ? t('ui.unit.improve.costsGold', { cost, resource: resource ? t('ui.unit.improve.usesOneClause', { resource }) : '' })
-    : resource ? t('ui.unit.improve.usesOne', { resource }) : t('ui.unit.improve.priceUnavailable');
+    ? t('ui.unit.improve.costsGold', { cost, resource: resource ? t('ui.unit.improve.usesOneClause', { resource: resourceName(resource) }) : '' })
+    : resource ? t('ui.unit.improve.usesOne', { resource: resourceName(resource) }) : t('ui.unit.improve.priceUnavailable');
   return <div className={`improve-row${blocked ? ' blocked' : ''}${primary ? ' chosen-primary' : ''}`}>
     <Tip rich content={tip} summary={effect} placement="top">
       <button className={`act${primary ? ' primary' : ''}${active ? ' active' : ''}`} disabled={blocked}
@@ -204,7 +206,7 @@ export function ImproveRow({ label, effect, icon, cost, resource, closed, primar
     {closed ? <div className="improve-cost improve-closed" id={reasonId}>{closed}</div>
       : <div className="improve-cost" aria-label={costAria}>
         {cost !== null && cost > 0 && <span><Amounts text={t('ui.unit.improve.minusGold', { cost })} /></span>}
-        {resource && <span className="improve-supply"><Amounts text={t('ui.unit.improve.usesOne', { resource })} /></span>}
+        {resource && <span className="improve-supply"><Amounts text={t('ui.unit.improve.usesOne', { resource: resourceName(resource) })} /></span>}
       </div>}
   </div>;
 }
@@ -242,14 +244,14 @@ export function upgradeCheck(unit: UnitView, view: PlayerView, gold: number, res
   // An upgrade into a unit of another era's resource also uses 1 of it while the unit exists: the core refuses them while none is spare, in its own words.
   const need = unit.upgrade_need ?? null;
   const reservedNeed = need ? reserved.get(need) ?? 0 : 0;
-  const supplyBlocker = need ? unit.upgrade_supply_blocker ?? (reservedNeed >= (view.supply?.find((s) => s.resource === need)?.spare ?? 0) ? t('ui.unit.improve.noSpareQueued', { need }) : null) : null;
+  const supplyBlocker = need ? unit.upgrade_supply_blocker ?? (reservedNeed >= (view.supply?.find((s) => s.resource === need)?.spare ?? 0) ? t('ui.unit.improve.noSpareQueued', { need: resourceName(need) }) : null) : null;
   const hasSupply = !supplyBlocker;
   const spare = need ? (view.supply?.find((s) => s.resource === need)?.spare ?? 0) - reservedNeed : 0;
   const needs = [
     ...(tech ? [{ label: TECH_NAME[tech], met: hasTech }] : []),
     { label: t(noGold ? 'ui.unit.improve.inOwnCity' : 'ui.unit.improve.inTerritory'), met: inSpot },
     ...(!noGold && cost !== null ? [{ label: t('ui.unit.improve.gold', { cost }), met: affordable }] : []),
-    ...(need ? [{ label: t('ui.unit.improve.supplyNeed', { need, spare: spare > 0 ? spare : t('ui.unit.improve.none') }), met: hasSupply }] : []),
+    ...(need ? [{ label: t('ui.unit.improve.supplyNeed', { need: resourceName(need), spare: spare > 0 ? spare : t('ui.unit.improve.none') }), met: hasSupply }] : []),
   ];
   const blocker = !hasTech ? t('ui.unit.improve.needsTech', { tech: TECH_NAME[tech!] })
     : !inSpot ? (noGold ? UPGRADE_INCA_CITY : UPGRADE_TERRITORY)
@@ -266,7 +268,7 @@ export function siegeBlocker(unit: UnitView, view: PlayerView, gold: number, res
   if (offer.blocker) return offer.blocker;
   if (offer.price.total > 0 && gold < offer.price.total) return t('ui.unit.improve.needsGold', { gold: offer.price.total, onHand: goldOnHand(gold, view) });
   const spare = view.supply?.find((s) => s.resource === 'Iron')?.spare ?? 0;
-  return SIEGE_USES_IRON && (reserved.get('Iron') ?? 0) >= spare ? t('ui.unit.improve.noSpareQueued', { need: 'Iron' }) : null;
+  return SIEGE_USES_IRON && (reserved.get('Iron') ?? 0) >= spare ? t('ui.unit.improve.noSpareQueued', { need: resourceName('Iron') }) : null;
 }
 
 /**

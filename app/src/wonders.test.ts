@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PlayerView, Wonder } from './types';
 import { tileIndex } from './hex';
 import {
-  WONDERS, WONDER_INFO, cityWonders, holdingCity, wonderArtAlpha, wonderBadgeText, wonderBonusSentence, wonderDiscoveryLine,
+  ENGINE_WONDER_NAME, WONDERS, cityWonders, holdingCity, wonderArtAlpha, wonderBadgeText, wonderBonusSentence, wonderDiscoveryLine,
   wonderLineLabel, wonderOfLabel, wonderRewardText,
 } from './wonders';
 import { wonderBadgeLayout } from './map/wonderArt';
@@ -32,7 +32,7 @@ describe('wonder bonus text', () => {
     expect(wonderOfLabel('Grand Canyon (+25%)')).toBe('GrandCanyon');
     expect(wonderOfLabel('Capital')).toBeNull();
     expect(wonderLineLabel('GrandCanyon')).toBe('Grand Canyon +25%');
-    for (const w of WONDERS) expect(wonderOfLabel(`${WONDER_INFO[w].name} (+25%)`)).toBe(w);
+    for (const w of WONDERS) expect(wonderOfLabel(`${ENGINE_WONDER_NAME[w]} (+25%)`)).toBe(w);
   });
 });
 

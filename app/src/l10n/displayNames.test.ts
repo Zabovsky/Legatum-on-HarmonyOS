@@ -8,7 +8,9 @@ import { plainOrderError } from '../format';
 import { splitAmounts } from '../ui/amountParts';
 import { parseUpgradeEffect } from '../ui/unlockCardModel';
 import { setLanguage } from './index';
-import type { BuildingKind, TechId, UnitKind } from '../types';
+import { ENGINE_RESOURCE_NAME, RESOURCE_INFO } from '../resources';
+import { ENGINE_WONDER_NAME, WONDER_INFO } from '../wonders';
+import type { BuildingKind, Resource, TechId, UnitKind, Wonder } from '../types';
 
 afterEach(() => {
   setLanguage('en', { persist: false });
@@ -29,6 +31,12 @@ it('reads English display names from the catalog by id, matching the engine sour
   expect(factionName('Rome')).toBe('Rome');
   expect(itemName({ kind: 'Unit', unit: 'Spearman' })).toBe('Spearman');
   expect(itemName({ kind: 'Building', building: 'Walls' }, 'Switzerland')).toBe('Alpine Redoubt');
+  for (const resource of Object.keys(ENGINE_RESOURCE_NAME) as Resource[]) {
+    expect(RESOURCE_INFO[resource].name, resource).toBe(ENGINE_RESOURCE_NAME[resource]);
+  }
+  for (const wonder of Object.keys(ENGINE_WONDER_NAME) as Wonder[]) {
+    expect(WONDER_INFO[wonder].name, wonder).toBe(ENGINE_WONDER_NAME[wonder]);
+  }
 });
 
 it('reads Russian display names from the catalog by id and follows a language switch at once', () => {
@@ -38,6 +46,8 @@ it('reads Russian display names from the catalog by id and follows a language sw
   expect(UNIT_NAME.Spearman).toBe('Копейщик');
   expect(TECH_NAME.Writing).toBe('Письменность');
   expect(TERRAIN_NAME.Hills).toBe('Холмы');
+  expect(RESOURCE_INFO.Wheat.name).toBe('Пшеница');
+  expect(WONDER_INFO.Uluru.name).toBe('Улуру');
   expect(ERA_NAMES[0]).toBe('Древний мир');
   expect(ERA_NAMES[9]).toBeUndefined();
   expect(researchEraName(9)).toBe('Era 10');
@@ -56,7 +66,7 @@ it('keeps English engine parsers on the English source while the UI language is 
   expect(factionObjectiveText('Add a Forge to 3 more cities', 'Germany')).toBe('Add a Рурская литейная to 3 more cities');
   expect(parseUpgradeEffect('Spearmen can upgrade to Phalangites')).toEqual({ from: 'Spearman', to: 'Phalangite' });
   expect(plainOrderError('Bern cannot produce Field Cannon: Field Cannon needs population 4 (currently 2)'))
-    .toBe('Bern needs 4 population for Field Cannon (has 2).');
+    .toBe('Bern: Полевая пушка, нужно население 4 (есть 2).');
   expect(splitAmounts('+3 Science')).toEqual([{ amount: { sign: '+', n: '3', unit: 'Science' } }]);
   expect(FACTIONS).toContain('Rome');
 });

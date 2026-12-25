@@ -2,11 +2,13 @@ import type { PlayerView, Yields } from '../types';
 import type { SettlementScore } from '../types';
 import { tileIndex } from '../hex';
 import type { SiteBand } from '../types';
+import { liveNames } from '../l10n/display';
+import { t } from '../l10n';
 
 /** One lens is active at a time; Yields can stack over either lens. */
 export const LENSES = ['default', 'settle'] as const;
 export type MapLens = typeof LENSES[number];
-export const LENS_NAMES: Record<MapLens, string> = { default: 'Default', settle: 'Settle' };
+export const LENS_NAMES: Record<MapLens, string> = liveNames(LENSES, (id) => t(`ui.map.lens.${id}`));
 /**
  * The lens on screen. A selected Settler switches to Settle on its own, unless the player chose another lens for that
  * Settler. Overlays are not part of this: they stay as the player set them through every switch.

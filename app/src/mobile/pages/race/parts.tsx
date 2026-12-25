@@ -8,6 +8,8 @@ import type { Faction, TreatyKind } from '../../../types';
 import { Icon } from '../../../ui/index';
 import { priceTag } from './raceRows';
 import { formatNumber } from '../../../l10n/numbers';
+import { t } from '../../../l10n';
+import { treatyWord } from '../../../raceCopy';
 
 
 export { useJustQueued } from '../../../useJustQueued';
@@ -22,7 +24,7 @@ export function Portrait({ faction, unmet, size = 40, ring }: { faction?: Factio
 /** VP as a track of squares, one per point of the target: filled in the empire's ink, yours gilt. The number is beside it. */
 export function VpTrack({ vp, target, ink, mine }: { vp: number; target: number; ink?: string; mine?: boolean }) {
   const n = Math.max(target, vp);
-  return <span className={`m-vr-pips${mine ? ' mine' : ''}`} style={ink && !mine ? { ['--pip' as string]: ink } : undefined} role="img" aria-label={`${vp} of ${target} VP`}>
+  return <span className={`m-vr-pips${mine ? ' mine' : ''}`} style={ink && !mine ? { ['--pip' as string]: ink } : undefined} role="img" aria-label={t('ui.race.ofVp', { vp, target })}>
     {Array.from({ length: n }, (_, i) => <i key={i} className={i < vp ? 'f' : undefined} />)}
   </span>;
 }
@@ -35,8 +37,8 @@ export function RelationTag({ kind, text }: { kind: 'war' | 'peace' | 'alliance'
 /** A treaty's mark, drawn in strokes: Peace a ring with a check, an Alliance two rings, War a red ring with a cross,
  * Open Borders a two-way arrow, Trade a balance. */
 export function TreatyMark({ kind, size = 28 }: { kind: TreatyKind | 'War'; size?: number }) {
-  const label = kind === 'OpenBorders' ? 'Open Borders' : kind;
-  return <svg className={`m-vr-treaty ${kind.toLowerCase()}`} viewBox="0 0 24 24" width={size} height={size} role="img" aria-label={`${label} mark`}>
+  const label = treatyWord(kind);
+  return <svg className={`m-vr-treaty ${kind.toLowerCase()}`} viewBox="0 0 24 24" width={size} height={size} role="img" aria-label={t('ui.race.treaty.mark', { name: label })}>
     {kind === 'Alliance' ? <><circle cx="9" cy="12" r="6.5" /><circle cx="15" cy="12" r="6.5" /></>
       : <circle cx="12" cy="12" r="9.5" />}
     {kind === 'Peace' && <path d="M8 12.3l2.6 2.6L16 9.4" />}
@@ -47,7 +49,7 @@ export function TreatyMark({ kind, size = 28 }: { kind: TreatyKind | 'War'; size
 }
 
 /** A full-screen page's nav row: back chevron left, serif title, optional figure at the right. */
-export function PageNav({ title, onBack, side, backLabel = 'Back' }: { title: ReactNode; onBack: () => void; side?: ReactNode; backLabel?: string }) {
+export function PageNav({ title, onBack, side, backLabel = t('ui.common.back') }: { title: ReactNode; onBack: () => void; side?: ReactNode; backLabel?: string }) {
   return <header className="m-vr-nav">
     <button type="button" className="m-vr-back" aria-label={backLabel} onClick={() => { onBack(); feel.select(); }}>
       <Icon name="ui-chevron-down" size={20} className="m-chev-l" />
@@ -67,21 +69,21 @@ export function QueuedLine({ name, children, onCancel, testId, focus = false }: 
   return <p className="m-vr-queued" data-testid={testId}>
     <Icon name="ui-check" size={14} className="m-vr-check" />
     <span><b>{name}</b>{children ? <>: {children}</> : null}</span>
-    <button ref={cancel} type="button" className="m-link m-vr-cancel" onClick={() => { onCancel(); feel.select(); }}>Cancel</button>
+    <button ref={cancel} type="button" className="m-link m-vr-cancel" onClick={() => { onCancel(); feel.select(); }}>{t('ui.common.cancel')}</button>
   </p>;
 }
 
 /** A signed Gold figure from your side: green + for a gain, red − for a cost. */
 export function GoldDelta({ n, suffix }: { n: number; suffix?: string }) {
-  if (n === 0) return <span className="m-vr-free">Free</span>;
-  return <b className={n > 0 ? 'm-pos' : 'm-neg'}>{n > 0 ? '+' : '−'}{formatNumber(Math.abs(n))}<Icon name="yield-gold" size={13} className="m-vr-coin" /><span className="sr-only"> Gold</span>{suffix}</b>;
+  if (n === 0) return <span className="m-vr-free">{t('ui.race.page.free')}</span>;
+  return <b className={n > 0 ? 'm-pos' : 'm-neg'}>{n > 0 ? '+' : '−'}{formatNumber(Math.abs(n))}<Icon name="yield-gold" size={13} className="m-vr-coin" /><span className="sr-only"> {t('ui.race.gold')}</span>{suffix}</b>;
 }
 
 /** The small lines under a deal row: the war it brings you into, then the upkeep on top of a Gold price. */
 export function DealNotes({ r }: { r: TradeRow }) {
   const upkeep = upkeepNote(r);
   return <>
-    {r.joinWar ? <small>{r.joinWar}</small> : r.status === 'human' && <small>Make a deal to ask</small>}
+    {r.joinWar ? <small>{r.joinWar}</small> : r.status === 'human' && <small>{t('ui.race.page.makeDealAsk')}</small>}
     {upkeep && <small className={r.gold ? 'm-neg' : undefined}>{upkeep}</small>}
   </>;
 }
@@ -89,6 +91,6 @@ export function DealNotes({ r }: { r: TradeRow }) {
 /** A Quick deals row's price from your side: signed Gold, "a turn" when all it costs is upkeep, else a word. */
 export function DealPrice({ r }: { r: TradeRow }) {
   const tag = priceTag(r);
-  if (tag.gold !== undefined) return <span className="m-vr-price"><GoldDelta n={tag.gold} suffix={tag.perTurn ? ' a turn' : undefined} /></span>;
+  if (tag.gold !== undefined) return <span className="m-vr-price"><GoldDelta n={tag.gold} suffix={tag.perTurn ? t('ui.race.page.aTurn') : undefined} /></span>;
   return <span className={`m-vr-price ${tag.tone}`}>{tag.text}</span>;
 }

@@ -14,9 +14,12 @@ import { LeaderRibbon } from './LeaderRibbon';
 import { SidebarAgeCards } from './EraObjectives';
 import { SidebarFactionGoal } from './FactionGoalProgress';
 import { useRowsBelow } from './useRowsBelow';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 
 /** Always-visible victory race (pillar 4): Civ 6 horizontal leader ribbon at top-right with on-demand Rivals table popover and 1-click Score ledger. */
 export function VpTrack({ showGoal = false }: { showGoal?: boolean } = {}) {
+  useLanguage();
   const sidebarScroll = useRef<HTMLDivElement>(null);
   const empiresBelow = useRowsBelow(sidebarScroll, '.rv-row');
   const view = useGame((s) => (s.views ? s.views[s.seat] : null));
@@ -145,17 +148,17 @@ export function VpTrack({ showGoal = false }: { showGoal?: boolean } = {}) {
       onOpenScoreLedger={() => { setRivalsOpen(false); set({ vpExpanded: true }); feel.select(); }}
       incomingDiplomacy={finished || readOnly ? 0 : incoming}
     />
-    <div ref={sidebarScroll} className="sidebar-scroll" tabIndex={0} aria-label="Race and turn details">
+    <div ref={sidebarScroll} className="sidebar-scroll" tabIndex={0} aria-label={t('ui.race.track.sidebar')}>
       {rivalsOpen && (
-        <div ref={drawerRef} id="leader-ribbon-drawer" className={`lr-popover paper-grain${scored ? ' scored' : ''}`} data-testid="leader-ribbon-popover" role="region" aria-label="Rivals ledger">
+        <div ref={drawerRef} id="leader-ribbon-drawer" className={`lr-popover paper-grain${scored ? ' scored' : ''}`} data-testid="leader-ribbon-popover" role="region" aria-label={t('ui.race.track.rivalsLedger')}>
           <header className="lr-popover-head vhc-head">
-            <h3>Victory race</h3>
+            <h3>{t('ui.race.track.title')}</h3>
             <div className="lr-popover-head-actions">
               <button type="button" className="link" aria-haspopup="dialog" onClick={() => { setRivalsOpen(false); set({ vpExpanded: true }); }}>{ledgerName(view)}</button>
-              <button type="button" className="lr-popover-close" aria-label="Close Rivals table" onClick={() => { setRivalsOpen(false); restoreOpenerFocus(); }}>×</button>
+              <button type="button" className="lr-popover-close" aria-label={t('ui.race.track.closeTable')} onClick={() => { setRivalsOpen(false); restoreOpenerFocus(); }}>×</button>
             </div>
           </header>
-          {scored && <p className="lr-score-note">The highest score after turn {view.turn_limit ?? scoreTurnLimit()} wins.</p>}
+          {scored && <p className="lr-score-note">{t('ui.race.track.scoreNote', { limit: view.turn_limit ?? scoreTurnLimit() })}</p>}
           {!victoryClosed && model!.holds.length > 0 && (
             <div className="race-headline">
               <HoldStrips view={view} model={model!} named />
@@ -172,7 +175,7 @@ export function VpTrack({ showGoal = false }: { showGoal?: boolean } = {}) {
           {!finished && !readOnly && (
             <footer className="vp-foot rivals-foot">
               <button type="button" className="link" onClick={() => { setRivalsOpen(false); set({ diplomacyOpen: true }); }}>
-                Diplomacy{incoming ? ` (${incoming})` : ''}
+                {incoming ? t('ui.race.track.diplomacyN', { n: incoming }) : t('ui.race.track.diplomacy')}
               </button>
             </footer>
           )}
@@ -196,12 +199,12 @@ export function VpTrack({ showGoal = false }: { showGoal?: boolean } = {}) {
       )}
       {!rivalsOpen && showGoal && !finished && !readOnly && <SidebarFactionGoal view={view} />}
       {!rivalsOpen && !finished && !readOnly && model && <SidebarAgeCards view={view} />}
-      {empiresBelow > 0 && <button type="button" className="sidebar-more" data-testid="sidebar-more" onClick={() => sidebarScroll.current?.scrollBy({ top: sidebarScroll.current.clientHeight * 0.8, behavior: 'smooth' })}>+{empiresBelow} more {empiresBelow === 1 ? 'empire' : 'empires'}</button>}
+      {empiresBelow > 0 && <button type="button" className="sidebar-more" data-testid="sidebar-more" onClick={() => sidebarScroll.current?.scrollBy({ top: sidebarScroll.current.clientHeight * 0.8, behavior: 'smooth' })}>{empiresBelow === 1 ? t('ui.race.track.moreOne') : t('ui.race.track.moreMany', { n: empiresBelow })}</button>}
     </div>
   </>;
 
   return (
-    <section ref={panel} className="panel vp leader-ribbon-dock" aria-label="Victory race" data-overlay-slot="victory-race">
+    <section ref={panel} className="panel vp leader-ribbon-dock" aria-label={t('ui.race.track.title')} data-overlay-slot="victory-race">
       {raceDetails}
     </section>
   );

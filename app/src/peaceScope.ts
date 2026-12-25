@@ -1,4 +1,6 @@
 import { empireTitle, isTeamAlive } from './empires';
+import { withPeople } from './diploL10n';
+import { t } from './l10n';
 import type { DiplomaticAction, PeaceProposal, PlayerView, TeamId } from './types';
 
 /** Historical War relations can outlive either empire. */
@@ -12,17 +14,17 @@ export function continuingWars(view: PlayerView, from: TeamId, to: TeamId) {
 export function peaceScope(view: PlayerView, p: Pick<PeaceProposal, 'from' | 'to' | 'required_teams'>) {
   const other = p.from === view.team ? p.to : p.from;
   const name = empireTitle(view, other);
-  const subject = `Peace with ${name}`;
-  const title = `${subject}: ends only your war with ${name}`;
+  const subject = t('ui.diplo.peace.with', { name, with: withPeople(name) });
+  const title = t('ui.diplo.peace.title', { subject, name, with: withPeople(name) });
   const wars = continuingWars(view, p.from, p.to);
   const reason = wars.map((r) => {
     const owner: TeamId = r.a === view.team || r.b === view.team ? view.team
       : r.a === p.from || r.a === p.to ? r.a : r.b;
     const enemy = r.a === owner ? r.b : r.a;
-    return owner === view.team ? `Your war with ${empireTitle(view, enemy)} continues.`
-      : `The war between ${empireTitle(view, owner)} and ${empireTitle(view, enemy)} continues.`;
+    return owner === view.team ? t('ui.diplo.peace.yourWar', { name: empireTitle(view, enemy), with: withPeople(empireTitle(view, enemy)) })
+      : t('ui.diplo.peace.theirWar', { a: empireTitle(view, owner), b: empireTitle(view, enemy) });
   }).join(' ');
-  return { subject, title, ending: 'ends that war', reason };
+  return { subject, title, ending: t('ui.diplo.peace.ending'), reason };
 }
 
 export function peaceScopeForAction(view: PlayerView, action: DiplomaticAction) {

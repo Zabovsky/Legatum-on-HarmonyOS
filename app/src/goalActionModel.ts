@@ -7,7 +7,8 @@ import { empireOfPlayer } from './empires';
 import { pendingAction, pendingRetire, retireEntry, setAction } from './goalActions';
 import { tombBlockerPhrase } from './goalCities';
 import { clearUnitOrder } from './orders';
-import { verbFor } from './plural';
+import { diploVerb } from './diploL10n';
+import { t } from './l10n';
 import type { Faction, GoalCityView, Hex, Order, PlayerView, UnitId } from './types';
 
 export type GoalKind = 'Swarm' | 'Sakoku' | 'Broadcast' | 'CallTheWild' | 'Tomb' | 'ScorchedEarth';
@@ -66,15 +67,15 @@ export function goalDialogBlocker(view: PlayerView, dialog: GoalDialog, unit: Un
 export function goalDialogHeading(view: PlayerView, dialog: GoalDialog): string {
   const resume = dialog === 'Tomb' && (view.actions?.tomb?.turns ?? 0) > 0;
   switch (dialog) {
-    case 'Tomb': return resume ? 'Resume the Royal Tomb?' : 'Build the Royal Tomb?';
-    case 'TombPause': return 'Pause the Royal Tomb?';
-    case 'Swarm': return 'Kindle the New Fire?';
-    case 'ScorchedEarth': return 'Enact Scorched Earth?';
-    case 'Sakoku': return 'Close the country?';
-    case 'SakokuReopen': return 'Reopen the country?';
-    case 'Broadcast': return 'Share the Learning?';
-    case 'CallTheWild': return 'Raise the Warbands?';
-    case 'RetireVeteran': return 'Retire this veteran?';
+    case 'Tomb': return resume ? t('ui.diplo.goal.headingTombResume') : t('ui.diplo.goal.headingTomb');
+    case 'TombPause': return t('ui.diplo.goal.headingTombPause');
+    case 'Swarm': return t('ui.diplo.goal.headingSwarm');
+    case 'ScorchedEarth': return t('ui.diplo.goal.headingScorched');
+    case 'Sakoku': return t('ui.diplo.goal.headingSakoku');
+    case 'SakokuReopen': return t('ui.diplo.goal.headingReopen');
+    case 'Broadcast': return t('ui.diplo.goal.headingBroadcast');
+    case 'CallTheWild': return t('ui.diplo.goal.headingWild');
+    case 'RetireVeteran': return t('ui.diplo.goal.headingRetire');
   }
 }
 
@@ -82,11 +83,11 @@ export function goalDialogHeading(view: PlayerView, dialog: GoalDialog): string 
 export function goalDialogButton(view: PlayerView, faction: Faction, dialog: GoalDialog): string {
   const goal = goalOf(faction, dialog);
   switch (dialog) {
-    case 'Tomb': return (view.actions?.tomb?.turns ?? 0) > 0 ? 'Resume the Royal Tomb' : 'Build the Royal Tomb';
-    case 'TombPause': return 'Pause the Royal Tomb';
-    case 'RetireVeteran': return goal.unitAction ?? 'Retire this veteran';
-    case 'Sakoku': return 'Close the country';
-    case 'SakokuReopen': return 'Reopen the country';
+    case 'Tomb': return (view.actions?.tomb?.turns ?? 0) > 0 ? t('ui.diplo.goal.btnTombResume') : t('ui.diplo.goal.btnTomb');
+    case 'TombPause': return t('ui.diplo.goal.btnTombPause');
+    case 'RetireVeteran': return goal.unitAction ?? t('ui.diplo.goal.retireThis');
+    case 'Sakoku': return t('ui.diplo.goal.btnClose');
+    case 'SakokuReopen': return t('ui.diplo.goal.btnReopen');
     default: return goal.action ?? '';
   }
 }
@@ -100,20 +101,20 @@ export function goalDialogOrder(view: PlayerView, dialog: GoalDialog, unit: Unit
     if (unit === null) return null;
     const retiree = view.units.find((u) => u.id === unit);
     const faction = view.players.find((p) => p.id === view.me)?.faction;
-    const name = retiree ? itemName({ kind: 'Unit', unit: retiree.kind }, faction) : 'veteran';
-    return { message: `${name} is ordered to retire: it happens when the turn ends`, edit: (o) => setAction(clearUnitOrder(o, unit), { action: 'RetireVeteran', unit }) };
+    const name = retiree ? itemName({ kind: 'Unit', unit: retiree.kind }, faction) : t('ui.diplo.goal.veteran');
+    return { message: t('ui.diplo.goal.orderedRetire', { name }), edit: (o) => setAction(clearUnitOrder(o, unit), { action: 'RetireVeteran', unit }) };
   }
   if (dialog === 'Tomb' || dialog === 'TombPause') {
-    return { message: dialog === 'Tomb' ? 'Work on the Royal Tomb is ordered: it starts when the turn ends' : 'The pause is ordered: your cities build and grow again when the turn ends',
+    return { message: dialog === 'Tomb' ? t('ui.diplo.goal.orderedTomb') : t('ui.diplo.goal.orderedPause'),
       edit: (o) => setAction(o, { action: 'Tomb', build: dialog === 'Tomb' }) };
   }
   if (dialog === 'Sakoku' || dialog === 'SakokuReopen') {
-    return { message: dialog === 'Sakoku' ? 'Sakoku is ordered: the country closes when the turn ends' : 'The country reopens when the turn ends',
+    return { message: dialog === 'Sakoku' ? t('ui.diplo.goal.orderedSakoku') : t('ui.diplo.goal.orderedReopen'),
       edit: (o) => setAction(o, { action: 'Sakoku', close: dialog === 'Sakoku' }) };
   }
-  const message = dialog === 'Swarm' ? 'The New Fire is ordered: it happens when the turn ends'
-    : dialog === 'ScorchedEarth' ? 'Scorched Earth is ordered: all your tile improvements will be destroyed when the turn ends'
-    : dialog === 'Broadcast' ? 'Share the Learning is ordered: it goes out when the turn ends' : 'Raise the Warbands is ordered: camps rise when the turn ends';
+  const message = dialog === 'Swarm' ? t('ui.diplo.goal.orderedSwarm')
+    : dialog === 'ScorchedEarth' ? t('ui.diplo.goal.orderedScorched')
+    : dialog === 'Broadcast' ? t('ui.diplo.goal.orderedBroadcast') : t('ui.diplo.goal.orderedWild');
   return { message, edit: (o) => setAction(o, { action: dialog }) };
 }
 
@@ -134,8 +135,8 @@ export function goalRow(view: PlayerView, orders: readonly Order[]): GoalRow | n
     const goal = FACTION_GOAL[me.faction];
     const free = r.veterans.filter((v) => !v.blocker && !pendingRetire(orders, v.unit));
     const ordered = r.veterans.filter((v) => pendingRetire(orders, v.unit)).length;
-    const why = free.length ? null : r.veterans.some((v) => !v.blocker) ? 'Every ready veteran is already retiring with honour this turn.'
-      : r.veterans[0]?.blocker ?? (r.shrines.length ? `Promote a veteran to level ${r.level} and move it to an Agoge city.` : 'Build an Agoge and promote a veteran.');
+    const why = free.length ? null : r.veterans.some((v) => !v.blocker) ? t('ui.diplo.goal.already')
+      : r.veterans[0]?.blocker ?? (r.shrines.length ? t('ui.diplo.goal.promoteMove', { level: r.level }) : t('ui.diplo.goal.buildAgoge'));
     return { type: 'retire', icon: goal.icon, goalName: goal.name, vp, unit: free[0]?.unit ?? null, again: ordered > 0, retired: r.retired, target: r.target, why };
   }
   const goal = goalOf(me.faction, st.kind);
@@ -144,17 +145,17 @@ export function goalRow(view: PlayerView, orders: readonly Order[]): GoalRow | n
   if (standing) {
     const held = standing.holder === view.me;
     return { type: 'standing', icon: goal.icon, goalName: goal.name, vp, held, at: standing.at,
-      line: held ? `It stands in ${standing.name}` : `${empireOfPlayer(view, standing.holder)} ${verbFor(empireOfPlayer(view, standing.holder), 'hold')} it in ${standing.name}. Retake the city.` };
+      line: held ? t('ui.diplo.goal.tombHeldLine', { city: standing.name }) : t('ui.diplo.goal.tombLost', { who: empireOfPlayer(view, standing.holder), verb: diploVerb(empireOfPlayer(view, standing.holder), t('ui.diplo.goal.holdVerb'), t('ui.diplo.goal.holdOne'), t('ui.diplo.goal.holdMany')), city: standing.name }) };
   }
   const why = st.blocker && !st.ordered ? (st.kind === 'Tomb' ? tombBlockerPhrase(st.blocker) : st.blocker) : null;
-  const label = st.kind === 'Sakoku' ? (sakoku?.closed ? 'Reopen the country' : 'Close the country')
-    : st.kind === 'Tomb' && tomb?.working ? 'Pause the Royal Tomb' : st.kind === 'Tomb' && (tomb?.turns ?? 0) > 0 ? 'Resume the Royal Tomb' : goal.action ?? '';
+  const label = st.kind === 'Sakoku' ? (sakoku?.closed ? t('ui.diplo.goal.btnReopen') : t('ui.diplo.goal.btnClose'))
+    : st.kind === 'Tomb' && tomb?.working ? t('ui.diplo.goal.btnTombPause') : st.kind === 'Tomb' && (tomb?.turns ?? 0) > 0 ? t('ui.diplo.goal.btnTombResume') : goal.action ?? '';
   const dialog = goalDialogFor(view, st.kind);
   const progress = st.kind === 'Sakoku' || st.kind === 'Tomb' ? view.faction_goal?.label ?? null
-    : wild ? `${wild.with_camp} of ${wild.cities} ${wild.cities === 1 ? 'city has' : 'cities have'} a wild camp in ${wild.cities === 1 ? 'its' : 'their'} territory.`
-    : se ? `${se.standing ?? se.improvements} of ${se.required} standing tile improvements.` : null;
+    : wild ? t('ui.diplo.goal.wildProgress', { have: wild.with_camp, cities: wild.cities, verb: wild.cities === 1 ? t('ui.diplo.goal.cityHas') : t('ui.diplo.goal.citiesHave'), their: wild.cities === 1 ? t('ui.diplo.goal.its') : t('ui.diplo.goal.their') })
+    : se ? t('ui.diplo.goal.scorchedProgress', { have: se.standing ?? se.improvements, need: se.required }) : null;
   return {
-    type: 'action', kind: st.kind, dialog, icon: goal.icon, goalName: st.kind === 'Sakoku' ? 'Sakoku' : goal.name, label, vp, scores: goalDialogScores(dialog), ordered: st.ordered,
-    why: why ? (st.kind === 'Swarm' && spare ? `${spare.spare} of ${RULES.swarmPopulation} population to spare: every city keeps 1.` : why) : null, progress,
+    type: 'action', kind: st.kind, dialog, icon: goal.icon, goalName: st.kind === 'Sakoku' ? t('ui.diplo.goal.sakokuNameGoal') : goal.name, label, vp, scores: goalDialogScores(dialog), ordered: st.ordered,
+    why: why ? (st.kind === 'Swarm' && spare ? t('ui.diplo.goal.spare', { spare: spare.spare, need: RULES.swarmPopulation }) : why) : null, progress,
   };
 }

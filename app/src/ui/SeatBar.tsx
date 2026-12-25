@@ -1,7 +1,7 @@
 import { GoalActionRow } from './GoalActions';
 import { FactionGoalProgressLine } from './FactionGoalProgress';
 import { keepTurns } from '../format';
-import { AUTOMATION_NO_CHOICE, automatedUnits } from '../automation';
+import { AUTOMATION_NO_CHOICE, automatedUnits, automationNoChoiceText } from '../automation';
 import { campaignOffer, hasCampaigns, useCampaignOffers } from '../campaigns';
 import { CampaignRows, useCampaignDispatchUp } from './Campaigns';
 import { orderUnit, setUnitOrder } from '../orders';
@@ -224,7 +224,7 @@ export function SeatBar({ phoneDetails = false, onDone, race }: { phoneDetails?:
   } else if (nextCity) {
     cta = {
       label: t('ui.game.seatbar.chooseProduction'),
-      sub: automationNeedsChoice ? `${nextCity.name} · ${AUTOMATION_NO_CHOICE}`
+      sub: automationNeedsChoice ? `${nextCity.name} · ${automationNoChoiceText()}`
         : next?.kind === 'city' && next.refused ? `${nextCity.name} · ${next.refused}`
         : nextCity.detail?.wonder_lost ? t('ui.game.seatbar.wonderLost', { city: nextCity.name, building: BUILDING_NAME[nextCity.detail.wonder_lost.building], winner: empireOfPlayer(view, nextCity.detail.wonder_lost.winner) })
         : `${nextCity.name}${idleProductionWarning(nextCity.detail) ? ` · ${t('ui.game.seatbar.productionWasted', { n: nextCity.detail!.idle_production_waste })}` : ''}`,

@@ -3,6 +3,8 @@ import type { Yields } from '../types';
 import { iconUrl, resourceArtUrl } from '../icons';
 import { YIELD_COLORS } from '../theme';
 import { AMOUNT_ICON, AMOUNT_YIELD, RESOURCE_UNITS, splitAmounts, yieldParts, type AmountUnit } from './amountParts';
+import { resourceName } from '../resources';
+import type { Resource } from '../types';
 import './Amounts.css';
 
 /**
@@ -14,13 +16,14 @@ import './Amounts.css';
  */
 export function Amount({ sign = '', n, unit, tight = false }: { sign?: '' | '+' | '−'; n: number | string; unit: AmountUnit; tight?: boolean }) {
   const named = RESOURCE_UNITS.includes(unit);
+  const shown = named ? resourceName(unit as Resource) : unit;
   const url = named ? resourceArtUrl(unit, 32) : iconUrl(AMOUNT_ICON[unit]);
-  if (!url) return <>{sign}{n} {unit}</>;
+  if (!url) return <>{sign}{n} {shown}</>;
   const yieldKey = AMOUNT_YIELD[unit];
   // A strategic resource is named beside its icon ("1 [icon] Iron"): their paintings are small and read alike.
   const style = { WebkitMaskImage: `url("${url}")`, maskImage: `url("${url}")`, backgroundColor: yieldKey ? YIELD_COLORS[yieldKey] : 'currentColor' } as CSSProperties;
-  return <span className={`amt amt-${unit.toLowerCase()}${tight && !named ? ' amt-tight' : ''}`} title={unit} data-amount={unit}>
-    <span className="amt-n">{sign}{n}</span>{named ? <img className="amt-icon" src={url} alt="" aria-hidden="true" /> : <span className="amt-icon" aria-hidden="true" style={style} />}{named ? <span className="amt-word"> {unit}</span> : <span className="sr-only"> {unit}</span>}
+  return <span className={`amt amt-${unit.toLowerCase()}${tight && !named ? ' amt-tight' : ''}`} title={shown} data-amount={unit}>
+    <span className="amt-n">{sign}{n}</span>{named ? <img className="amt-icon" src={url} alt="" aria-hidden="true" /> : <span className="amt-icon" aria-hidden="true" style={style} />}{named ? <span className="amt-word"> {shown}</span> : <span className="sr-only"> {unit}</span>}
   </span>;
 }
 

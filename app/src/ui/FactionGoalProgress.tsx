@@ -122,7 +122,7 @@ function ColoniaGoalRow({ view }: { view: PlayerView }) {
         <div className="goal-chip-body">
           <p className="goal-action-note goal-action-progress colonia-status" data-testid="colonia-progress">{label}</p>
           <span className="faction-goal-meter" role="progressbar" aria-label={`${goal.name}: ${label}`} aria-valuemin={0} aria-valuemax={p.target} aria-valuenow={Math.min(p.value, p.target)}><i style={{ width: `${Math.min(100, 100 * p.value / Math.max(1, p.target))}%` }} /></span>
-          <p className="goal-action-why colonia-why">Promote a melee unit to level {level}. {COLONIA_SITE_RULE}</p>
+          <p className="goal-action-why colonia-why">Promote a melee unit to level {level}. {COLONIA_SITE_RULE()}</p>
         </div>
       </details>
     );

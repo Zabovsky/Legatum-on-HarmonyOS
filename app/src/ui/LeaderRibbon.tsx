@@ -14,6 +14,8 @@ import type { RowRelation } from './VpHoldings';
 import { MAX_CRESTS, STRONG_ARMY_RATIO, shortNumber, teamStats } from './RivalsTable';
 import './leaderRibbon.css';
 import { formatNumber } from '../l10n/numbers';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 
 
 const exact = (n: number) => formatNumber(n);
@@ -46,6 +48,7 @@ export function LeaderRibbon({
   onOpenScoreLedger: () => void;
   incomingDiplomacy: number;
 }) {
+  useLanguage();
   const observing = observerPerspective !== undefined;
   const mine = model.rows.find((r) => r.isMine);
   const myArmy = mine ? teamStats(view, mine).army : 0;
@@ -74,7 +77,7 @@ export function LeaderRibbon({
   const unmetTarget = unmetZeroRows[0]?.target ?? model.rows[0]?.target ?? 10;
 
   return (
-    <div className="leader-ribbon" data-testid="leader-ribbon" role="group" aria-label="Leader ribbon">
+    <div className="leader-ribbon" data-testid="leader-ribbon" role="group" aria-label={t('ui.race.ribbon.aria')}>
       <div className="lr-track">
         {visibleRows.map((row) => {
           const s = teamStats(view, row);
@@ -83,8 +86,8 @@ export function LeaderRibbon({
           const inspected = observing && observerPerspective !== 'god' && row.members.some((m) => m.id === observerPerspective);
           const strong = !observing && !row.isMine && !unmet && myArmy >= 0 && s.army > 0 && s.army >= myArmy * STRONG_ARMY_RATIO;
           const label = observing
-            ? (unmet ? 'Unknown' : empireTitle(view, row.team))
-            : row.isMine ? (row.members.length > 1 ? 'Your team' : 'You') : unmet ? 'Unknown' : row.unmet ? empireTitle(view, row.team) : row.label;
+            ? (unmet ? t('ui.race.unknown') : empireTitle(view, row.team))
+            : row.isMine ? (row.members.length > 1 ? t('ui.race.yourTeam') : t('ui.race.you')) : unmet ? t('ui.race.unknown') : row.unmet ? empireTitle(view, row.team) : row.label;
           const stanceClass = row.isMine && !observing
             ? 'mine'
             : rel?.kind === 'war' ? 'war'
@@ -98,8 +101,8 @@ export function LeaderRibbon({
 
           const tipContent = unmet ? (
             <div className="lr-tip">
-              <div className="lr-tip-head"><b>Unknown empire</b><span>{sc ? `Score ${thousands(sc.score)}` : `${row.vp}/${row.target} VP`}</span></div>
-              <div className="lr-tip-sub">Not met yet · Click to toggle Rivals ledger</div>
+              <div className="lr-tip-head"><b>{t('ui.race.ribbon.unknownHead')}</b><span>{sc ? t('ui.race.ribbon.score', { score: thousands(sc.score) }) : t('ui.race.vpSlash', { vp: row.vp, target: row.target })}</span></div>
+              <div className="lr-tip-sub">{t('ui.race.ribbon.notMetToggle')}</div>
             </div>
           ) : (
             <div className="lr-tip">
@@ -108,20 +111,20 @@ export function LeaderRibbon({
                 {rel && <span className={`lr-tip-rel ${rel.kind}`}>{rel.text}</span>}
               </div>
               <div className="lr-tip-stats">
-                {scoreOf(row.team) && <span>Score <b>{thousands(scoreOf(row.team)!.score)}</b></span>}
-                <span>VP <b>{row.vp}/{row.target}</b></span>
+                {scoreOf(row.team) && <span>{t('ui.race.scoreWord')} <b>{thousands(scoreOf(row.team)!.score)}</b></span>}
+                <span>{t('ui.race.vp')} <b>{row.vp}/{row.target}</b></span>
                 <span><Icon name="yield-gold" size={11} /> <b>{exact(s.gold)}</b></span>
                 <span className={strong ? 'strong' : undefined}><Icon name="title-strongest-army" size={11} /> <b>{exact(s.army)}</b></span>
                 <span><Icon name="city" size={11} /> <b>{exact(s.cities)}</b></span>
                 <span><Icon name="yield-science" size={11} /> <b>{exact(s.science)}</b></span>
               </div>
-              {openBorders && <div className="lr-tip-note">Open Borders active</div>}
-              {!row.capitalStands && <div className="lr-tip-note bad">Capital fallen</div>}
+              {openBorders && <div className="lr-tip-note">{t('ui.race.ribbon.openBorders')}</div>}
+              {!row.capitalStands && <div className="lr-tip-note bad">{t('ui.race.ribbon.capitalFallen')}</div>}
               <div className="lr-tip-sub">
                 {observing
-                  ? (inspected ? 'Click to return to God view' : `Click to inspect ${empireTitle(view, row.team)}`)
-                  : row.isMine ? 'Click to toggle Rivals ledger'
-                  : 'Click to open Diplomacy'}
+                  ? (inspected ? t('ui.race.ribbon.inspectBack') : t('ui.race.ribbon.inspect', { who: empireTitle(view, row.team) }))
+                  : row.isMine ? t('ui.race.ribbon.toggleLedger')
+                  : t('ui.race.ribbon.openDiplo')}
               </div>
             </div>
           );
@@ -136,14 +139,14 @@ export function LeaderRibbon({
             }
           };
 
-          const scored = sc ? `score ${thousands(sc.score)}${row.isMine && !observing ? `, ${ordinal(sc.rank)}` : ''}, ` : '';
+          const scored = sc ? `${t('ui.race.ribbon.scored', { score: thousands(sc.score) })}${row.isMine && !observing ? t('ui.race.ribbon.scoredRank', { rank: ordinal(sc.rank) }) : ''}, ` : '';
           const ariaLabel = observing
-            ? `${label}: ${scored}${row.vp} of ${row.target} VP. ${inspected ? 'Return to God view' : 'Inspect view'}`
+            ? t('ui.race.ribbon.ariaObserve', { label, scored, vp: row.vp, target: row.target, action: inspected ? t('ui.race.rivalsTable.returnGod') : t('ui.race.rivalsTable.inspectView') })
             : row.isMine
-            ? `${label}: ${scored}${row.vp} of ${row.target} VP, Gold ${s.gold}, army ${s.army}, ${s.cities} cities, Science ${s.science}. Toggle Rivals ledger`
+            ? t('ui.race.ribbon.ariaMine', { label, scored, vp: row.vp, target: row.target, gold: s.gold, army: s.army, cities: s.cities, science: s.science })
             : unmet
-            ? `Unknown empire: ${scored}${row.vp} of ${row.target} VP. Toggle Rivals ledger`
-            : `${label}: ${scored}${row.vp} of ${row.target} VP${rel ? `, ${rel.text}` : ''}, Gold ${s.gold}, army ${s.army}, ${s.cities} cities, Science ${s.science}. Open Diplomacy`;
+            ? t('ui.race.ribbon.ariaUnknown', { scored, vp: row.vp, target: row.target })
+            : t('ui.race.ribbon.ariaRival', { label, scored, vp: row.vp, target: row.target, rel: rel ? t('ui.race.rivalsTable.ariaRel', { rel: rel.text }) : '', gold: s.gold, army: s.army, cities: s.cities, science: s.science });
 
           return (
             <Tip key={row.team} hoverOnly placement="bottom" content={tipContent}>
@@ -196,10 +199,10 @@ export function LeaderRibbon({
             content={
               <div className="lr-tip">
                 <div className="lr-tip-head">
-                  <b>{unmetZeroRows.length} unmet {unmetZeroRows.length === 1 ? 'empire' : 'empires'}</b>
+                  <b>{unmetZeroRows.length === 1 ? t('ui.race.ribbon.unmetOne') : t('ui.race.ribbon.unmetMany', { n: unmetZeroRows.length })}</b>
                   <span>0/{unmetTarget} VP</span>
                 </div>
-                <div className="lr-tip-sub">Explore the map to meet them · Click to toggle Rivals ledger</div>
+                <div className="lr-tip-sub">{t('ui.race.ribbon.unmetExplore')}</div>
               </div>
             }
           >
@@ -207,32 +210,32 @@ export function LeaderRibbon({
               type="button"
               className="lr-unmet"
               data-testid="leader-ribbon-unmet"
-              aria-label={`${unmetZeroRows.length} unmet ${unmetZeroRows.length === 1 ? 'empire' : 'empires'}: 0 of ${unmetTarget} VP each. Toggle Rivals ledger`}
+              aria-label={unmetZeroRows.length === 1 ? t('ui.race.ribbon.unmetAriaOne', { target: unmetTarget }) : t('ui.race.ribbon.unmetAriaMany', { n: unmetZeroRows.length, target: unmetTarget })}
               onClick={(e) => onToggleRivals(e.currentTarget)}
             >
               <span className="lr-unmet-ring" aria-hidden="true">+{unmetZeroRows.length}</span>
-              <span className="lr-unmet-sub">unmet</span>
+              <span className="lr-unmet-sub">{t('ui.race.ribbon.unmetChip')}</span>
             </button>
           </Tip>
         )}
       </div>
 
       <div className="lr-controls">
-        <Tip hoverOnly placement="bottom" content={rivalsOpen ? 'Hide Rivals table' : 'Expand full Rivals table (Gold, Army, Cities, Science)'}>
+        <Tip hoverOnly placement="bottom" content={rivalsOpen ? t('ui.race.ribbon.hideTable') : t('ui.race.ribbon.expandTable')}>
           <button
             type="button"
             className={`lr-ctrl-btn lr-toggle${rivalsOpen ? ' open' : ''}`}
             data-testid="leader-ribbon-toggle"
             aria-expanded={rivalsOpen}
             aria-controls="leader-ribbon-drawer"
-            aria-label={rivalsOpen ? 'Hide Rivals table' : 'Expand Rivals table'}
+            aria-label={rivalsOpen ? t('ui.race.ribbon.hideTable') : t('ui.race.ribbon.expandAria')}
             onClick={(e) => onToggleRivals(e.currentTarget)}
           >
             <span className="lr-toggle-chev" aria-hidden="true">{rivalsOpen ? '▴' : '▾'}</span>
-            {incomingDiplomacy > 0 && <span className="lr-diplo-badge" aria-label={`${incomingDiplomacy} incoming offers`}>{incomingDiplomacy}</span>}
+            {incomingDiplomacy > 0 && <span className="lr-diplo-badge" aria-label={incomingDiplomacy === 1 ? t('ui.race.ribbon.incomingOne') : t('ui.race.ribbon.incoming', { n: incomingDiplomacy })}>{incomingDiplomacy}</span>}
           </button>
         </Tip>
-        <Tip hoverOnly placement="bottom" content={`Open full ${ledgerName(view)}`}>
+        <Tip hoverOnly placement="bottom" content={t('ui.race.ribbon.openLedger', { name: ledgerName(view) })}>
           <button
             type="button"
             className="lr-ctrl-btn lr-ledger"
@@ -241,7 +244,7 @@ export function LeaderRibbon({
             aria-label={ledgerName(view)}
             onClick={onOpenScoreLedger}
           >
-            Ledger
+            {t('ui.race.ribbon.ledgerBtn')}
           </button>
         </Tip>
       </div>

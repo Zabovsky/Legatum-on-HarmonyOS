@@ -3,6 +3,9 @@
 // cities are the visible and remembered ones, units only those in sight this turn.
 import { factionName, itemName } from './data';
 import { distance, hexToPixel } from './hex';
+import { getLanguage, t } from './l10n';
+import { counted, pluralWord } from './plural';
+import { peopleWith } from './l10n/people';
 import type { Faction, Hex, PlayerPublic, PlayerView, TeamId } from './types';
 
 export function empireMembers(view: PlayerView, team: TeamId): PlayerPublic[] {
@@ -88,7 +91,7 @@ export function empireIfMet(view: Pick<PlayerView, 'team' | 'diplomacy' | 'playe
 
 /** An empire's title ("India & Byzantium"), or "Unknown empire" when this seat has not met it. */
 export function titleIfMet(view: PlayerView, team: TeamId): string {
-  return unmetTeam(view, team) ? 'Unknown empire' : empireTitle(view, team);
+  return unmetTeam(view, team) ? t('ui.race.unknownEmpire') : empireTitle(view, team);
 }
 
 /** An empire's name inside a sentence, or "an unknown empire": the map's Peace hint, on the way to the War plate (#2805). */
@@ -111,10 +114,10 @@ export function headNamesIfMet(view: PlayerView, teams: readonly TeamId[], you?:
 /** "none for now: one of you is at War with the Romans": why an Alliance with `team` would cost no upkeep this turn, or null. */
 export function upkeepWaiver(view: PlayerView, team: TeamId | null): string | null {
   const waiver = view.diplomacy?.upkeep_waivers?.find(([partner]) => partner === team);
-  return waiver ? `none for now: one of you is at War with ${headNameIfMet(view, waiver[1])}` : null;
+  return waiver ? t('ui.diplo.terms.waiver', { name: headNameIfMet(view, waiver[1]), with: getLanguage() === 'ru' ? peopleWith(headNameIfMet(view, waiver[1])) : headNameIfMet(view, waiver[1]) }) : null;
 }
 /** An Alliance's upkeep with its waiver: "3 Gold a turn (none for now: one of you is at War with the Romans)". */
-export const upkeepPrice = (upkeep: number, waiver?: string | null): string => `${upkeep} Gold a turn${waiver ? ` (${waiver})` : ''}`;
+export const upkeepPrice = (upkeep: number, waiver?: string | null): string => `${t('ui.diplo.terms.upkeepGold', { n: upkeep })}${waiver ? ` (${waiver})` : ''}`;
 
 /** One player's empire in text ("Switzerland", or "Switzerland · AI 7" when two teams share the faction). */
 export function empireOfPlayer(view: Pick<PlayerView, 'players'>, id: number): string {
@@ -142,7 +145,7 @@ export function placeName(view: Pick<PlayerView, 'cities'>, hex: Hex, range = 6)
     if (tiles <= range && (!best || tiles < best.tiles)) best = { name: c.name, pos: c.pos, tiles };
   }
   if (!best) return null;
-  return best.tiles === 0 ? best.name : `${best.tiles} tile${best.tiles === 1 ? '' : 's'} ${bearing(best.pos, hex)} of ${best.name}`;
+  return best.tiles === 0 ? best.name : t('ui.map.place.at', { tiles: counted(best.tiles, t('ui.map.tiles.one'), t('ui.map.tiles.many'), t('ui.map.tiles.few')), dir: t(`ui.map.compass.${bearing(best.pos, hex)}`), city: best.name });
 }
 
 export interface EmpireLocation {
@@ -185,9 +188,14 @@ export function empireLocation(view: PlayerView, team: TeamId): EmpireLocation |
 
 /** One line: "Nearest city Harmonia ~16 tiles E of Astra". */
 export function describeLocation(loc: EmpireLocation | null, met = false): string {
-  if (!loc) return met ? 'Location unknown: no city or unit in sight' : 'Location unknown: not met yet';
-  const where = loc.from === null ? '' : ` about ${loc.tiles} tile${loc.tiles === 1 ? '' : 's'} ${loc.direction} of ${loc.from}`;
-  return loc.kind === 'city' ? `Nearest city ${loc.name}${where}` : `City not seen yet; their ${loc.name}${where}`;
+  if (!loc) return met ? t('ui.race.empire.locUnknownMet') : t('ui.race.empire.locUnknownUnmet');
+  const where = loc.from === null ? '' : t('ui.race.empire.aboutTiles', {
+    n: loc.tiles,
+    tiles: pluralWord(loc.tiles, t('ui.race.empire.tile'), t('ui.race.empire.tiles'), t('ui.race.empire.tileFew')),
+    dir: loc.direction,
+    from: loc.from,
+  });
+  return loc.kind === 'city' ? t('ui.race.empire.nearestCity', { name: loc.name, where }) : t('ui.race.empire.cityUnseen', { name: loc.name, where });
 }
 
 /** Their units in sight within `radius` of our units or cities: what a no-attack treaty protects. */

@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { Icon } from './bits';
 import type { DiplomaticAction, Order, PlayerView } from '../types';
 import { freeGold } from '../deals';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 import './CostChip.css';
 
 /** What a pool loses: a yield or a strategic resource. */
@@ -23,13 +25,14 @@ const ICON: Partial<Record<SpendUnit, string>> = { Gold: 'yield-gold', Science: 
 /** A pool below 0 is debt. */
 const inDebt = (s: Spend) => s.to !== undefined && s.to < 0;
 const signed = (n: number) => n < 0 ? `−${-n}` : `${n}`;
+const unitWord = (unit: SpendUnit) => unit === 'Gold' ? t('ui.diplo.chip.gold') : unit;
 const afterText = (s: Spend) => s.from === undefined || s.to === undefined ? null
-  : `${signed(s.from)} → ${signed(s.to)}${inDebt(s) ? ', debt' : ''}`;
+  : `${signed(s.from)} → ${signed(s.to)}${inDebt(s) ? t('ui.diplo.chip.debt') : ''}`;
 
 /** "Costs 30 Gold (120 → 90) and 1 Gold per turn", for screen readers and tooltips. */
 function spendText(spends: Spend[], when?: string): string {
-  const parts = spends.filter((s) => s.amount > 0).map((s) => `${s.amount} ${s.unit}${s.perTurn ? ' per turn' : ''}${afterText(s) ? ` (${afterText(s)})` : ''}`);
-  return parts.length ? `Costs ${parts.join(' and ')}${when ? ` ${when}` : ''}` : '';
+  const parts = spends.filter((s) => s.amount > 0).map((s) => `${s.amount} ${unitWord(s.unit)}${s.perTurn ? t('ui.diplo.chip.perTurn') : ''}${afterText(s) ? ` (${afterText(s)})` : ''}`);
+  return parts.length ? `${t('ui.diplo.chip.costs', { parts: parts.join(t('ui.diplo.chip.and')) })}${when ? ` ${when}` : ''}` : '';
 }
 
 /**
@@ -39,6 +42,7 @@ function spendText(spends: Spend[], when?: string): string {
  * Free actions render nothing. `when` qualifies a deferred cost ("if accepted").
  */
 export function CostChip({ spends, when, lead, id, children }: { spends: Spend[]; when?: string; lead?: string; id?: string; children?: ReactNode }) {
+  useLanguage();
   const shown = spends.filter((s) => s.amount > 0);
   if (!shown.length) return null;
   const debt = shown.some(inDebt);
@@ -46,8 +50,8 @@ export function CostChip({ spends, when, lead, id, children }: { spends: Spend[]
   return <>{lead && <span className="cost-lead-chip" data-lead-chip>{lead}</span>}<span className={`cost-chip${debt ? ' debt' : ''}`} id={id} data-cost-chip>
     {shown.map((s) => <span className="cost-part" key={`${s.unit}${s.perTurn ? '/turn' : ''}`} aria-hidden="true">
       <span className="cost-amount">−{s.amount}{ICON[s.unit]
-        ? <Icon name={ICON[s.unit]!} size={12} color="currentColor" fallback={<span className="cost-unit"> {s.unit}</span>} />
-        : <span className="cost-unit"> {s.unit}</span>}{s.perTurn && <span className="cost-unit">/turn</span>}</span>
+        ? <Icon name={ICON[s.unit]!} size={12} color="currentColor" fallback={<span className="cost-unit"> {unitWord(s.unit)}</span>} />
+        : <span className="cost-unit"> {unitWord(s.unit)}</span>}{s.perTurn && <span className="cost-unit">{t('ui.diplo.chip.turn')}</span>}</span>
       {afterText(s) && <span className="cost-after">{afterText(s)}</span>}
     </span>)}
     {when && <span className="cost-when" aria-hidden="true">{when}</span>}
@@ -61,19 +65,21 @@ export function CostChip({ spends, when, lead, id, children }: { spends: Spend[]
  * Gold, beside where a paid offer shows its red cost chip.
  */
 export function GainChip({ amount, when }: { amount: number; when?: string }) {
+  useLanguage();
   if (amount <= 0) return null;
   return <span className="cost-lead-chip gain-chip" data-gain-chip>
-    <span className="cost-amount" aria-hidden="true">+{amount}<Icon name="yield-gold" size={12} color="currentColor" fallback={<span className="cost-unit"> Gold</span>} /></span>
+    <span className="cost-amount" aria-hidden="true">+{amount}<Icon name="yield-gold" size={12} color="currentColor" fallback={<span className="cost-unit"> {t('ui.diplo.chip.gold')}</span>} /></span>
     {when && <span className="cost-when" aria-hidden="true">&nbsp;{when}</span>}
-    <span className="sr-only">Gets {amount} Gold{when ? ` ${when}` : ''}</span>
+    <span className="sr-only">{t('ui.diplo.chip.gets', { n: amount })}{when ? ` ${when}` : ''}</span>
   </span>;
 }
 
 /** A "For you" line: − for what you give up (red), + for what you gain (green). */
 export function ForYouLine({ tone, children }: { tone: 'cost' | 'gain' | 'note'; children: ReactNode }) {
+  useLanguage();
   return <li className={`for-you-line ${tone}`}>
     <span className="for-you-mark" aria-hidden="true">{tone === 'cost' ? '−' : tone === 'gain' ? '+' : '·'}</span>
-    {tone !== 'note' && <span className="sr-only">{tone === 'cost' ? 'Cost: ' : 'Gain: '}</span>}
+    {tone !== 'note' && <span className="sr-only">{tone === 'cost' ? t('ui.diplo.chip.costSr') : t('ui.diplo.chip.gainSr')}</span>}
     <span>{children}</span>
   </li>;
 }

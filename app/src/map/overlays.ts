@@ -7,17 +7,17 @@ import { tileIndex } from '../hex';
 import { tileYields } from '../resources';
 import { WONDER_INFO } from '../wonders';
 import { yieldEntries, type LensTile, type MapLens } from './lenses';
+import { liveNames } from '../l10n/display';
+import { t } from '../l10n';
 
 export const OVERLAYS = ['yields'] as const;
 export type Overlay = typeof OVERLAYS[number];
 export type OverlaySet = Readonly<Record<Overlay, boolean>>;
 
-export const OVERLAY_NAMES: Record<Overlay, string> = { yields: 'Yields' };
+export const OVERLAY_NAMES: Record<Overlay, string> = liveNames(OVERLAYS, () => t('ui.map.overlay.yields'));
 export const OVERLAY_KEYS: Record<Overlay, string> = { yields: 'Y' };
-export const OVERLAY_LEGENDS: Record<Overlay, string> = { yields: 'One icon per point; 5 or more shows a number.' };
-export const OVERLAY_HINTS: Record<Overlay, string> = {
-  yields: 'Shows what each tile gives you. Hover or tap a tile for exact numbers.',
-};
+export const OVERLAY_LEGENDS: Record<Overlay, string> = liveNames(OVERLAYS, () => t('ui.map.overlay.legend'));
+export const OVERLAY_HINTS: Record<Overlay, string> = liveNames(OVERLAYS, () => t('ui.map.overlay.hint'));
 export const DEFAULT_OVERLAYS: OverlaySet = { yields: false };
 
 export const OVERLAYS_STORAGE_KEY = 'legatum.map-overlays.v1';

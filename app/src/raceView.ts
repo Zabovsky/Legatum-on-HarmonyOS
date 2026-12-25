@@ -5,7 +5,7 @@ import { relationWith, warDeclaration } from './diplomacy';
 import { RULES } from './data';
 import { counted, pluralPeople } from './plural';
 import type { Faction, Order, OrderError, PlayerView } from './types';
-import { UNMET_NAME, type Progress, type VpEmpire, type VpModel, type VpRow } from './vpModel';
+import { type Progress, type VpEmpire, type VpModel, type VpRow } from './vpModel';
 import { formatNumber } from './l10n/numbers';
 import { t } from './l10n';
 
@@ -28,20 +28,22 @@ export function rowRelation(
   if (declaredWar) {
     // A surprise war starts this turn; one that breaks an Alliance starts next turn (the War plate says the same).
     const war = warDeclaration(view, row.team);
-    const starts = 'action' in war && war.action.effective_turn > view.turn ? `It starts on turn ${war.action.effective_turn}.` : 'It starts this turn.';
-    return { kind: 'war', declared: true, text: 'War declared', title: `Your declaration of War. ${starts}` };
+    const starts = 'action' in war && war.action.effective_turn > view.turn
+      ? t('ui.race.rel.startsTurn', { turn: war.action.effective_turn })
+      : t('ui.race.rel.startsThis');
+    return { kind: 'war', declared: true, text: t('ui.race.rel.warDeclared'), title: t('ui.race.rel.warDeclaredTitle', { starts }) };
   }
   const state = relation?.state ?? 'War';
   // An Alliance offer queued this turn shows on the empire's row too (the coalition strip queues them).
   if (state === 'Peace' && orders.some((o) => o.type === 'ProposeTreaty' && o.kind === 'Alliance' && o.to === row.team)) {
-    return { kind: 'peace', text: 'Alliance offered', title: 'At Peace. Your Alliance offer, which they answer next turn' };
+    return { kind: 'peace', text: t('ui.race.rel.allianceOffered'), title: t('ui.race.rel.allianceOfferedTitle') };
   }
   const isNew = state === 'War' && !!newWars?.some((a) => a.kind === 'war' && a.team === row.team);
   const guarantee = !relation?.security && (relation?.guarantee_until ?? 0) > view.turn ? ` ≤${relation!.guarantee_until - 1}` : '';
   return {
     kind: state.toLowerCase() as RowRelation['kind'], isNew,
-    text: `${state}${isNew ? ' · new' : ''}${guarantee}`,
-    title: relation?.security ? `Alliance protected until turn ${relation.security.protected_until}` : relation?.guarantee_until ? `Peace guaranteed through turn ${relation.guarantee_until - 1}` : state,
+    text: `${t(`ui.race.rel.${state}`)}${isNew ? t('ui.race.rel.new') : ''}${guarantee}`,
+    title: relation?.security ? t('ui.race.rel.allianceUntil', { turn: relation.security.protected_until }) : relation?.guarantee_until ? t('ui.race.rel.peaceUntil', { turn: relation.guarantee_until - 1 }) : t(`ui.race.rel.${state}`),
   };
 }
 
@@ -57,7 +59,7 @@ export const holdWhen = (left: number): string => (left === 0 ? t('ui.game.race.
 export function holdWords(row: VpRow): string {
   const wins = rowIsPlural(row) ? t('ui.game.race.win') : t('ui.game.race.wins');
   // An unmet holder's name is not public: only its VP is.
-  const mine = row.isMine ? (row.members.length > 1 ? t('ui.game.race.yourTeamWins') : t('ui.game.race.youWin')) : `${row.unmet ? UNMET_NAME : row.label} ${wins}`;
+  const mine = row.isMine ? (row.members.length > 1 ? t('ui.game.race.yourTeamWins') : t('ui.game.race.youWin')) : `${row.unmet ? t('ui.race.unknownEmpire') : row.label} ${wins}`;
   return `${mine} ${holdWhen(row.hold!.left)}`;
 }
 
@@ -85,8 +87,8 @@ export interface LedgerLine {
  */
 /** How a held goal is lost: the Reserve below its Gold (core `goals::spec`), the rest when their city or work is taken. */
 function lostHow(faction: Faction | undefined): string {
-  if (faction === 'Switzerland') return `lost below ${formatNumber(RULES.factionGoals.Switzerland.target)} Gold`;
-  return 'can be lost';
+  if (faction === 'Switzerland') return t('ui.race.lines.lostGold', { n: formatNumber(RULES.factionGoals.Switzerland.target) });
+  return t('ui.race.lines.canBeLost');
 }
 
 export function ledgerLines(model: VpModel, e: VpEmpire): LedgerLine[] {
@@ -95,22 +97,22 @@ export function ledgerLines(model: VpModel, e: VpEmpire): LedgerLine[] {
   const goals = e.held.filter((s) => s.kind === 'goal');
   const g = e.goal;
   const ownScored = goals.some((s) => s.id === g.id);
-  for (const s of goals) lines.push({ key: s.id, kind: 'goal', icon: s.icon, label: s.only && s.only !== e.id ? 'Held goal' : 'Faction goal', value: `${s.name}${s.live || s.held ? ` · held, ${lostHow(s.faction)}` : ' · done'}`, vp: s.vp });
+  for (const s of goals) lines.push({ key: s.id, kind: 'goal', icon: s.icon, label: s.only && s.only !== e.id ? t('ui.race.lines.heldGoal') : t('ui.race.lines.factionGoal'), value: `${s.name}${s.live || s.held ? t('ui.race.lines.heldLost', { how: lostHow(s.faction) }) : t('ui.race.lines.done')}`, vp: s.vp });
   if (!ownScored) {
     const done = g.owners.length > 0;
-    const status = done ? `held by ${model.empires.find((x) => x.id === g.owners[0])?.name ?? 'another empire'}` : 'not yet';
-    lines.push({ key: g.id, kind: 'goal', icon: g.icon, label: 'Faction goal', value: `${g.name} · ${status}`, vp: 0, ...(e.isMe && g.progress && !done ? { progress: g.progress } : {}) });
+    const status = done ? t('ui.race.lines.heldBy', { who: model.empires.find((x) => x.id === g.owners[0])?.name ?? t('ui.race.ledger.anotherEmpire') }) : t('ui.race.lines.notYet');
+    lines.push({ key: g.id, kind: 'goal', icon: g.icon, label: t('ui.race.lines.factionGoal'), value: `${g.name} · ${status}`, vp: 0, ...(e.isMe && g.progress && !done ? { progress: g.progress } : {}) });
   }
   for (const s of model.works) {
     const f = s.facts.find((x) => x.id === e.id);
-    if (s.owners.includes(e.id)) lines.push({ key: s.id, kind: 'work', icon: s.icon, label: 'World wonder', value: f?.label ?? s.name, vp: s.vp });
-    else if (f?.label) lines.push({ key: s.id, kind: 'work', icon: s.icon, label: 'World wonder', value: `Building ${f.label}`, vp: 0 });
+    if (s.owners.includes(e.id)) lines.push({ key: s.id, kind: 'work', icon: s.icon, label: t('ui.race.ledger.worldWonderTitle'), value: f?.label ?? s.name, vp: s.vp });
+    else if (f?.label) lines.push({ key: s.id, kind: 'work', icon: s.icon, label: t('ui.race.ledger.worldWonderTitle'), value: t('ui.race.lines.building', { what: f.label }), vp: 0 });
   }
-  if (!model.works.some((s) => s.owners.includes(e.id) || s.facts.some((f) => f.id === e.id && f.label))) lines.push({ key: 'work', kind: 'work', icon: 'vp', label: 'World wonder', value: 'None', vp: 0 });
+  if (!model.works.some((s) => s.owners.includes(e.id) || s.facts.some((f) => f.id === e.id && f.label))) lines.push({ key: 'work', kind: 'work', icon: 'vp', label: t('ui.race.ledger.worldWonderTitle'), value: t('ui.race.lines.none'), vp: 0 });
   const caps = model.capitals.find((c) => c.owner === e.id)?.names ?? [];
-  lines.push({ key: 'caps', kind: 'capital', icon: 'city', label: 'Rival capitals', value: caps.length ? caps.join(', ') : 'None held', vp: caps.length });
+  lines.push({ key: 'caps', kind: 'capital', icon: 'city', label: t('ui.race.ledger.rivalCapitals'), value: caps.length ? caps.join(', ') : t('ui.race.lines.noneHeld'), vp: caps.length });
   const ages = model.eras.filter((s) => s.era!.scored.includes(e.id));
-  if (model.eras.length) lines.push({ key: 'ages', kind: 'age', icon: 'milestone-six-techs', label: 'Ages', value: ages.length ? ages.map((s) => s.era!.eraName).join(', ') : 'None scored yet', vp: ages.reduce((n, s) => n + s.vp, 0) });
+  if (model.eras.length) lines.push({ key: 'ages', kind: 'age', icon: 'milestone-six-techs', label: t('ui.race.lines.ages'), value: ages.length ? ages.map((s) => s.era!.eraName).join(', ') : t('ui.race.lines.noneScored'), vp: ages.reduce((n, s) => n + s.vp, 0) });
   return lines;
 }
 

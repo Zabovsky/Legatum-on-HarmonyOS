@@ -6,6 +6,7 @@ import type { Rect } from './compass';
 import { SETTLE_BANDS, type SiteBand } from './settleAdvice';
 import { MAP_STYLES } from './style';
 import { CAPITAL_GILT, FONTS } from './sprites';
+import { t } from '../l10n';
 
 /** Each band's colour and how much of it covers the ground, from the shared tokens (the legend reads the same ones). */
 function settleColors(look: LookId): Record<SiteBand, { color: string; alpha: number }> {
@@ -115,7 +116,7 @@ export function drawLens(ctx: CanvasRenderingContext2D, tiles: LensTile[], cam: 
     if (badge.colonia) { ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.strokeRect(x - w / 2 + 0.5, y - 9.5, w - 1, 19); }
     ctx.fillStyle = badge.colonia ? ink : L.badgeText;
     ctx.font = `700 ${metrics.compact ? 9 : 12}px ${FONTS[look].sans}`;
-    ctx.fillText(badge.rank === 1 ? (badge.colonia ? 'Best Colonia site' : 'Best spot') : `#${badge.rank}`, x, y);
+    ctx.fillText(badge.rank === 1 ? (badge.colonia ? t('ui.map.lensUi.bestColonia') : t('ui.map.lensUi.bestSpot')) : t('ui.map.lensUi.rank', { n: badge.rank }), x, y);
     placed.push({ x, y, w });
   }
   ctx.restore();

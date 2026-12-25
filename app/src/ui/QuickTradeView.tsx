@@ -27,6 +27,10 @@ import { EmpireMark } from './EmpireIdentity';
 import { StarDivider } from './premium';
 import { RelationBadge, TreatyEmblem } from './ringMedallion';
 import { useCoarsePointer } from './useCoarsePointer';
+import { getLanguage, t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
+import { counted } from '../plural';
+import { withPeople } from '../diploL10n';
 
 type QuickDealsTab = 'treaties' | 'sell' | 'buy';
 
@@ -36,41 +40,41 @@ function resourcePriceSummary(row: ResourceTradeRow): { tone: 'gain' | 'cost' | 
     const g = row.gold ?? 0;
     const gpt = row.gpt ?? 0;
     const parts: string[] = [];
-    if (g < 0) parts.push(`+${-g} Gold`);
-    else if (g > 0) parts.push(`−${g} Gold`);
-    if (gpt < 0) parts.push(`+${-gpt} Gold/turn`);
-    else if (gpt > 0) parts.push(`−${gpt} Gold/turn`);
-    return { tone: 'muted', headline: 'Offer queued', detail: parts.length ? parts.join(' · ') : 'Sent when you end the turn' };
+    if (g < 0) parts.push(t('ui.diplo.trade.goldPlus', { n: -g }));
+    else if (g > 0) parts.push(t('ui.diplo.trade.goldMinus', { n: g }));
+    if (gpt < 0) parts.push(t('ui.diplo.trade.goldTurn', { n: -gpt }));
+    else if (gpt > 0) parts.push(t('ui.diplo.trade.goldTurnCost', { n: gpt }));
+    return { tone: 'muted', headline: t('ui.diplo.trade.queued'), detail: parts.length ? parts.join(' · ') : t('ui.diplo.trade.sentEnd') };
   }
   if (row.status === 'willing') {
     if (row.paymentMode === 'gpt' && row.gpt !== null) {
-      if (row.gpt < 0) return { tone: 'gain', headline: `+${-row.gpt} Gold/turn`, detail: `${-row.gpt * GPT_DEAL_TURNS} Gold over ${GPT_DEAL_TURNS} turns` };
-      if (row.gpt === 0) return { tone: 'free', headline: 'Free', detail: 'No Gold either way' };
-      return { tone: 'cost', headline: `−${row.gpt} Gold/turn`, detail: `${row.gpt * GPT_DEAL_TURNS} Gold over ${GPT_DEAL_TURNS} turns` };
+      if (row.gpt < 0) return { tone: 'gain', headline: t('ui.diplo.trade.goldTurn', { n: -row.gpt }), detail: t('ui.diplo.trade.goldOver', { n: -row.gpt * GPT_DEAL_TURNS, turns: GPT_DEAL_TURNS }) };
+      if (row.gpt === 0) return { tone: 'free', headline: t('ui.diplo.trade.freeWord'), detail: t('ui.diplo.trade.noGold') };
+      return { tone: 'cost', headline: t('ui.diplo.trade.goldTurnCost', { n: row.gpt }), detail: t('ui.diplo.trade.goldOver', { n: row.gpt * GPT_DEAL_TURNS, turns: GPT_DEAL_TURNS }) };
     }
     if (row.gold !== null) {
-      if (row.gold < 0) return { tone: 'gain', headline: `+${-row.gold} Gold`, detail: 'They pay you on acceptance' };
-      if (row.gold === 0) return { tone: 'free', headline: 'Free', detail: 'No Gold either way' };
-      return { tone: 'cost', headline: `−${row.gold} Gold`, detail: 'You pay on acceptance' };
+      if (row.gold < 0) return { tone: 'gain', headline: t('ui.diplo.trade.goldPlus', { n: -row.gold }), detail: t('ui.diplo.trade.theyPayAccept') };
+      if (row.gold === 0) return { tone: 'free', headline: t('ui.diplo.trade.freeWord'), detail: t('ui.diplo.trade.noGold') };
+      return { tone: 'cost', headline: t('ui.diplo.trade.goldMinus', { n: row.gold }), detail: t('ui.diplo.trade.youPayAccept') };
     }
   }
   if (row.status === 'unaffordable') {
     return {
       tone: 'muted',
-      headline: row.paymentMode === 'lump' && row.gold !== null ? `−${row.gold} Gold` : 'Cannot afford',
+      headline: row.paymentMode === 'lump' && row.gold !== null ? t('ui.diplo.trade.goldMinus', { n: row.gold }) : t('ui.diplo.trade.cannotAfford'),
       detail: row.reason ?? undefined,
     };
   }
   if (row.status === 'wont_pay') {
-    const headline = row.paymentMode === 'gpt' ? 'Won’t pay Gold/turn' : 'Won’t pay Gold';
+    const headline = row.paymentMode === 'gpt' ? t('ui.diplo.trade.wontPayGptHead') : t('ui.diplo.trade.wontPayGold');
     const detail = row.gold && row.gold > 0 ? row.reason ?? undefined : undefined;
     return { tone: 'muted', headline, detail };
   }
-  if (row.status === 'human') return { tone: 'muted', headline: 'Human player', detail: 'Customize to propose' };
-  if (row.status === 'no_answer') return { tone: 'muted', headline: 'No answer', detail: row.reason ?? undefined };
-  if (row.status === 'refused') return { tone: 'muted', headline: 'Not interested', detail: row.reason ?? undefined };
-  if (row.status === 'no_quotes') return { tone: 'muted', headline: 'No quote', detail: row.reason ?? undefined };
-  return { tone: 'muted', headline: 'Not now', detail: row.reason ?? undefined };
+  if (row.status === 'human') return { tone: 'muted', headline: t('ui.diplo.trade.humanPlayer'), detail: t('ui.diplo.trade.customizePropose') };
+  if (row.status === 'no_answer') return { tone: 'muted', headline: t('ui.diplo.trade.noAnswerHead'), detail: row.reason ?? undefined };
+  if (row.status === 'refused') return { tone: 'muted', headline: t('ui.diplo.trade.notInterested'), detail: row.reason ?? undefined };
+  if (row.status === 'no_quotes') return { tone: 'muted', headline: t('ui.diplo.trade.noQuote'), detail: row.reason ?? undefined };
+  return { tone: 'muted', headline: t('ui.diplo.trade.notNow'), detail: row.reason ?? undefined };
 }
 
 /**
@@ -81,12 +85,13 @@ export function TradeCell({ row, kind, empire, onOpenDeal }: {
   row: TradeRow; kind: TreatyKind; empire: string;
   onOpenDeal: (team: TeamId, kind: TreatyKind, gold: number | null, gpt?: number, resources?: ResourceTerm[]) => void;
 }) {
+  useLanguage();
   const price = priceSummary(row);
   if (row.status === 'queued' && row.action) {
     const cancel = () => useGame.getState().editOrders((current) => current.filter((o) => !sameDiplomaticAction(o, row.action!.order)));
     return <span className="trade-cell queued" data-testid="trade-cell" data-status="queued">
       <span className="trade-cell-value"><span className="trade-check" aria-hidden="true">✓</span> {price.headline}</span>
-      <button type="button" className="trade-cancel" aria-label={`Cancel the ${treatyLabel(kind)} offer to ${empire}`} onClick={cancel}>Cancel</button>
+      <button type="button" className="trade-cancel" aria-label={t('ui.diplo.trade.cancelOffer', { kind: treatyLabel(kind), empire })} onClick={cancel}>{t('ui.diplo.trade.cancel')}</button>
     </span>;
   }
   // A refusal or a lapse is said in place: a button would only open a deal they turn down.
@@ -102,7 +107,7 @@ export function TradeCell({ row, kind, empire, onOpenDeal }: {
     </span>;
   }
   return <button type="button" className={`trade-cell trade-cell-btn ${price.tone}`} data-testid="trade-cell" data-status={row.status}
-    aria-label={`${treatyLabel(kind)}: ${price.headline}${price.detail ? `, ${price.detail.replace(/\.$/, '')}` : ''}${upkeep ? `. ${upkeep}` : ''}. Open the deal`}
+    aria-label={t('ui.diplo.trade.openDeal', { kind: treatyLabel(kind), price: price.headline, detail: price.detail ? `, ${price.detail.replace(/\.$/, '')}` : '', upkeep: upkeep ? `. ${upkeep}` : '' })}
     onClick={() => onOpenDeal(row.team, kind, row.status === 'willing' ? row.gold : null)}>
     <span className="trade-cell-value"><Amounts text={price.headline} /></span>{detail}
   </button>;
@@ -124,6 +129,7 @@ function ResourceTradeSection({
   onPaymentMode: (m: PaymentMode) => void;
   onOpenDeal: (team: TeamId, kind: TreatyKind, gold: number | null, gpt?: number, resources?: ResourceTerm[]) => void;
 }) {
+  useLanguage();
   const client = useGame((s) => s.client);
   const sellable = useMemo(() => sellableResources(view, orders), [view, orders]);
   const buyable = useMemo(() => buyableResources(view, orders), [view, orders]);
@@ -140,9 +146,7 @@ function ResourceTradeSection({
     return (
       <div className="trade-empty" data-testid={`trade-${side}-empty`}>
         <p className="muted">
-          {side === 'sell'
-            ? 'You have no spare strategic resources to lease right now. Connect extra Iron, Niter, Coal, or Oil deposits beyond what your units use.'
-            : 'No met empires have spare strategic resources to lease right now.'}
+          {side === 'sell' ? t('ui.diplo.trade.noSpareSell') : t('ui.diplo.trade.noSpareBuy')}
         </p>
       </div>
     );
@@ -176,7 +180,7 @@ function ResourceTradeSection({
   return (
     <div className="trade-res-wrap" data-testid={`trade-${side}-panel`}>
       <div className="trade-res-controls">
-        <div className="trade-res-pills" role="group" aria-label={side === 'sell' ? 'Your spare strategic resources' : 'Available strategic resources'}>
+        <div className="trade-res-pills" role="group" aria-label={side === 'sell' ? t('ui.diplo.trade.spareRes') : t('ui.diplo.trade.availRes')}>
           {side === 'sell'
             ? sellable.map((item) => (
                 <button
@@ -188,7 +192,7 @@ function ResourceTradeSection({
                   onClick={() => setPicked(item.resource)}
                 >
                   <strong>{item.resource}</strong>
-                  <span className="trade-res-count">{item.free}/{item.spare} spare</span>
+                  <span className="trade-res-count">{t('ui.diplo.trade.spareCount', { free: item.free, spare: item.spare })}</span>
                 </button>
               ))
             : buyable.map((item) => (
@@ -201,11 +205,11 @@ function ResourceTradeSection({
                   onClick={() => setPicked(item.resource)}
                 >
                   <strong>{item.resource}</strong>
-                  <span className="trade-res-count">{item.totalSpare} across {item.sellerCount} {item.sellerCount === 1 ? 'empire' : 'empires'}</span>
+                  <span className="trade-res-count">{t('ui.diplo.trade.across', { n: item.totalSpare, empires: counted(item.sellerCount, t('ui.diplo.trade.empireWordOne'), t('ui.diplo.trade.empireWordMany'), t('ui.diplo.trade.empireWordFew')) })}</span>
                 </button>
               ))}
         </div>
-        <div className="trade-pay-toggle" role="group" aria-label="Payment form">
+        <div className="trade-pay-toggle" role="group" aria-label={t('ui.diplo.trade.payment')}>
           <button
             type="button"
             className={`trade-pay-btn${paymentMode === 'lump' ? ' on' : ''}`}
@@ -213,7 +217,7 @@ function ResourceTradeSection({
             data-testid="trade-pay-lump"
             onClick={() => onPaymentMode('lump')}
           >
-            Lump Gold
+            {t('ui.diplo.trade.lump')}
           </button>
           <button
             type="button"
@@ -222,29 +226,29 @@ function ResourceTradeSection({
             data-testid="trade-pay-gpt"
             onClick={() => onPaymentMode('gpt')}
           >
-            Gold/turn ({GPT_DEAL_TURNS}t)
+            {t('ui.diplo.trade.gptPay', { n: GPT_DEAL_TURNS })}
           </button>
         </div>
       </div>
 
       <p className="trade-res-hint muted">
         {side === 'sell'
-          ? `Lease 1 ${activeResource} for ${RESOURCE_DEAL_TURNS} turns — sorted by highest offer first.`
-          : `Lease 1 ${activeResource} for ${RESOURCE_DEAL_TURNS} turns — sorted by lowest price first.`}
+          ? t('ui.diplo.trade.leaseSell', { resource: activeResource, turns: RESOURCE_DEAL_TURNS })
+          : t('ui.diplo.trade.leaseBuy', { resource: activeResource, turns: RESOURCE_DEAL_TURNS })}
       </p>
 
       {rows.length === 0 ? (
         <div className="trade-empty" data-testid="trade-res-empty">
-          <p className="muted">No met empires available for {activeResource} right now.</p>
+          <p className="muted">{t('ui.diplo.trade.noMetRes', { resource: activeResource })}</p>
         </div>
       ) : (
-        <div className="trade-scroll" role="region" aria-label={`${side === 'sell' ? 'Sell' : 'Buy'} ${activeResource} offers`} tabIndex={0}>
+        <div className="trade-scroll" role="region" aria-label={t('ui.diplo.trade.offersAria', { side: t(side === 'sell' ? 'ui.diplo.trade.sell' : 'ui.diplo.trade.buy'), resource: activeResource })} tabIndex={0}>
           <table className="trade-grid trade-res-grid">
             <thead>
               <tr>
-                <th scope="col">Empire</th>
-                <th scope="col">{side === 'sell' ? 'Their offer' : 'Price'}</th>
-                <th scope="col">Action</th>
+                <th scope="col">{t('ui.diplo.panel.empire')}</th>
+                <th scope="col">{side === 'sell' ? t('ui.diplo.trade.theirOffer') : t('ui.diplo.trade.price')}</th>
+                <th scope="col">{t('ui.diplo.trade.action')}</th>
               </tr>
             </thead>
             <tbody>
@@ -268,7 +272,7 @@ function ResourceTradeSection({
                           <span className="trade-empire-meta">
                             <RelationBadge kind={state} size={13} />
                             {side === 'buy' && row.theirSpare > 0 && (
-                              <small className="trade-spare-tag">{row.theirSpare} spare {row.resource}</small>
+                              <small className="trade-spare-tag">{t('ui.diplo.trade.spareTag', { n: row.theirSpare, resource: row.resource })}</small>
                             )}
                           </span>
                         </span>
@@ -284,14 +288,14 @@ function ResourceTradeSection({
                       <div className="trade-res-actions">
                         {row.status === 'queued' ? (
                           <span className="trade-cell queued" data-testid="trade-res-queued">
-                            <span className="trade-cell-value"><span className="trade-check" aria-hidden="true">✓</span> Queued</span>
+                            <span className="trade-cell-value"><span className="trade-check" aria-hidden="true">✓</span> {t('ui.diplo.trade.queuedWord')}</span>
                             <button
                               type="button"
                               className="trade-cancel"
-                              aria-label={`Cancel ${row.resource} trade offer to ${empire}`}
+                              aria-label={t('ui.diplo.trade.cancelRes', { resource: row.resource, empire })}
                               onClick={() => cancelQueued(row)}
                             >
-                              Cancel
+                              {t('ui.diplo.trade.cancel')}
                             </button>
                           </span>
                         ) : (
@@ -301,10 +305,10 @@ function ResourceTradeSection({
                                 type="button"
                                 className="btn primary trade-propose-btn"
                                 data-testid="trade-res-propose"
-                                aria-label={`${side === 'sell' ? 'Sell' : 'Buy'} 1 ${row.resource} ${side === 'sell' ? 'to' : 'from'} ${empire} for ${price.headline}`}
+                                aria-label={t('ui.diplo.trade.proposeAria', { side: t(side === 'sell' ? 'ui.diplo.trade.sell' : 'ui.diplo.trade.buy'), resource: row.resource, prep: t(side === 'sell' ? 'ui.diplo.trade.to' : 'ui.diplo.trade.from'), empire, price: price.headline })}
                                 onClick={() => quickPropose(row)}
                               >
-                                Propose
+                                {t('ui.diplo.trade.propose')}
                               </button>
                             )}
                             {row.canOpenDeal && row.status !== 'refused' && row.status !== 'no_answer' && (
@@ -312,10 +316,10 @@ function ResourceTradeSection({
                                 type="button"
                                 className="btn quiet trade-customize-btn"
                                 data-testid="trade-res-customize"
-                                aria-label={`Customize ${row.resource} trade with ${empire}`}
+                                aria-label={t('ui.diplo.trade.customizeAria', { resource: row.resource, empire, with: withPeople(empire) })}
                                 onClick={() => openCustom(row)}
                               >
-                                Customize
+                                {t('ui.diplo.trade.customize')}
                               </button>
                             )}
                           </>
@@ -340,6 +344,7 @@ export function QuickTradeView({ view, orders, unmetCount, onOpenDeal }: {
   unmetCount: number;
   onOpenDeal: (team: TeamId, kind: TreatyKind, gold: number | null, gpt?: number, resources?: ResourceTerm[]) => void;
 }) {
+  useLanguage();
   useEffect(() => { useAdvisor.getState().markSeen('quickTrade', view.turn); }, [view.turn]);
   const touch = useCoarsePointer();
   const [subTab, setSubTab] = useState<QuickDealsTab>('treaties');
@@ -354,9 +359,9 @@ export function QuickTradeView({ view, orders, unmetCount, onOpenDeal }: {
     .sort((a, b) => view.standings.findIndex((s) => s.team === a) - view.standings.findIndex((s) => s.team === b));
   const cell = (team: TeamId, kind: TreatyKind) => rows.get(kind)?.find((r) => r.team === team);
 
-  return <section className="quick-trade" aria-label="Quick deals" data-testid="quick-trade">
+  return <section className="quick-trade" aria-label={t('ui.diplo.trade.quickAria')} data-testid="quick-trade">
     <div className="trade-toolbar">
-      <div className="trade-subtabs" role="tablist" aria-label="Quick deals sections">
+      <div className="trade-subtabs" role="tablist" aria-label={t('ui.diplo.trade.sections')}>
         <button
           type="button"
           role="tab"
@@ -365,7 +370,7 @@ export function QuickTradeView({ view, orders, unmetCount, onOpenDeal }: {
           data-testid="quick-deals-tab-treaties"
           onClick={() => setSubTab('treaties')}
         >
-          Treaties
+          {t('ui.diplo.trade.treaties')}
         </button>
         <button
           type="button"
@@ -375,7 +380,7 @@ export function QuickTradeView({ view, orders, unmetCount, onOpenDeal }: {
           data-testid="quick-deals-tab-sell"
           onClick={() => setSubTab('sell')}
         >
-          Sell{sellableCount > 0 && <span className="trade-tab-badge">{sellableCount}</span>}
+          {t('ui.diplo.trade.sell')}{sellableCount > 0 && <span className="trade-tab-badge">{sellableCount}</span>}
         </button>
         <button
           type="button"
@@ -385,28 +390,28 @@ export function QuickTradeView({ view, orders, unmetCount, onOpenDeal }: {
           data-testid="quick-deals-tab-buy"
           onClick={() => setSubTab('buy')}
         >
-          Buy{buyableCount > 0 && <span className="trade-tab-badge">{buyableCount}</span>}
+          {t('ui.diplo.trade.buy')}{buyableCount > 0 && <span className="trade-tab-badge">{buyableCount}</span>}
         </button>
       </div>
       <div className="trade-treasury" data-testid="trade-treasury">
-        You have <Amount n={Math.max(0, freeGold(view, orders))} unit="Gold" /> · +{freeGpt(view, orders)}/turn
+        {t('ui.diplo.trade.youHave')} <Amount n={Math.max(0, freeGold(view, orders))} unit="Gold" /> · +{freeGpt(view, orders)}{t('ui.diplo.chip.turn')}
       </div>
     </div>
 
     {subTab === 'treaties' ? (
       <>
-        <p className="trade-summary">Every empire’s price for each agreement this turn. <strong>{touch ? 'Tap' : 'Click'} a price to open that deal.</strong></p>
-        <p className="trade-legend muted"><span className="gain">+40 Gold</span> they pay you · <span className="cost">−40 Gold</span> you pay · <span>Free</span> no Gold either way</p>
+        <p className="trade-summary">{t('ui.diplo.trade.summary')}<strong>{t('ui.diplo.trade.openPrice', { how: t(touch ? 'ui.diplo.trade.tap' : 'ui.diplo.trade.click') })}</strong></p>
+        <p className="trade-legend muted"><span className="gain">{t('ui.diplo.trade.goldPlus', { n: 40 })}</span>{t('ui.diplo.trade.legendPay')}<span className="cost">{t('ui.diplo.trade.goldMinus', { n: 40 })}</span>{t('ui.diplo.trade.legendYou')}<span>{t('ui.diplo.trade.freeWord')}</span>{t('ui.diplo.trade.legendFree')}</p>
         {teams.length === 0 ? <div className="trade-empty" data-testid="trade-empty">
           <span className="diplo-empty-emblem" aria-hidden="true">
             <TreatyEmblem kind="OpenBorders" size={38} />
           </span>
           <StarDivider className="diplo-empty-divider" />
-          <p className="muted">No other empires met yet. Explore the map to make contact.</p>
-        </div> : <div className="trade-scroll" role="region" aria-label="Prices" tabIndex={0}>
+          <p className="muted">{t('ui.diplo.trade.noneMet')}</p>
+        </div> : <div className="trade-scroll" role="region" aria-label={t('ui.diplo.trade.prices')} tabIndex={0}>
           <table className="trade-grid">
             <thead><tr>
-              <th scope="col">Empire</th>
+              <th scope="col">{t('ui.diplo.panel.empire')}</th>
               {TRADE_TREATIES.map((k) => <th scope="col" key={k}><span className="trade-head"><TreatyEmblem kind={k} size={16} />{treatyLabel(k)}</span></th>)}
             </tr></thead>
             <tbody>{teams.map((team) => {
@@ -420,7 +425,7 @@ export function QuickTradeView({ view, orders, unmetCount, onOpenDeal }: {
                     <span className="trade-empire-text">
                       <strong>{empireTitle(view, team)}</strong>
                       <RelationBadge kind={state} size={13} />
-                      {joinWar && <small className="trade-note" data-testid="trade-join-war">Alliance: {joinWar.charAt(0).toLowerCase() + joinWar.slice(1)}</small>}
+                      {joinWar && <small className="trade-note" data-testid="trade-join-war">{t('ui.diplo.trade.allianceJoin', { line: getLanguage() === 'ru' ? joinWar : joinWar.charAt(0).toLowerCase() + joinWar.slice(1) })}</small>}
                     </span>
                   </span>
                 </th>
@@ -446,7 +451,7 @@ export function QuickTradeView({ view, orders, unmetCount, onOpenDeal }: {
 
     {unmetCount > 0 && <p className="trade-unmet muted" data-testid="trade-unmet">
       <span className="relations-unknown" aria-hidden="true">?</span>
-      <span><strong>{unmetCount === 1 ? '1 empire' : `${unmetCount} empires`} not met yet.</strong> Explore to meet them: deals need contact first.</span>
+      <span><strong>{counted(unmetCount, t('ui.diplo.panel.unmetWordOne'), t('ui.diplo.panel.unmetWordMany'), t('ui.diplo.panel.unmetWordFew'))}{t('ui.diplo.panel.unmetRest')}</strong> {t('ui.diplo.trade.dealsNeed')}</span>
     </p>}
   </section>;
 }

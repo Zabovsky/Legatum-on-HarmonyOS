@@ -10,12 +10,14 @@ import {
 import { actionLines, type ForYou } from './diplomacyTerms';
 import { queueDiplomacy, relationWith, treatyLabel, withoutOrdersTo } from './diplomacy';
 import { isNoGoldPlayer } from './data';
-import { empireHeadName } from './empires';
+import { empireHeadName, empireMembers } from './empires';
 import { replacesText } from './offerStatus';
 import { DEAL_KINDS, firstDealKind, joinWarText, proposeAction, unavailableReason } from './quickTrade';
 import { useGame } from './store';
 import type { DiplomaticAction, PlayerView, Resource, ResourceTerm, TeamId, TreatyKind } from './types';
 import { acceptsAt, useDealQuote, type DealQuote } from './ui/dealQuotes';
+import { getLanguage, t } from './l10n';
+import { peopleName, teamJoin } from './l10n/people';
 
 export interface SideResource { resource: Resource; amount: number; max: number; forecast?: DealForecast }
 export interface AddableResource { resource: Resource; spare: number }
@@ -25,38 +27,44 @@ export type DealVerdict = { tone: 'muted' | 'yes' | 'no'; strong?: string; text:
 
 /** How the deal table names the other side: its people, plural ("the Mongols"). */
 export function dealName(view: PlayerView, team: TeamId): string {
+  if (getLanguage() === 'ru') {
+    const names = empireMembers(view, team).map((p) => peopleName(p.faction));
+    return names.length ? names.join(teamJoin()) : empireHeadName(view, team);
+  }
   return empireHeadName(view, team);
 }
 
 /** `dealName` to start a sentence ("The Mongols"). */
 export function dealSubject(view: PlayerView, team: TeamId): string {
-  return dealName(view, team).replace(/^the /, 'The ');
+  const name = dealName(view, team);
+  if (getLanguage() === 'ru') return name.charAt(0).toUpperCase() + name.slice(1);
+  return name.replace(/^the /, 'The ');
 }
 
 export function dealVerdict(view: PlayerView, team: TeamId, kind: TreatyKind, gold: number, gpt: number, hasResources: boolean, quote: DealQuote): DealVerdict | null {
   const name = dealName(view, team);
   const they = dealSubject(view, team);
-  if (kind === 'Trade' && gold === 0 && gpt === 0 && !hasResources) return { tone: 'muted', text: 'Add Gold, Gold a turn, or a strategic resource to see their price.' };
+  if (kind === 'Trade' && gold === 0 && gpt === 0 && !hasResources) return { tone: 'muted', text: t('ui.diplo.deal.addTerms') };
   if (quote.status === 'none') {
-    const text = quote.reason === 'human' ? `${they} answer for themselves: a player leads them.`
-      : quote.reason === 'unsupported' ? `Live price quotes aren’t available for ${name} in this mode.`
-        : quote.reason === 'gpt' ? 'This game can’t price Gold a turn. Remove it to see their answer.'
-          : quote.reason === 'resources' ? 'This game can’t price strategic resources or Trade deals here.'
+    const text = quote.reason === 'human' ? t('ui.diplo.deal.humanAnswer', { they })
+      : quote.reason === 'unsupported' ? t('ui.diplo.deal.noLive', { name })
+        : quote.reason === 'gpt' ? t('ui.diplo.deal.noGpt')
+          : quote.reason === 'resources' ? t('ui.diplo.deal.noRes')
             : null;
     return text ? { tone: 'muted', text } : null;
   }
-  if (quote.status === 'asking') return { tone: 'muted', text: `Asking ${name}…` };
-  if (quote.status === 'failed') return { tone: 'muted', text: 'No reply yet.', retry: true };
+  if (quote.status === 'asking') return { tone: 'muted', text: t('ui.diplo.deal.asking', { name }) };
+  if (quote.status === 'failed') return { tone: 'muted', text: t('ui.diplo.trade.noHost'), retry: true };
   const q = quote.quote;
   const treaty = treatyLabel(kind);
   // A refusal leads with what they won't do and gives the engine's reason when it has one.
   const refusal = (line: string): DealVerdict => (q.reason ? { tone: 'no', strong: line, text: q.reason } : { tone: 'no', text: line });
-  if (q.no_answer) return refusal(`${they} won’t answer any ${treaty} offer this turn.`);
-  if (!q.acceptable) return refusal(`${they} won’t agree to ${treaty} at any price right now.`);
-  const price = q.gold > 0 ? `you pay ${q.gold} Gold` : q.gold < 0 ? `they pay you up to ${-q.gold} Gold` : 'no Gold either way';
-  const withTerms = hasResources ? ', with the terms on the table' : gpt !== 0 ? ', with the Gold a turn on the table' : '';
-  if (acceptsAt(q, gold)) return { tone: 'yes', strong: `${they} would accept these terms now.`, text: `Their price: ${price}${withTerms}.` };
-  return { tone: 'no', strong: `${they} want more.`, text: `They accept if ${price}${withTerms}.` };
+  if (q.no_answer) return refusal(t('ui.diplo.deal.wontAnswer', { they, treaty }));
+  if (!q.acceptable) return refusal(t('ui.diplo.deal.wontAgree', { they, treaty }));
+  const price = q.gold > 0 ? t('ui.diplo.deal.youPay', { n: q.gold }) : q.gold < 0 ? t('ui.diplo.deal.theyPay', { n: -q.gold }) : t('ui.diplo.deal.noGold');
+  const withTerms = hasResources ? t('ui.diplo.deal.withTerms') : gpt !== 0 ? t('ui.diplo.deal.withGpt') : '';
+  if (acceptsAt(q, gold)) return { tone: 'yes', strong: t('ui.diplo.deal.wouldAccept', { they }), text: t('ui.diplo.deal.theirPrice', { price, terms: withTerms }) };
+  return { tone: 'no', strong: t('ui.diplo.deal.wantMore', { they }), text: t('ui.diplo.deal.acceptIf', { price, terms: withTerms }) };
 }
 
 function normalizeResources(list: readonly ResourceTerm[] | undefined): ResourceTerm[] {
@@ -123,8 +131,8 @@ export function useDealDraft(view: PlayerView, team: TeamId, init: { kind?: Trea
   const gptForecast = offerGptForecast(view, gpt, rest);
   const resForecasts = offerResourcesForecast(view, team, resources, rest);
   const emptyTradeError = kind === 'Trade' && gold === 0 && gpt === 0 && resources.length === 0
-    ? 'Add Gold, Gold a turn, or a strategic resource to propose a Trade deal.' : null;
-  const engineBlocked = !kind ? 'You can’t offer an agreement to them right now.' : action?.blocked_reason ?? (!action ? `${treatyLabel(kind)} is unavailable now.` : null);
+    ? t('ui.diplo.deal.addPropose') : null;
+  const engineBlocked = !kind ? t('ui.diplo.deal.noOffer') : action?.blocked_reason ?? (!action ? t('ui.diplo.deal.unavailable', { kind: treatyLabel(kind) }) : null);
   const blocked = engineBlocked ?? emptyTradeError ?? goldForecast?.error ?? gptForecast?.error ?? resForecasts.find((f) => f.error)?.error ?? null;
   const deals = dealsOn(view);
   const goldBoth = !isNoGoldPlayer(view) && giftRecipient(view, team) !== null;
@@ -153,7 +161,7 @@ export function useDealDraft(view: PlayerView, team: TeamId, init: { kind?: Trea
   const queuedTrade = action && kind === 'Trade' ? orders.find((o) => o.type === 'ProposeTreaty' && o.to === team && o.kind === 'Trade') : undefined;
   const queuedKey = queuedTrade && queuedTrade.type === 'ProposeTreaty' ? termsKey(queuedTrade.gold ?? 0, queuedTrade.gold_per_turn ?? 0, queuedTrade.resources ?? []) : null;
   const replaces = action && !action.blocked_reason
-    ? (replacesText(view, orders, action.order) ?? (queuedKey !== null && queuedKey !== termsKey(gold, gpt, resources) ? 'Replaces your queued Trade offer' : null))
+    ? (replacesText(view, orders, action.order) ?? (queuedKey !== null && queuedKey !== termsKey(gold, gpt, resources) ? t('ui.diplo.deal.replaceTrade') : null))
     : null;
   const supplyError = resForecasts.some((f) => !!f.error);
   const priced = quote.status === 'done' && quote.quote.acceptable && !quote.quote.no_answer && !emptyTradeError && !supplyError;
@@ -163,7 +171,7 @@ export function useDealDraft(view: PlayerView, team: TeamId, init: { kind?: Trea
   const overBudget = !noGoldPrice && price !== null && price > 0 && price > freeGold(view, rest);
   const canAsk = priced && !noGoldPrice;
   const answer = quote.status !== 'done' || supplyError ? null : priced && !noGoldPrice ? (acceptsAt(quote.quote, gold) ? 'yes' : 'more') : 'no';
-  const noGoldVerdict: DealVerdict = { tone: 'no', text: `They want Gold for these terms, but ${isNoGoldPlayer(view) ? 'you use no Gold' : `you can’t give Gold to ${dealName(view, team)}`}.` };
+  const noGoldVerdict: DealVerdict = { tone: 'no', text: isNoGoldPlayer(view) ? t('ui.diplo.deal.wantGoldYou') : t('ui.diplo.deal.wantGoldThem', { name: dealName(view, team) }) };
   const verdict = kind && !engineBlocked && !supplyError
     ? (noGoldPrice ? noGoldVerdict : dealVerdict(view, team, kind, gold, gpt, resources.length > 0, quote)) : null;
   return {

@@ -31,7 +31,7 @@ describe('Russian research UI (6.5)', () => {
     setLanguage('ru', { persist: false });
     expect(effectText('+1 Food in every city', 'India')).toBe('+1 Еда в каждом городе');
     expect(effectText('Spearmen can upgrade to Phalangites', 'India')).toBe('Копейщики улучшаются: Фалангиты');
-    expect(effectText('Reveals Iron on the map', 'India')).toBe('Открывает Iron на карте');
+    expect(effectText('Reveals Iron on the map', 'India')).toBe('Открывает Железо на карте');
     expect(unlockCardLine(effect('Land units cost 10% less Production'), 'India')).toBe('Сухопутные юниты на 10% дешевле');
     expect(lockedText({ locked: 'Pyramids was completed by Rome; only one can stand in the world.', unlock: null } as TechCardUnlock)).toMatch(/Рим/);
     expect(t('ui.tech.page.ofKnown', { known: 3, total: 12 })).toBe('3 из 12');

@@ -2,6 +2,7 @@
 // (offer cards, Offer buttons, relation headers, the Guide), with the full rules one click further.
 // Numbers come from the core snapshot (rules.generated.json).
 import { RULES } from './data';
+import { t } from './l10n';
 
 const { Alliance, guaranteeTurns } = RULES.treaty;
 
@@ -29,8 +30,15 @@ export const TREATY_DEFINITION = {
 
 export type DefinedTreaty = keyof typeof TREATY_DEFINITION;
 
-export const treatyDefinition = (kind: string | null | undefined): string | null =>
-  kind && kind in TREATY_DEFINITION ? TREATY_DEFINITION[kind as DefinedTreaty] : null;
+export const treatyDefinition = (kind: string | null | undefined): string | null => {
+  if (!kind || !(kind in TREATY_DEFINITION)) return null;
+  if (kind === 'Peace') return t('ui.diplo.treaty.peace', { n: guaranteeTurns });
+  if (kind === 'Alliance') return t('ui.diplo.treaty.alliance', { shares: t('ui.diplo.treaty.allianceShares') });
+  if (kind === 'War') return t('ui.diplo.treaty.war', { n: guaranteeTurns });
+  if (kind === 'OpenBorders') return t('ui.diplo.treaty.openBorders');
+  if (kind === 'Trade') return t('ui.diplo.treaty.trade');
+  return TREATY_DEFINITION[kind as DefinedTreaty];
+};
 
 /** Alliance terms and the peace guarantee, for copy that states them. */
 export const TREATY_TERMS = { Alliance, guaranteeTurns };

@@ -1,7 +1,7 @@
 import { ENGINE_BUILDING_NAME, ENGINE_UNIT_NAME, enginePluralUnit, isGreatWork, itemKey, itemName, buildingIconName, pluralUnit, techCardEffectsFor, unitIconName } from '../data';
-import type { BuildingKind, Faction, ResearchView, TechId, TechUnlock, UnitKind } from '../types';
+import type { BuildingKind, Faction, ResearchView, Resource, TechId, TechUnlock, UnitKind } from '../types';
 import { YIELD_KEYS, YIELD_LABEL, type YieldKey } from './yieldKeys';
-import { revealedByTech, unitNeed } from '../resources';
+import { resourceName, revealedByTech, unitNeed } from '../resources';
 import { catalogText, getLanguage, t } from '../l10n';
 import { peopleIsPlural, peopleName } from '../l10n/people';
 import { parseUpgradeDetail, parseUpgradeEffect } from './unlockCardModel';
@@ -39,7 +39,7 @@ export function effectText(label: string, faction: Faction): string {
     return t(`ui.tech.fx.upgrade${upgrade[3] ? 'LosesBow' : ''}`, { from: unitWord(upgrade[1], faction), to: unitWord(upgrade[2], faction) });
   }
   const reveals = REVEALS.exec(label);
-  if (reveals?.[1]) return t(`ui.tech.fx.reveals${reveals[2] ? 'Twice' : ''}`, { resource: reveals[1] });
+  if (reveals?.[1]) return t(`ui.tech.fx.reveals${reveals[2] ? 'Twice' : ''}`, { resource: resourceName(reveals[1] as Resource) });
   return catalogText(effectKey(label)) ?? catalogText(`${effectKey(label)}.text`) ?? label;
 }
 
@@ -86,7 +86,7 @@ export const strengthText = (entry: TechCardUnlock): string => {
 /** A unit row's own rule (`unitNote`) in the player's language. */
 export function noteText(note: string, faction: Faction): string {
   const use = /^uses (\w+)$/.exec(note);
-  if (use?.[1]) return t('ui.tech.note.uses', { resource: use[1] });
+  if (use?.[1]) return t('ui.tech.note.uses', { resource: resourceName(use[1] as Resource) });
   if (note === 'strikes and scouts anywhere on the map') return t('ui.tech.note.scouts');
   const only = /^only (.+) stop it$/.exec(note);
   if (only?.[1]) return t('ui.tech.note.onlyStops', { unit: unitWord(only[1], faction) });

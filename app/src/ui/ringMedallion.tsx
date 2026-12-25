@@ -7,6 +7,9 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Star } from '../brand/ornaments';
 import { Icon } from './bits';
 import { Glyph } from './glyph';
+import { treatyWord } from '../diploL10n';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 import './ringMedallion.css';
 
 export type RingTone = 'good' | 'bad' | 'neutral' | 'gilt' | 'hollow';
@@ -21,11 +24,12 @@ export { Glyph } from './glyph';
 export function RingMedallion({ icon, tone, size = 26, sign, iconColor, badge, className }: {
   icon: string; tone: RingTone; size?: number; sign?: string; iconColor?: string; badge?: ReactNode; className?: string;
 }) {
+  useLanguage();
   const arrow = tone === 'good' || tone === 'bad';
   return (
     <span className={`rm ${tone} ${className ?? ''}`} style={{ '--rm': `${size}px` } as CSSProperties}>
       <Glyph name={icon} size={Math.round(size * 0.68)} color={iconColor} />
-      {arrow && <span className="rm-sign"><Icon name={tone === 'good' ? 'ui-trend-up' : 'ui-trend-down'} size={Math.max(7, Math.round(size * 0.3))} label={sign ?? (tone === 'good' ? 'Good for you' : 'Bad for you')} /></span>}
+      {arrow && <span className="rm-sign"><Icon name={tone === 'good' ? 'ui-trend-up' : 'ui-trend-down'} size={Math.max(7, Math.round(size * 0.3))} label={sign ?? (tone === 'good' ? t('ui.diplo.panel.goodForYou') : t('ui.diplo.panel.badForYou'))} /></span>}
       {badge && <span className="rm-badge">{badge}</span>}
     </span>
   );
@@ -38,8 +42,9 @@ export type TreatyKind = 'Peace' | 'Alliance' | 'War' | 'OpenBorders' | 'Trade';
  * plain ink ring, Alliance two linked rings. */
 export type RelationKind = 'War' | 'Peace' | 'Alliance';
 export function RelationBadge({ kind, text, title, quiet, size = 16, children }: { kind: RelationKind; text?: string; title?: string; quiet?: boolean; size?: number; children?: ReactNode }) {
+  useLanguage();
   return <span className={`empire-relation ${kind.toLowerCase()}${quiet ? ' quiet' : ''}`} title={title} data-relation={kind}>
-    <TreatyEmblem kind={kind} size={size} />{text ?? kind}{children}
+    <TreatyEmblem kind={kind} size={size} />{text ?? treatyWord(kind)}{children}
   </span>;
 }
 
@@ -50,12 +55,13 @@ export function RelationBadge({ kind, text, title, quiet, size = 16, children }:
  * "+" at 12 px (UI review of PR 184). No new art.
  */
 export function TreatyEmblem({ kind, size = 40 }: { kind: TreatyKind; size?: number }) {
+  useLanguage();
   const bad = kind === 'War';
   const exchange = kind === 'OpenBorders' || kind === 'Trade';
-  const label = kind === 'OpenBorders' ? 'Open Borders' : kind;
+  const label = treatyWord(kind);
   const arrow = Math.max(8, Math.round(size * 0.56));
   return (
-    <span className={`te ${kind.toLowerCase()}${bad ? ' bad' : ''}${size < 22 ? ' sm' : ''}`} style={{ '--te': `${size}px` } as CSSProperties} role="img" aria-label={`${label} emblem`}>
+    <span className={`te ${kind.toLowerCase()}${bad ? ' bad' : ''}${size < 22 ? ' sm' : ''}`} style={{ '--te': `${size}px` } as CSSProperties} role="img" aria-label={t('ui.diplo.panel.emblem', { kind: label })}>
       <span className="te-ring a" />
       {kind === 'Alliance' && <span className="te-ring b" />}
       {exchange

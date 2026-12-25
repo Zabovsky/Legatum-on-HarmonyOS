@@ -12,6 +12,7 @@ import { cityFireIsLethal, upgradeSaves } from '../cityFire';
 import { draw, HEX_SIZE, perf, recoverTerrainCaches, clearPerspectiveTerrain, releaseSurfaceMarks, screenToWorld, stepTerrain, terrainLanded, terrainStats, worldBounds, ambientClipRects, fogRevealClipBoxes, hoverClipBoxes, idleClipBoxes, orderConfirmClipBoxes, type Camera, type RenderInput, type SelectionRing, type TerritoryOverlay } from './render';
 import { fontEpoch } from './sprites';
 import { subscribeLanguage } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 import { onIconLoad } from '../icons';
 import { tileCycle } from './tileCycle';
 import { onMapFeatureLoad } from './mapFeatures';
@@ -24,7 +25,7 @@ import { onWaterArtLoad } from './groundTerrain';
 import { enemyAt, peacefulAt, peacefulRangedAt, rangedEnemyAt, moveSelected, rangedSelected, selectedOwnUnit, addWaypointSelected, routeStops } from '../commands';
 import { pointerIntent } from './intent';
 import { MapLensBar, useSettleCard } from './MapLensBar';
-import { MAP_ARIA_LABEL } from './mapLabel';
+import { mapAriaLabel } from './mapLabel';
 import { cancelBattleSounds, playBattleSounds } from '../feel/sound';
 import { useLandSound } from './useLandSound';
 import { battleSoundCues } from '../feel/battleSound';
@@ -142,6 +143,7 @@ function compositeGround(ctx: CanvasRenderingContext2D, layer: HTMLCanvasElement
 
 /** `shell`: drawn under the phone-native shell (GameScreen passes it; every phone gets the shell). */
 export function MapCanvas({ inspectRequest, shell = false }: { inspectRequest?: Hex | null; shell?: boolean }) {
+  useLanguage();
   // Every phone draws the shell, so a phone's map rules and the shell's are one.
   const phone = shell;
   // The desktop-native frame (GameScreen chooses it the same way): the lens is one label on the minimap.
@@ -1832,7 +1834,7 @@ export function MapCanvas({ inspectRequest, shell = false }: { inspectRequest?: 
         tabIndex={0}
         data-game-map
         data-overlay-slot="map-viewport"
-        aria-label={MAP_ARIA_LABEL}
+        aria-label={mapAriaLabel()}
         className={`map-canvas ${pingMode ? 'is-pinging' : ''} ${aim === 'ranged' ? 'is-ranged' : ''} ${intent === 'select' ? 'is-select' : ''} ${intent === 'peaceful' ? 'is-peaceful' : ''}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

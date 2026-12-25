@@ -6,10 +6,12 @@ import { pendingDecisions } from './turnFlow';
 import { useGame } from './store';
 import { callEnding, otherTeam, proposalCounterparty, queueDiplomacy, relationWith, treatyLabel, offerLabel } from './diplomacy';
 import { bordersOpen, goldForViewer, GPT_DEAL_TURNS, gptForViewer, incomingOfferHeadline, RESOURCE_DEAL_TURNS, resourcesForViewer } from './deals';
-import { empireTitle, UNKNOWN_EMPIRE, unitsNearOurs, unmetTeam, upkeepPrice, upkeepWaiver } from './empires';
-import { possessiveName } from './plural';
+import { empireTitle, unitsNearOurs, unmetTeam, upkeepPrice, upkeepWaiver } from './empires';
+import { counted, possessiveName } from './plural';
 import { allianceTerms, TREATY_TERMS } from './treaties';
 import { isNoGoldPlayer } from './data';
+import { withPeople } from './diploL10n';
+import { t } from './l10n';
 import { peaceScope, peaceScopeForAction } from './peaceScope';
 import type { DiplomaticAction, Order, PeaceProposal, PlayerView, Relation, TeamId, WarCall } from './types';
 
@@ -21,17 +23,17 @@ export function actionLabel(action: DiplomaticAction, view: PlayerView): string 
   const o = action.order;
   const peace = peaceScopeForAction(view, action);
   return o.type === 'RespondToProposal' ? (o.accept ? acceptLabel(view.diplomacy.proposals.find((p) => p.id === o.proposal), view) : declineLabel(view.diplomacy.proposals.find((p) => p.id === o.proposal), view))
-    : o.type === 'DeclareWar' ? (relationWith(view, o.against)?.state === 'Alliance' ? 'Declare War on your ally' : 'Declare War')
-    : o.type === 'ProposeTreaty' ? (peace ? `Offer ${peace.subject}` : `Offer ${treatyLabel(o.kind)}`)
-    : o.type === 'BreakTreaty' ? (o.agreement === 'OpenBorders' ? 'Close borders' : 'Leave the Alliance') : 'Withdraw offer';
+    : o.type === 'DeclareWar' ? (relationWith(view, o.against)?.state === 'Alliance' ? t('ui.diplo.terms.declareAlly') : t('ui.diplo.terms.declareWar'))
+    : o.type === 'ProposeTreaty' ? (peace ? t('ui.diplo.terms.offerKind', { kind: peace.subject }) : t('ui.diplo.terms.offerKind', { kind: treatyLabel(o.kind) }))
+    : o.type === 'BreakTreaty' ? (o.agreement === 'OpenBorders' ? t('ui.diplo.terms.closeBordersBtn') : t('ui.diplo.terms.leaveAlliance')) : t('ui.diplo.terms.withdraw');
 }
 
 /** What accepting says. */
 export function acceptLabel(p: PeaceProposal | undefined, view: PlayerView): string {
-  return isPeace(p) ? `Accept ${peaceScope(view, p!).subject}` : p ? `Accept ${treatyName(p)}` : 'Accept Peace';
+  return isPeace(p) ? t('ui.diplo.panel.acceptKind', { kind: peaceScope(view, p!).subject }) : p ? t('ui.diplo.panel.acceptKind', { kind: treatyName(p) }) : t('ui.diplo.terms.acceptPeace');
 }
 export function declineLabel(p: PeaceProposal | undefined, view: PlayerView): string {
-  return isPeace(p) ? `Decline ${peaceScope(view, p!).subject}` : 'Decline';
+  return isPeace(p) ? t('ui.diplo.panel.declineKind', { kind: peaceScope(view, p!).subject }) : t('ui.diplo.panel.decline');
 }
 
 export type ForYou = { tone: 'cost' | 'gain' | 'note'; text: string; icon?: string };
@@ -44,27 +46,30 @@ export function allianceCosts(action: DiplomaticAction | undefined, view: Player
   if (isNoGoldPlayer(view)) return [];
   const terms = allianceTerms(view.cities.filter((c) => c.owner === view.me).length);
   const upkeep = action?.upkeep ?? terms.upkeep;
-  return [{ tone: 'cost', text: `Upkeep ${upkeepPrice(upkeep, upkeepWaiver(view, partner))}`, icon: 'yield-gold' }];
+  return [{ tone: 'cost', text: t('ui.diplo.terms.upkeep', { price: upkeepPrice(upkeep, upkeepWaiver(view, partner)) }), icon: 'yield-gold' }];
 }
 
 /** Betraying an ally: what it costs and who stops allying with you, in red. */
 export function betrayalLines(action: DiplomaticAction, view: PlayerView): ForYou[] {
   const team = otherTeam(view, action.order);
-  const them = team === null ? 'They' : empireTitle(view, team);
+  const them = team === null ? t('ui.diplo.terms.they') : empireTitle(view, team);
   const { protectedTurns, betrayalTurns } = allianceTerms(view.cities.filter((c) => c.owner === view.me).length);
   const lines: ForYou[] = [];
-  if (action.cost > 0) lines.push({ tone: 'cost', text: `Costs ${action.cost} Gold: inside the ${protectedTurns}-turn protected window`, icon: 'yield-gold' });
-  if (action.betrayal) lines.push({ tone: 'cost', text: `Betrayal: ${them} won't ally with you for ${betrayalTurns} turns`, icon: 'ui-alert' });
+  if (action.cost > 0) lines.push({ tone: 'cost', text: t('ui.diplo.terms.costsWindow', { gold: action.cost, turns: protectedTurns }), icon: 'yield-gold' });
+  if (action.betrayal) lines.push({ tone: 'cost', text: t('ui.diplo.terms.betrayal', { them, turns: betrayalTurns }), icon: 'ui-alert' });
   return lines;
 }
 
 /** Empires in a sentence. The ones this seat has not met go last, unnamed: "Rome and an unknown empire", "2 unknown empires". */
 export const names = (view: PlayerView, teams: TeamId[]): string => {
   const all = [...new Set(teams)], met = all.filter((t) => !unmetTeam(view, t)), hidden = all.length - met.length;
-  return [...met.map((t) => empireTitle(view, t)), ...(hidden ? [hidden === 1 ? UNKNOWN_EMPIRE : `${hidden} unknown empires`] : [])].join(' and ');
+  return [...met.map((team) => empireTitle(view, team)), ...(hidden ? [hidden === 1 ? t('ui.diplo.terms.unknown') : t('ui.diplo.terms.unknownMany', { n: hidden })] : [])].join(t('ui.diplo.terms.and'));
 };
 /** The same at the start of a sentence: "An unknown empire". */
-export const leadNames = (view: PlayerView, teams: TeamId[]): string => names(view, teams).replace(/^an /, 'An ');
+export const leadNames = (view: PlayerView, teams: TeamId[]): string => {
+  const text = names(view, teams);
+  return text === t('ui.diplo.terms.unknown') ? t('ui.diplo.terms.anUnknown') : text.replace(/^./, (c) => c.toUpperCase());
+};
 
 /**
  * The wars an action starts besides the one it names, from the viewer's side: the allies who
@@ -77,27 +82,27 @@ export function warLines(action: DiplomaticAction, view: PlayerView, withJoin = 
   const target = o.type === 'DeclareWar' ? o.against : null;
   const lines: ForYou[] = [];
   // "an ally of Rome", but "an ally of theirs" when Rome is not met yet: the title already calls it an unknown empire.
-  const whose = target === null ? 'them' : unmetTeam(view, target) ? 'theirs' : empireTitle(view, target);
+  const whose = target === null ? t('ui.diplo.terms.whoseThem') : unmetTeam(view, target) ? t('ui.diplo.terms.whoseTheirs') : empireTitle(view, target);
   const you = wars.filter((w) => w.team === view.team).map((w) => w.enemy);
   const againstYou = wars.filter((w) => w.enemy === view.team).map((w) => w.team);
   const helpers = wars.filter((w) => w.team !== view.team && w.enemy !== view.team);
-  if (you.length && withJoin) lines.push({ tone: 'cost', icon: 'unit-spearman', text: `You would join the war against ${names(view, you)}, which attacked your new ally` });
+  if (you.length && withJoin) lines.push({ tone: 'cost', icon: 'unit-spearman', text: t('ui.diplo.terms.joinWar', { names: names(view, you) }) });
   if (againstYou.length) lines.push({ tone: 'cost', icon: 'unit-spearman', text: o.type === 'DeclareWar'
-    ? `${leadNames(view, againstYou)}, ${againstYou.length > 1 ? 'allies' : 'an ally'} of ${whose}, would defend them and be at War with you at once`
-    : `${leadNames(view, againstYou)}, ${againstYou.length > 1 ? 'allies' : 'an ally'} of ${whose}, would also be at War with you at once` });
-  if (helpers.length) lines.push({ tone: 'gain', icon: 'unit-spearman', text: `${leadNames(view, helpers.map((w) => w.team))} would join your war against ${names(view, helpers.map((w) => w.enemy))}` });
+    ? t('ui.diplo.terms.defend', { names: leadNames(view, againstYou), ally: againstYou.length > 1 ? t('ui.diplo.panel.allies') : t('ui.diplo.panel.anAlly'), whose })
+    : t('ui.diplo.terms.alsoWar', { names: leadNames(view, againstYou), ally: againstYou.length > 1 ? t('ui.diplo.panel.allies') : t('ui.diplo.panel.anAlly'), whose }) });
+  if (helpers.length) lines.push({ tone: 'gain', icon: 'unit-spearman', text: t('ui.diplo.terms.joinYours', { names: leadNames(view, helpers.map((w) => w.team)), enemies: names(view, helpers.map((w) => w.enemy)) }) });
   const askedMe = calls.filter((c) => c.team === view.team), asked = calls.filter((c) => c.team !== view.team);
-  if (askedMe.length) lines.push({ tone: 'note', text: `You would be asked to join the war on ${names(view, askedMe.map((c) => c.enemy))}. You may decline` });
+  if (askedMe.length) lines.push({ tone: 'note', text: t('ui.diplo.terms.askedJoin', { names: names(view, askedMe.map((c) => c.enemy)) }) });
   if (asked.length) lines.push({ tone: 'note', text: o.type === 'DeclareWar'
-    ? `${names(view, asked.map((c) => c.team))}, your ${asked.length > 1 ? 'allies' : 'ally'}, would be asked to join this war. ${asked.length > 1 ? 'Each' : 'They'} may decline.`
-    : `${names(view, asked.map((c) => c.team))} would be asked to join your war on ${names(view, asked.map((c) => c.enemy))}. They may decline` });
+    ? t('ui.diplo.terms.alliesAsked', { names: names(view, asked.map((c) => c.team)), ally: asked.length > 1 ? t('ui.diplo.panel.allies') : t('ui.diplo.panel.anAlly'), each: asked.length > 1 ? t('ui.diplo.terms.each') : t('ui.diplo.terms.theyMay') })
+    : t('ui.diplo.terms.askedYourWar', { names: names(view, asked.map((c) => c.team)), enemies: names(view, asked.map((c) => c.enemy)) }) });
   return lines;
 }
 
 /** An Alliance offer's lead line, right under its button: the war it brings you into ("Joins you to the war against Sparta"). */
 export function joinWarLine(action: DiplomaticAction, view: PlayerView): string | null {
   const you = (action.new_wars ?? []).filter((w) => w.team === view.team).map((w) => w.enemy);
-  return you.length ? `Joins you to the war against ${names(view, you)}` : null;
+  return you.length ? t('ui.diplo.terms.joinAgainst', { names: names(view, you) }) : null;
 }
 
 /** Name the single pairwise war this Peace ends and any wars that continue. */
@@ -110,7 +115,7 @@ export function agreeLines(action: DiplomaticAction, view: PlayerView): ForYou[]
   const p = o.type === 'RespondToProposal' ? view.diplomacy.proposals.find((offer) => offer.id === o.proposal) : undefined;
   const scope = p ? peaceScope(view, p) : peaceScopeForAction(view, action);
   if (!scope) return [];
-  return [{ tone: 'note', text: [scope.title + '.', scope.reason, 'Both teams must agree.'].filter(Boolean).join(' ') }];
+  return [{ tone: 'note', text: [scope.title + '.', scope.reason, t('ui.diplo.terms.bothAgree')].filter(Boolean).join(' ') }];
 }
 
 /** The plain consequences of an empire-row action, shown beside its button (never collapsed). */
@@ -121,12 +126,12 @@ export function actionLines(action: DiplomaticAction, view: PlayerView): ForYou[
       // Open Borders and Trade: the definition above the button already says what they do.
       if (o.kind === 'OpenBorders' || o.kind === 'Trade') return [];
       return o.kind === 'Alliance' ? [...warLines(action, view, false), ...allianceCosts(action, view)]
-        : [...agreeLines(action, view), { tone: 'note', text: `If accepted, Peace starts the turn after, guaranteed for ${TREATY_TERMS.guaranteeTurns} turns. Borders close.` }];
+        : [...agreeLines(action, view), { tone: 'note', text: t('ui.diplo.terms.peaceAfter', { n: TREATY_TERMS.guaranteeTurns }) }];
     case 'BreakTreaty':
-      if (o.agreement === 'OpenBorders') return [{ tone: 'note', text: 'No betrayal. Units inside may stay, but can’t attack, heal or fortify there.' }];
+      if (o.agreement === 'OpenBorders') return [{ tone: 'note', text: t('ui.diplo.terms.closeBorders') }];
       // Leaving at no cost is said once, in the Alliance's own lines above (allianceLines).
       return [...betrayalLines(action, view),
-        { tone: 'note', text: `The Alliance ends turn ${action.effective_turn}: no more shared sight or open borders` }];
+        { tone: 'note', text: t('ui.diplo.terms.allianceEnds', { turn: action.effective_turn }) }];
     case 'DeclareWar': {
       const allied = relationWith(view, o.against)?.state === 'Alliance';
       return action.betrayal
@@ -136,13 +141,13 @@ export function actionLines(action: DiplomaticAction, view: PlayerView): ForYou[
             {
               tone: 'note',
               text: allied
-                ? `War starts turn ${action.effective_turn}; the Alliance ends`
+                ? t('ui.diplo.terms.warAllianceEnds', { turn: action.effective_turn })
                 : action.effective_turn === view.turn
-                  ? 'War starts now: attacks you order this turn happen this turn; active deals end'
-                  : `War starts turn ${action.effective_turn}; active deals end`,
+                  ? t('ui.diplo.terms.warNowDeals')
+                  : t('ui.diplo.terms.warTurnDeals', { turn: action.effective_turn }),
             },
           ]
-        : [...warLines(action, view), { tone: 'note', text: action.effective_turn === view.turn ? 'War starts now: attacks you order this turn happen this turn' : `War starts turn ${action.effective_turn}` }];
+        : [...warLines(action, view), { tone: 'note', text: action.effective_turn === view.turn ? t('ui.diplo.terms.warNow') : t('ui.diplo.terms.warTurn', { turn: action.effective_turn }) }];
     }
     default:
       return [];
@@ -163,10 +168,10 @@ export function peaceBorders(relation: Relation, view: PlayerView): string {
   const holds = (team: number) => (view.courier_halls ?? []).some((h) => view.players.find((p) => p.id === h.holder)?.team === team);
   const theirs = holds(other), ours = holds(view.team);
   // The Open Borders mark beside the relation already names the treaty: the sentence gives only its effect.
-  if (bordersOpen(view, other)) return 'borders open both ways';
-  return theirs && ours ? 'borders open both ways (Yam Relay Stations)'
-    : theirs ? 'their land is open to you (their Yam Relay Station), yours stays closed'
-      : ours ? 'your land is open to them (your Yam Relay Station), theirs stays closed' : 'closed borders';
+  if (bordersOpen(view, other)) return t('ui.diplo.terms.bordersOpen');
+  return theirs && ours ? t('ui.diplo.terms.yamBoth')
+    : theirs ? t('ui.diplo.terms.yamTheirs')
+      : ours ? t('ui.diplo.terms.yamOurs') : t('ui.diplo.terms.closedBorders');
 }
 
 /** Where you stand with an empire, in one or two plain sentences. */
@@ -174,31 +179,31 @@ export function peaceBorders(relation: Relation, view: PlayerView): string {
 export function relationText(relation: Relation, view: PlayerView, { security = true }: { security?: boolean } = {}): string[] {
   if (relation.state === 'War') {
     const other = relation.a === view.team ? relation.b : relation.a;
-    return [`War since turn ${relation.effective_turn}. Combat, captures and entry into this team’s territory are allowed.`,
-      ...(relation.declarers.includes(other) && !relation.declarers.includes(view.team) ? [`${empireTitle(view, other)} started it.`] : [])];
+    return [t('ui.diplo.terms.warSince', { turn: relation.effective_turn }),
+      ...(relation.declarers.includes(other) && !relation.declarers.includes(view.team) ? [t('ui.diplo.terms.theyStarted', { name: empireTitle(view, other) })] : [])];
   }
   if (relation.state === 'Peace') {
-    return [`No combat or captures; ${peaceBorders(relation, view)}. ${relation.guarantee_until > view.turn
-      ? `Peace guaranteed through turn ${relation.guarantee_until - 1}. Earliest War: turn ${relation.guarantee_until}.`
-      : 'Declaring War starts it at once.'}`];
+    return [t('ui.diplo.terms.peaceLine', { borders: peaceBorders(relation, view), rest: relation.guarantee_until > view.turn
+      ? t('ui.diplo.terms.peaceGuaranteed', { until: relation.guarantee_until - 1, war: relation.guarantee_until })
+      : t('ui.diplo.terms.warAtOnce') })];
   }
   const noGold = isNoGoldPlayer(view);
   const other = relation.a === view.team ? relation.b : relation.a;
   const { breachCost } = allianceTerms(view.cities.filter((c) => c.owner === view.me).length);
   const s = relation.security;
   const waiver = upkeepWaiver(view, other);
-  const upkeep = noGold ? '.' : waiver ? `. ${waiver.replace(/^none/, 'No upkeep')}.` : '; you pay 1 Gold a turn for each of your own cities.';
-  const lines = [`Shared sight, open borders and mutual defence${upkeep}`];
+  const upkeep = noGold ? '.' : waiver ? `. ${t('ui.diplo.terms.noUpkeep', { rest: waiver.replace(/^none/, '') })}.` : t('ui.diplo.terms.upkeepCities');
+  const lines = [t('ui.diplo.terms.allianceLine', { upkeep })];
   if (s && security) {
     // Leaving costs Gold while the exit (next turn) would land before protected_until.
     lines.push(view.turn + 1 < s.protected_until
       ? (noGold
-          ? `Protected until turn ${s.protected_until}: leaving is unavailable until then. Declaring war on an ally is a betrayal.`
-          : `Protected until turn ${s.protected_until}: leaving before then costs ${breachCost} Gold and is a betrayal. Declaring war on an ally is a betrayal.`)
-      : 'You can leave now at no cost. Declaring war on an ally is a betrayal.');
+          ? t('ui.diplo.terms.protectedNoGold', { turn: s.protected_until })
+          : t('ui.diplo.terms.protectedGold', { turn: s.protected_until, gold: breachCost }))
+      : t('ui.diplo.terms.leaveNow'));
   }
   if (relation.guarantee_until > view.turn) {
-    lines.push(`Peace truce with ${empireTitle(view, other)} remains guaranteed through turn ${relation.guarantee_until - 1}, even if this Alliance ends.`);
+    lines.push(t('ui.diplo.terms.truceRemains', { name: empireTitle(view, other), with: withPeople(empireTitle(view, other)), until: relation.guarantee_until - 1 }));
   }
   return lines;
 }
@@ -209,13 +214,13 @@ export function goldTerm(p: PeaceProposal, view: PlayerView): ForYou[] {
   const g = goldForViewer(view, p);
   const gpt = gptForViewer(view, p);
   const out: ForYou[] = [];
-  if (g > 0) out.push({ tone: 'gain', text: `You get ${g} Gold.`, icon: 'yield-gold' });
-  else if (g < 0) out.push({ tone: 'cost', text: `You pay ${-g} Gold.`, icon: 'yield-gold' });
-  if (gpt > 0) out.push({ tone: 'gain', text: `You get ${gpt} Gold a turn for ${GPT_DEAL_TURNS} turns.`, icon: 'yield-gold' });
-  else if (gpt < 0) out.push({ tone: 'cost', text: `You pay ${-gpt} Gold a turn for ${GPT_DEAL_TURNS} turns.`, icon: 'yield-gold' });
+  if (g > 0) out.push({ tone: 'gain', text: t('ui.diplo.terms.youGetGold', { n: g }), icon: 'yield-gold' });
+  else if (g < 0) out.push({ tone: 'cost', text: t('ui.diplo.terms.youPayGold', { n: -g }), icon: 'yield-gold' });
+  if (gpt > 0) out.push({ tone: 'gain', text: t('ui.diplo.terms.youGetGpt', { n: gpt, turns: GPT_DEAL_TURNS }), icon: 'yield-gold' });
+  else if (gpt < 0) out.push({ tone: 'cost', text: t('ui.diplo.terms.youPayGpt', { n: -gpt, turns: GPT_DEAL_TURNS }), icon: 'yield-gold' });
   for (const r of resourcesForViewer(view, p)) {
-    if (r.amount > 0) out.push({ tone: 'gain', text: `You get ${r.amount} ${r.resource} for ${RESOURCE_DEAL_TURNS} turns.` });
-    else if (r.amount < 0) out.push({ tone: 'cost', text: `You supply ${-r.amount} ${r.resource} for ${RESOURCE_DEAL_TURNS} turns.` });
+    if (r.amount > 0) out.push({ tone: 'gain', text: t('ui.diplo.terms.youGetRes', { amount: r.amount, resource: r.resource, turns: RESOURCE_DEAL_TURNS }) });
+    else if (r.amount < 0) out.push({ tone: 'cost', text: t('ui.diplo.terms.youSupplyRes', { amount: -r.amount, resource: r.resource, turns: RESOURCE_DEAL_TURNS }) });
   }
   return out;
 }
@@ -229,14 +234,14 @@ export function offerForecast(p: PeaceProposal, view: PlayerView, accept: Diplom
   if (p.kind === 'Trade') {
     const terms = goldTerm(p, view);
     return [
-      ...(terms.length ? terms : [{ tone: 'note' as const, text: 'No terms specified' }]),
-      { tone: 'note', text: 'Diplomatic relations do not change; no truce is created' },
+      ...(terms.length ? terms : [{ tone: 'note' as const, text: t('ui.diplo.terms.noTerms') }]),
+      { tone: 'note', text: t('ui.diplo.terms.tradeNoChange') },
     ];
   }
   if (p.kind === 'OpenBorders') return [
     ...goldTerm(p, view),
-    { tone: 'gain', text: 'Your units may enter their land', icon: 'mark-move' },
-    { tone: 'note', text: 'Their units may enter yours. Either side can close the borders for free' },
+    { tone: 'gain', text: t('ui.diplo.terms.enterLand'), icon: 'mark-move' },
+    { tone: 'note', text: t('ui.diplo.terms.theirUnits') },
   ];
   if (p.kind === 'Alliance') {
     const { breachCost, protectedTurns } = allianceTerms(view.cities.filter((c) => c.owner === view.me).length);
@@ -248,11 +253,11 @@ export function offerForecast(p: PeaceProposal, view: PlayerView, accept: Diplom
       ...costs.filter((l) => l.tone === 'gain'),
       ...costs.filter((l) => l.tone === 'cost'),
       noGold
-        ? { tone: 'cost', text: `Protected for ${protectedTurns} turns (leaving is unavailable until then)`, icon: 'ui-alert' }
-        : { tone: 'cost', text: `Leaving within ${protectedTurns} turns costs ${breachCost} Gold and is a betrayal`, icon: 'yield-gold' },
+        ? { tone: 'cost', text: t('ui.diplo.terms.protectedLeave', { turns: protectedTurns }), icon: 'ui-alert' }
+        : { tone: 'cost', text: t('ui.diplo.terms.leavingBetrayal', { turns: protectedTurns, gold: breachCost }), icon: 'yield-gold' },
       ...costs.filter((l) => l.tone === 'note'),
-      { tone: 'gain', text: 'You see everything they see, and your units may enter their land', icon: 'effect-insight' },
-      { tone: 'gain', text: 'Neither side can attack the other', icon: 'fortify' },
+      { tone: 'gain', text: t('ui.diplo.terms.shareSight'), icon: 'effect-insight' },
+      { tone: 'gain', text: t('ui.diplo.terms.noAttack'), icon: 'fortify' },
     ];
   }
   const lines: ForYou[] = [];
@@ -260,12 +265,12 @@ export function offerForecast(p: PeaceProposal, view: PlayerView, accept: Diplom
   if (relationWith(view, other)?.state !== 'Alliance') {
     const near = unitsNearOurs(view, other);
     const closest = near[0];
-    if (closest) lines.push({ tone: 'cost', text: `You can’t attack their ${closest.unit} ${closest.tiles <= 1 ? 'next to' : `${closest.tiles} tiles from`} ${closest.near}${near.length > 1 ? ` (or their ${near.length - 1} other unit${near.length > 2 ? 's' : ''} nearby)` : ''}`, icon: 'unit-spearman' });
+    if (closest) lines.push({ tone: 'cost', text: `${closest.tiles <= 1 ? t('ui.diplo.terms.cantAttackNext', { unit: closest.unit, near: closest.near }) : t('ui.diplo.terms.cantAttackTiles', { unit: closest.unit, tiles: closest.tiles, near: closest.near })}${near.length > 1 ? t('ui.diplo.terms.otherUnits', { n: near.length - 1, s: near.length > 2 ? 's' : '', units: counted(near.length - 1, t('ui.diplo.terms.otherUnitOne'), t('ui.diplo.terms.otherUnitMany'), t('ui.diplo.terms.otherUnitFew')) }) : ''}`, icon: 'unit-spearman' });
   }
   const gold = goldTerm(p, view);
   if (gold.length) lines.push(...gold);
-  else if (!noGold) lines.push({ tone: 'note' as const, text: 'Costs no Gold' });
-  lines.push({ tone: 'gain', text: `Peace guaranteed through turn ${view.turn + TREATY_TERMS.guaranteeTurns}; after that either side may declare War`, icon: 'fortify' });
+  else if (!noGold) lines.push({ tone: 'note' as const, text: t('ui.diplo.terms.costsNoGold') });
+  lines.push({ tone: 'gain', text: t('ui.diplo.terms.peaceUntil', { turn: view.turn + TREATY_TERMS.guaranteeTurns }), icon: 'fortify' });
   return lines;
 }
 
@@ -276,6 +281,8 @@ export function offerHeadline(p: PeaceProposal, view: PlayerView): string {
 
 export const TEAMMATE_RULE = "Teammates share diplomacy. If teammates give conflicting orders, the lower-numbered seat's order is used and the other is dropped.";
 export const RESOLUTION_RULE = 'Your choices take effect when the turn ends. The turn report then shows what happened.';
+export const teammateRule = () => t('ui.diplo.terms.teammate');
+export const resolutionRule = () => t('ui.diplo.terms.resolution');
 
 /**
  * G17: answering completes the decision. Queue the reply, confirm it over the map with Undo, then
@@ -286,7 +293,7 @@ export function respondToOffer(p: PeaceProposal, action: DiplomaticAction, forec
   const what = offerLabel(p);
   const other = proposalCounterparty(forecastView, p, forecastView.team);
   const scope = isPeace(p) ? peaceScope(forecastView, p) : null;
-  const done = answerDecision(scope ? [accepting ? `Accepted ${scope.subject}; when both teams agree, it ${scope.ending}.` : `Declined ${scope.subject}; your wars continue.`, scope.reason].filter(Boolean).join(' ') : `${what} from ${empireTitle(forecastView, other)} ${accepting ? 'accepted' : 'declined'}`,
+  const done = answerDecision(scope ? [accepting ? t('ui.diplo.terms.acceptedPeace', { subject: scope.subject, ending: scope.ending }) : t('ui.diplo.terms.declinedPeace', { subject: scope.subject }), scope.reason].filter(Boolean).join(' ') : t('ui.diplo.terms.fromAnswer', { what, name: empireTitle(forecastView, other), answer: accepting ? t('ui.diplo.panel.accepted') : t('ui.diplo.panel.declined') }),
     (orders) => queueDiplomacy(orders, action.order, forecastView), other);
   if (done) goToNextAnswer();
 }
@@ -305,7 +312,7 @@ export function goToNextAnswer() {
 export function respondToCall(call: WarCall, action: DiplomaticAction, forecastView: PlayerView): void {
   const joining = action.order.type === 'RespondToProposal' && action.order.accept;
   const ally = empireTitle(forecastView, call.ally), target = empireTitle(forecastView, call.target);
-  const done = answerDecision(joining ? `Joining ${possessiveName(ally)} war on ${target}` : `Declined ${possessiveName(ally)} call to arms against ${target}`,
+  const done = answerDecision(joining ? t('ui.diplo.terms.joining', { ally: possessiveName(ally), target }) : t('ui.diplo.terms.declinedCall', { ally: possessiveName(ally), target }),
     (orders) => queueDiplomacy(orders, action.order, forecastView), call.ally);
   if (done) goToNextAnswer();
 }
@@ -313,7 +320,7 @@ export function respondToCall(call: WarCall, action: DiplomaticAction, forecastV
 
 /** Why an offer needs no reply: the queued order toward its sender that ends it. */
 export function endingText(o: Order, empire: string): string {
-  return o.type === 'DeclareWar' ? `Ended by your War on ${empire}` : `Ended by leaving the Alliance with ${empire}`;
+  return o.type === 'DeclareWar' ? t('ui.diplo.terms.endedWar', { name: empire }) : t('ui.diplo.terms.endedAlliance', { name: empire, with: withPeople(empire) });
 }
 
 

@@ -38,12 +38,13 @@ describe('Russian unit UI (6.4)', () => {
   it('reads the engine\'s English refusal and answers in Russian, ids intact', () => {
     setLanguage('ru', { persist: false });
     expect(improvementReason(NO_IRON, 'Iron', spearman().view)).toBe(
-      'Улучшение: нужно 1 Iron. Все ваши 6 Iron заняты: заведите на своей территории ещё одно месторождение Iron или постройте на нём a Mine (+1 Iron).');
-    expect(improvementReason(`Siege: ${NO_IRON[0].toLowerCase()}${NO_IRON.slice(1)}`, 'Iron', spearman().view)).toMatch(/^Осада: нужно 1 Iron\. /);
+      'Улучшение: нужно 1 Железо. Все ваши 6 Железо заняты: заведите на своей территории ещё одно месторождение Железо или постройте на нём Рудник (+1 Железо).');
+    expect(improvementReason(`Siege: ${NO_IRON[0].toLowerCase()}${NO_IRON.slice(1)}`, 'Iron', spearman().view)).toMatch(/^Осада: нужно 1 Железо\. /);
     const { view, unit } = spearman();
     const check = upgradeCheck(unit, view, 500)!;
-    // The technology is a display name; the resource stays its id.
-    expect(check.needs.map((n) => n.label)).toEqual(['Математика', 'на своей территории', '60 золота', 'поставка Iron: нужна 1 свободная, у вас нет']);
+    // The technology and the resource are display names; the id stays on the unit.
+    expect(check.needs.map((n) => n.label)).toEqual(['Математика', 'на своей территории', '60 золота', 'поставка Железо: нужна 1 свободная, у вас нет']);
+    expect(unit.upgrade_need).toBe('Iron');
     expect(shareLabel(view, { unit: 7, kind: 'Spearman' }, 7, { q: 0, r: 0 })).toMatch(/^Этот юнит: /);
   });
 

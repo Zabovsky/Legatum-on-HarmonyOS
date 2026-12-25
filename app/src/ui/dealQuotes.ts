@@ -2,9 +2,11 @@
 // the leader screen and Quick deals). Local games ask the engine at once; online games ask the
 // host (`requestDealGold`) and show each price when it arrives.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { aiDealTarget, aiDealTargetForTerms, ASKING_FOR_PRICE, buildQuickTradeRows, canQuoteDeal, NO_HOST_REPLY, TRADE_TREATIES, type TradeRow } from '../quickTrade';
+import { aiDealTarget, aiDealTargetForTerms, buildQuickTradeRows, canQuoteDeal, TRADE_TREATIES, type TradeRow } from '../quickTrade';
 import { useGame } from '../store';
 import type { DealSuggestion, Order, PlayerView, ResourceTerm, TeamId, TreatyKind } from '../types';
+import { t } from '../l10n';
+import { askingForPrice, noHostReply } from '../quickTrade';
 
 /** A price, while it is asked, or why there is none. */
 export type DealQuote =
@@ -117,24 +119,24 @@ export const acceptsAt = (quote: DealSuggestion, gold: number): boolean =>
 /** A price in a few words, from the player's side, and its tone. */
 export function priceSummary(row: TradeRow): { tone: 'gain' | 'cost' | 'free' | 'muted'; headline: string; detail?: string } {
   if (row.status === 'willing' && row.gold !== null) {
-    if (row.gold < 0) return { tone: 'gain', headline: `+${-row.gold} Gold`, detail: 'They pay you' };
-    if (row.gold === 0 && row.upkeep) return { tone: 'cost', headline: `−${row.upkeep} Gold a turn`, detail: 'Upkeep while allied' };
-    if (row.gold === 0) return { tone: 'free', headline: 'Free', detail: 'No Gold either way' };
-    return { tone: 'cost', headline: `−${row.gold} Gold`, detail: row.upkeep ? 'You pay when they accept' : 'You pay' };
+    if (row.gold < 0) return { tone: 'gain', headline: t('ui.diplo.trade.goldPlus', { n: -row.gold }), detail: t('ui.diplo.trade.theyPay') };
+    if (row.gold === 0 && row.upkeep) return { tone: 'cost', headline: t('ui.diplo.trade.goldTurnHead', { n: row.upkeep }), detail: t('ui.diplo.trade.upkeepAllied') };
+    if (row.gold === 0) return { tone: 'free', headline: t('ui.diplo.trade.freeWord'), detail: t('ui.diplo.trade.noGold') };
+    return { tone: 'cost', headline: t('ui.diplo.trade.goldMinus', { n: row.gold }), detail: row.upkeep ? t('ui.diplo.trade.payAccept') : t('ui.diplo.trade.youPay') };
   }
-  if (row.status === 'queued') return { tone: 'muted', headline: 'Offer queued', detail: 'Sent when you end the turn' };
-  if (row.status === 'unaffordable' && row.gold !== null) return { tone: 'muted', headline: `−${row.gold} Gold`, detail: row.reason ?? 'Not enough Gold' };
-  if (row.status === 'wont_pay') return { tone: 'muted', headline: 'Won’t pay Gold', detail: row.reason ?? undefined };
-  if (row.status === 'human') return { tone: 'muted', headline: 'Human player', detail: 'Make a deal to ask' };
-  if (row.status === 'no_answer') return { tone: 'muted', headline: 'No answer', detail: row.reason ?? undefined };
+  if (row.status === 'queued') return { tone: 'muted', headline: t('ui.diplo.trade.queued'), detail: t('ui.diplo.trade.sentEnd') };
+  if (row.status === 'unaffordable' && row.gold !== null) return { tone: 'muted', headline: t('ui.diplo.trade.goldMinus', { n: row.gold }), detail: row.reason ?? t('ui.diplo.trade.notEnough') };
+  if (row.status === 'wont_pay') return { tone: 'muted', headline: t('ui.diplo.trade.wontPayGold'), detail: row.reason ?? undefined };
+  if (row.status === 'human') return { tone: 'muted', headline: t('ui.diplo.trade.humanPlayer'), detail: t('ui.diplo.trade.makeDealAsk') };
+  if (row.status === 'no_answer') return { tone: 'muted', headline: t('ui.diplo.trade.noAnswerHead'), detail: row.reason ?? undefined };
   if (row.status === 'refused') {
-    const detail = row.reason && row.reason !== 'Would not accept right now.' ? row.reason : undefined;
-    return { tone: 'muted', headline: 'Refuses', detail };
+    const detail = row.reason && row.reason !== t('ui.diplo.trade.wontAccept') ? row.reason : undefined;
+    return { tone: 'muted', headline: t('ui.diplo.trade.refuses'), detail };
   }
-  if (row.status === 'no_quotes' && row.reason === ASKING_FOR_PRICE) return { tone: 'muted', headline: ASKING_FOR_PRICE };
-  if (row.status === 'no_quotes' && row.reason === NO_HOST_REPLY) return { tone: 'muted', headline: 'No price yet', detail: NO_HOST_REPLY };
-  if (row.status === 'no_quotes') return { tone: 'muted', headline: 'No price', detail: row.reason ?? undefined };
-  return { tone: 'muted', headline: 'Not now', detail: row.reason ?? undefined };
+  if (row.status === 'no_quotes' && row.reason === askingForPrice()) return { tone: 'muted', headline: askingForPrice() };
+  if (row.status === 'no_quotes' && row.reason === noHostReply()) return { tone: 'muted', headline: t('ui.diplo.trade.noPriceYet'), detail: noHostReply() };
+  if (row.status === 'no_quotes') return { tone: 'muted', headline: t('ui.diplo.trade.noPrice'), detail: row.reason ?? undefined };
+  return { tone: 'muted', headline: t('ui.diplo.trade.notNow'), detail: row.reason ?? undefined };
 }
 
 /** Every agreement's row for each met empire, asking online hosts once per agreement. */

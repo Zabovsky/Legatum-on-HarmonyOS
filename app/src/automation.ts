@@ -1,12 +1,13 @@
 import type { CityBuildFocus, Order, PlayerView, UnitView } from './types';
 import { pendingUnitOrder, UNIT_ACTIONS } from './orders';
 import { loadedWasmModule } from './wasmClient';
+import { t } from './l10n';
 
 export const STOP_REASON = {
-  Complete: 'nothing reachable left to explore',
-  Threatened: 'an enemy unit you can see could attack it',
-  Damaged: 'health below 60',
-  Blocked: 'the planned route was blocked',
+  get Complete() { return t('ui.refuse.stopComplete'); },
+  get Threatened() { return t('ui.refuse.stopThreatened'); },
+  get Damaged() { return t('ui.refuse.stopDamaged'); },
+  get Blocked() { return t('ui.refuse.stopBlocked'); },
 };
 
 /** A manual order overrides the persisted intent immediately in the UI. */
@@ -50,7 +51,10 @@ export function advisorOrders(view: PlayerView): Order[] | null {
   } catch { return null; }
 }
 
+/** English match key: turn labels still embed this sentence so later screens can find the choice. */
 export const AUTOMATION_NO_CHOICE = "No economic build is available. Choose this turn's build.";
+/** The same refusal in the player's language. */
+export const automationNoChoiceText = (): string => t('ui.city.panel.automationNoChoice');
 export interface CityAutomationPlan { orders: Order[]; unchosen_cities: number[] }
 
 /** Exact chooser preview when WASM is already loaded; Ready always loads it if needed. */

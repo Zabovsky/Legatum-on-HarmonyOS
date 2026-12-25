@@ -521,5 +521,39 @@
       "Pikeman": "Райслёйферы",
       "Walls": "Альпийские редуты"
     }
+  },
+  "resource": {
+    "Wheat": "Пшеница",
+    "Cattle": "Скот",
+    "Stone": "Камень",
+    "Copper": "Медь",
+    "Fish": "Рыба",
+    "Iron": "Железо",
+    "Niter": "Селитра",
+    "Coal": "Уголь",
+    "Oil": "Нефть",
+    "Silicon": "Кремний"
+  },
+  "resourceGen": {
+    "Wheat": "пшеницы",
+    "Cattle": "скота",
+    "Stone": "камня",
+    "Copper": "меди",
+    "Fish": "рыбы",
+    "Iron": "железа",
+    "Niter": "селитры",
+    "Coal": "угля",
+    "Oil": "нефти",
+    "Silicon": "кремния"
+  },
+  "wonder": {
+    "MountFuji": "Фудзи",
+    "VictoriaFalls": "Водопад Виктория",
+    "GrandCanyon": "Гранд-Каньон",
+    "GiantsCauseway": "Дорога гигантов",
+    "Uluru": "Улуру",
+    "HaLongBay": "Бухта Халонг",
+    "IguazuFalls": "Водопады Игуасу",
+    "GreatBarrierReef": "Большой Барьерный риф"
   }
 }

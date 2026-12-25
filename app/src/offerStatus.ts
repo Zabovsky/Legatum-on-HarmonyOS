@@ -9,6 +9,7 @@ import type { Event, Order, PeaceProposal, PlayerView, TeamId } from './types';
 import { diplomacySlot, sameDiplomaticAction, treatyLabel } from './diplomacy';
 import { empireTitle } from './empires';
 import { possessiveName } from './plural';
+import { t } from './l10n';
 
 /**
  * An empire the viewer's team hasn't met is hidden in Diplomacy, as in the rivals table: no row, name or
@@ -38,10 +39,10 @@ export function pendingOfferReason(view: PlayerView, team: TeamId, phone = false
   const them = empireTitle(view, team);
   const kind = treatyLabel(p.kind);
   return p.from === view.team
-    ? `Waiting for ${possessiveName(them)} answer to your ${kind} offer, due turn\u00a0${p.respond_by}.`
+    ? t('ui.diplo.offer.waitingYours', { who: possessiveName(them), kind, turn: p.respond_by })
     // The phone has no Empires list: the offer waits on the empire's own page.
-    : phone ? `Answer ${possessiveName(them)} ${kind} offer first.`
-      : `${possessiveName(them)} ${kind} offer waits for your answer under Empires, due turn\u00a0${p.respond_by}.`;
+    : phone ? t('ui.diplo.offer.answerPhone', { who: possessiveName(them), kind })
+      : t('ui.diplo.offer.waitingTheirs', { who: possessiveName(them), kind, turn: p.respond_by });
 }
 
 /** Core's reason for an offer blocked by another open offer between the pair. */
@@ -68,9 +69,9 @@ export function recentOfferOutcomes(view: PlayerView, reports: readonly { events
     if (p.from !== view.team || p.to !== team || e.effective_turn + OUTCOME_TURNS <= view.turn) continue;
     if (open && open.from === view.team && (open.kind ?? 'Peace') === (p.kind ?? 'Peace')) continue;
     const kind = treatyLabel(p.kind);
-    out.push(e.type === 'ProposalRejected' ? { turn: e.effective_turn, kind: 'declined', text: `Declined your ${kind} offer · turn\u00a0${e.effective_turn}`, why: replyReason({ proposal: p, accepted: false }), score: replyScore({ proposal: p, accepted: false }) }
-      : e.type === 'ProposalExpired' ? { turn: e.effective_turn, kind: 'lapsed', text: `Didn’t answer your ${kind} offer · turn\u00a0${e.effective_turn}` }
-      : { turn: e.effective_turn, kind: 'ended', text: `Your ${kind} offer ended: ${e.type === 'ProposalInvalidated' ? e.reason : 'no deal'} · turn\u00a0${e.effective_turn}` });
+    out.push(e.type === 'ProposalRejected' ? { turn: e.effective_turn, kind: 'declined', text: t('ui.diplo.offer.declined', { kind, turn: e.effective_turn }), why: replyReason({ proposal: p, accepted: false }), score: replyScore({ proposal: p, accepted: false }) }
+      : e.type === 'ProposalExpired' ? { turn: e.effective_turn, kind: 'lapsed', text: t('ui.diplo.offer.lapsed', { kind, turn: e.effective_turn }) }
+      : { turn: e.effective_turn, kind: 'ended', text: t('ui.diplo.offer.ended', { kind, why: e.type === 'ProposalInvalidated' ? e.reason : t('ui.diplo.offer.noDeal'), turn: e.effective_turn }) });
   }
   // One line per offer, newest first (a replayed turn's report replaces its old entry, so none repeats).
   return out.sort((a, b) => b.turn - a.turn);
@@ -79,16 +80,18 @@ export function recentOfferOutcomes(view: PlayerView, reports: readonly { events
 /** The words for a queued diplomatic order a new one would replace: "your Open Borders offer". */
 function queuedNoun(view: PlayerView, order: Order): string {
   switch (order.type) {
-    case 'ProposeTreaty': return `your ${treatyLabel(order.kind)} offer`;
-    case 'DeclareWar': return 'your declaration of War';
-    case 'BreakTreaty': return order.agreement === 'OpenBorders' ? 'closing the borders' : 'leaving the Alliance';
+    case 'ProposeTreaty': return t('ui.diplo.offer.yourOffer', { kind: treatyLabel(order.kind) });
+    case 'DeclareWar': return t('ui.diplo.offer.yourWar');
+    case 'BreakTreaty': return order.agreement === 'OpenBorders' ? t('ui.diplo.offer.closing') : t('ui.diplo.offer.leaving');
     case 'RespondToProposal': {
-      if (typeof diplomacySlot(view, order) === 'string') return 'your reply to the call to arms';
+      if (typeof diplomacySlot(view, order) === 'string') return t('ui.diplo.offer.replyCall');
       const p = view.diplomacy.proposals.find((x) => x.id === order.proposal);
-      return `your ${order.accept ? 'acceptance' : 'refusal'} of their ${p ? treatyLabel(p.kind) : 'offer'}${p ? ' offer' : ''}`;
+      return p
+        ? t(order.accept ? 'ui.diplo.offer.acceptTheir' : 'ui.diplo.offer.refuseTheir', { kind: treatyLabel(p.kind) })
+        : t(order.accept ? 'ui.diplo.offer.acceptOffer' : 'ui.diplo.offer.refuseOffer');
     }
-    case 'WithdrawProposal': return 'withdrawing your offer';
-    default: return 'your queued order';
+    case 'WithdrawProposal': return t('ui.diplo.offer.withdraw');
+    default: return t('ui.diplo.offer.queued');
   }
 }
 
@@ -101,5 +104,5 @@ export function replacesText(view: PlayerView, orders: readonly Order[], order: 
   const slot = diplomacySlot(view, order);
   if (slot === null) return null;
   const queued = orders.find((o) => diplomacySlot(view, o) === slot && !sameDiplomaticAction(o, order));
-  return queued ? `Replaces ${queuedNoun(view, queued)}` : null;
+  return queued ? t('ui.diplo.offer.replaces', { what: queuedNoun(view, queued) }) : null;
 }

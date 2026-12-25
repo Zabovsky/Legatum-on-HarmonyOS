@@ -6,6 +6,7 @@
 // Rules live in the core (`goals.rs`); nothing here decides who scores.
 import { isUnseated } from './capitalMark';
 import { RULES, factionGoalVp } from './data';
+import { tilesWord } from './resources';
 import { empireIfMet, empireOfPlayer } from './empires';
 import { verbFor } from './plural';
 import { getLanguage, t } from './l10n';
@@ -54,7 +55,6 @@ type NameView = Pick<PlayerView, 'me' | 'players'> & Partial<Pick<PlayerView, 't
 const nameOf = (view: NameView, id: PlayerId): string =>
   isUnseated(view) || !view.diplomacy ? empireOfPlayer(view, id) : empireIfMet(view as PlayerView, id);
 const unmet = (view: NameView, id: PlayerId) => nameOf(view, id) !== empireOfPlayer(view, id);
-const tiles = (n: number) => `${n} ${n === 1 ? 'tile' : 'tiles'}`;
 
 /** Every standing goal city in the view. */
 export function goalCities(view: Pick<PlayerView, 'colonias' | 'royal_tombs'>): GoalCity[] {
@@ -193,8 +193,8 @@ export const tombCityNote = (growing: boolean, completing = false): string => co
 
 /** Core tomb blockers mapped to a short phrase for a button's side; an unmapped one shows as the core wrote it. */
 export function tombBlockerPhrase(blocker: string): string {
-  if (blocker.startsWith('The Royal Tomb already stands in')) return blocker.replace('The Royal Tomb already stands in', 'It stands in');
-  if (blocker === 'The Royal Tomb needs a city') return 'You need a city first.';
+  if (blocker.startsWith('The Royal Tomb already stands in')) return blocker.replace('The Royal Tomb already stands in', t('ui.diplo.goal.tombStandsIn'));
+  if (blocker === 'The Royal Tomb needs a city') return t('ui.diplo.goal.needCity');
   return blocker;
 }
 
@@ -215,10 +215,13 @@ export function isColoniaFounder(view: Pick<PlayerView, 'actions'>, unit: UnitId
 }
 
 /** What a site that counts is, in one line (the settle legend's key and the no-site note). */
-export const COLONIA_SITE_RULE = `A site counts if it is within ${tiles(COLONIA_REACH)} of a rival's land.`;
+export const coloniaSiteRule = (): string => t('ui.map.colonia.siteRule', { tiles: tilesWord(COLONIA_REACH) });
+export const COLONIA_SITE_RULE = coloniaSiteRule;
 /** The legend line for the gilt ring. */
-export const COLONIA_RING_KEY = `Gilt ring: founds your Colonia Victrix (+${factionGoalVp('Rome')} VP)`;
+export const coloniaRingKey = (): string => t('ui.map.colonia.ring', { vp: factionGoalVp('Rome') });
+export const COLONIA_RING_KEY = coloniaRingKey;
 /** The founding button on a site that counts. */
-export const COLONIA_FOUND_LABEL = `Found Colonia Victrix · +${factionGoalVp('Rome')} VP`;
+export const COLONIA_FOUND_LABEL = (): string => t('ui.map.colonia.found', { vp: factionGoalVp('Rome') });
 /** The hover's lead on a site that counts. */
-export const COLONIA_SITE_LEAD = `Founding here makes your Colonia Victrix: +${factionGoalVp('Rome')} VP while you hold it.`;
+export const coloniaSiteLead = (): string => t('ui.map.colonia.lead', { vp: factionGoalVp('Rome') });
+export const COLONIA_SITE_LEAD = coloniaSiteLead;

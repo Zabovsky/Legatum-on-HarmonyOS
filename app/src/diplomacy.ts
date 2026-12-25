@@ -4,6 +4,8 @@ import type { DiplomaticAction, Order, OrderError, PlayerView, TeamId, WarCall, 
 import { hexAt, hexEq, neighbors, tileIndex } from './hex';
 import { canEmbarkCoast, moveCost } from './data';
 import { bordersOpen } from './deals';
+import { treatyWord } from './diploL10n';
+import { t } from './l10n';
 
 export function teamName(view: PlayerView, team: TeamId): string {
   return empireTitle(view, team);
@@ -248,7 +250,7 @@ export function withLocalDiplomacy(view: PlayerView, humans: number[], orders: O
 }
 /** Player-facing name of a proposal kind (a missing kind is a Peace offer). */
 export const offerLabel = (p: { kind?: TreatyKind | null }) => treatyLabel(p.kind);
-export const treatyLabel = (kind?: TreatyKind | null) => kind === 'OpenBorders' ? 'Open Borders' : kind ?? 'Peace';
+export const treatyLabel = (kind?: TreatyKind | 'War' | null) => treatyWord(kind);
 /** Betrayal records still refusing Alliances where `team` broke an alliance. */
 export function betrayalsBy(view: PlayerView, team: TeamId) {
   return (view.diplomacy?.betrayals ?? []).filter((b) => b.by === team);
@@ -270,7 +272,7 @@ export const blockedByContact = (action: DiplomaticAction) => !!action.blocked_r
 
 /** Core's "haven't met" reason with the empire named ("You haven't met India yet: …"). */
 export function notMetText(reason: string, empire: string): string {
-  return reason.startsWith(NOT_MET_PREFIX) ? `You haven't met ${empire} yet${reason.slice(NOT_MET_PREFIX.length)}` : reason;
+  return reason.startsWith(NOT_MET_PREFIX) ? t('ui.diplo.offer.notMet', { empire, rest: reason.slice(NOT_MET_PREFIX.length) }) : reason;
 }
 
 /** The declaration an attack on `team` needs: the plain one, or a paid breach if a treaty protects them. */
@@ -281,7 +283,7 @@ export function warDeclaration(v: PlayerView, team: TeamId): { action: Diplomati
   if (plain && !plain.blocked_reason) return { action: plain };
   if (relationWith(v, team)?.security && breach && !breach.blocked_reason) return { action: breach };
   return { blocked: (relationWith(v, team)?.security ? breach?.blocked_reason : plain?.blocked_reason)
-    ?? plain?.blocked_reason ?? breach?.blocked_reason ?? 'War cannot be declared on this team now.' };
+    ?? plain?.blocked_reason ?? breach?.blocked_reason ?? t('ui.diplo.offer.warNow') };
 }
 
 /** War on `team` is already queued this turn and opens before attacks resolve (a surprise war). */

@@ -16,6 +16,8 @@ import type {
   VeteranPerk,
 } from './types';
 import { RULES, TECH_NAME, UNIT_NAME, itemName, sameItem } from './data';
+import { getLanguage } from './l10n';
+import { localizeCoreRefusal, shortStartRefusal } from './orderRefuse';
 import { hexEq, tileIndex, toOffset } from './hex';
 import { atWar, diplomaticCost, offerLabel, queuedWarTeams, teamName, treatyLabel, withQueuedWars } from './diplomacy';
 import { defenderAt } from './combat';
@@ -284,13 +286,16 @@ export function productionRefusal(orders: Order[], errors: OrderError[], city: C
 /** A refusal as the city panel shows it: no "Queue item 1:" prefix, and a closing full stop before what follows. */
 export function refusalLine(message: string): string {
   const line = message.replace(/^Queue item \d+: /, '').trim();
-  return /[.!?]$/.test(line) ? line : `${line}.`;
+  const shown = getLanguage() === 'en' ? line : localizeCoreRefusal(line);
+  return /[.!?]$/.test(shown) ? shown : `${shown}.`;
 }
 
 /** "Hamburg cannot start Musketman: No Niter to spare: all 4 …" → "Musketman can't start: No Niter to spare". */
 export function shortRefusal(message: string): string | null {
   const m = /cannot (?:start|produce) ([^:]+): ([^:.]+)/.exec(message);
-  return m ? `${m[1]} can't start: ${m[2].trim()}` : null;
+  if (!m) return null;
+  if (getLanguage() === 'en') return `${m[1]} can't start: ${m[2].trim()}`;
+  return shortStartRefusal(m[1], m[2].trim());
 }
 
 /** Errors that belong to orders matching `pred`, with the order they refer to. */

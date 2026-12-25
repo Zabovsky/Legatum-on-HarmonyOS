@@ -1,7 +1,7 @@
 // What the phone's This turn sheet lists, as plain data: one row per pending decision and one per report line, each
 // with its picture, a few words and where it is (docs/design/phone-native/02-spec.md, section 9). No JSX here, so the
 // rows are tested without a browser.
-import { AUTOMATION_NO_CHOICE } from '../../automation';
+import { AUTOMATION_NO_CHOICE, automationNoChoiceText } from '../../automation';
 import { itemName } from '../../data';
 import { teamName } from '../../diplomacy';
 import { placeName } from '../../empires';
@@ -85,7 +85,7 @@ function decisionRow(view: PlayerView, d: PendingDecision, i: number, alarms: re
       case 'city': {
         const city = view.cities.find((c) => c.id === d.id);
         const name = city?.name ?? 'A city';
-        if (d.label.includes(AUTOMATION_NO_CHOICE)) return { key, icon: 'city', subject: name, rest: 'needs a choice', sub: AUTOMATION_NO_CHOICE };
+        if (d.label.includes(AUTOMATION_NO_CHOICE)) return { key, icon: 'city', subject: name, rest: 'needs a choice', sub: automationNoChoiceText() };
         if (d.refused) return { key, icon: 'city', subject: name, rest: 'cannot build that', sub: d.refused };
         // A queued build that cannot start says why ("Bern can't start its Castle: choose another build").
         if (city && d.label.startsWith(`${name} `) && d.label !== `Choose what ${name} builds`) {

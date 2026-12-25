@@ -18,7 +18,7 @@ export const turnsWord = (n: number) => counted(
 
 /** The rule as one sentence, for tooltips and hints. */
 export const holdRule = (target: number, needed: number) =>
-  `Reach ${target} VP and hold it for ${needed} turns to win. Falling below ${target} VP at any turn end resets the count to zero.`;
+  t('ui.race.holdRule', { target, turns: turnsWord(needed) });
 
 /** How a team's hold stands in this view, or null when it holds nothing. */
 export function holdOf(view: PlayerView, team: TeamId): { held: number; needed: number; vp: number; target: number } | null {

@@ -8,7 +8,7 @@ import { useDealDraft, type AddableResource, type DealVerdict, type SideResource
 import { relationWith, treatyLabel } from '../diplomacy';
 import { empireTitle } from '../empires';
 import { treatyDefinition } from '../treaties';
-import { pluralName, verbFor } from '../plural';
+import { pluralName } from '../plural';
 import type { PlayerView, Resource, ResourceTerm, TeamId, TreatyKind } from '../types';
 import { Amounts } from '../ui/Amounts';
 import { Terms } from '../ui/DiplomacyPanel';
@@ -17,11 +17,15 @@ import { TreatyEmblem } from '../ui/ringMedallion';
 import { armyLine, People, Plate, Top } from './PeaceTalks';
 import './dealTable.css';
 import { keepNameTogether } from '../ui/nameWrap';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
+import { diploVerb, withPeople } from '../diploL10n';
 
 /** One term on one side of the table: its amount, a stepper and a remove button. */
 function Term({ label, unit, value, max, step, resource, onChange, onRemove }: {
   label: string; unit: string; value: number; max: number; step: number; resource?: Resource; onChange(n: number): void; onRemove(): void;
 }) {
+  useLanguage();
   const [text, setText] = useState(String(value));
   const [shown, setShown] = useState(value);
   if (value !== shown) { setShown(value); setText(String(value)); }
@@ -33,7 +37,7 @@ function Term({ label, unit, value, max, step, resource, onChange, onRemove }: {
   return <li className="dt-term" data-testid="deal-term">
     <GoldStepper value={text} onChange={set} onBlur={() => setText(String(value))} max={max} step={step} label={label} resource={resource} />
     <span className="dt-term-unit">{unit}</span>
-    <button type="button" className="dt-remove" aria-label={`Remove ${label}`} onClick={onRemove}>×</button>
+    <button type="button" className="dt-remove" aria-label={t('ui.diplo.deal.remove', { label })} onClick={onRemove}>×</button>
   </li>;
 }
 
@@ -47,17 +51,18 @@ function Side({ title, gold, gpt, resources, addableResources, onGold, onGpt, on
   /** What a new term starts at: on your side, no more than you can spare. */
   startGold: number; startGpt: number;
 }) {
+  useLanguage();
   const empty = gold <= 0 && gpt <= 0 && resources.length === 0;
   return <section className="dt-side" data-testid={testId} aria-label={title}>
     <h2>{title}</h2>
     <ul className="dt-terms">
-      {gold > 0 && onGold && <Term label={`${title}: Gold`} unit="Gold" value={gold} max={MAX_DEAL_GOLD} step={DEAL_GOLD_STEP} onChange={onGold} onRemove={() => onGold(0)} />}
-      {gpt > 0 && onGpt && <Term label={`${title}: Gold a turn`} unit={`Gold a turn, ${GPT_DEAL_TURNS} turns`} value={gpt} max={MAX_DEAL_GPT} step={DEAL_GPT_STEP} onChange={onGpt} onRemove={() => onGpt(0)} />}
+      {gold > 0 && onGold && <Term label={t('ui.diplo.deal.termGold', { title })} unit={t('ui.diplo.deal.gold')} value={gold} max={MAX_DEAL_GOLD} step={DEAL_GOLD_STEP} onChange={onGold} onRemove={() => onGold(0)} />}
+      {gpt > 0 && onGpt && <Term label={t('ui.diplo.deal.termGpt', { title })} unit={t('ui.diplo.deal.gptUnit', { turns: GPT_DEAL_TURNS })} value={gpt} max={MAX_DEAL_GPT} step={DEAL_GPT_STEP} onChange={onGpt} onRemove={() => onGpt(0)} />}
       {resources.map((r) => (
         <Term
           key={r.resource}
-          label={`${title}: ${r.resource}`}
-          unit={`${r.resource}, ${RESOURCE_DEAL_TURNS} turns`}
+          label={t('ui.diplo.deal.termRes', { title, resource: r.resource })}
+          unit={t('ui.diplo.deal.resTurns', { resource: r.resource, turns: RESOURCE_DEAL_TURNS })}
           value={r.amount}
           max={r.max}
           step={1}
@@ -67,13 +72,13 @@ function Side({ title, gold, gpt, resources, addableResources, onGold, onGpt, on
         />
       ))}
     </ul>
-    {empty && <p className="dt-nothing">Nothing yet.</p>}
+    {empty && <p className="dt-nothing">{t('ui.diplo.deal.nothing')}</p>}
     <div className="dt-add">
-      {gold <= 0 && onGold && <button type="button" className="dt-add-btn" onClick={() => onGold(startGold)}>+ Gold</button>}
-      {gpt <= 0 && onGpt && <button type="button" className="dt-add-btn" onClick={() => onGpt(startGpt)}>+ Gold a turn</button>}
+      {gold <= 0 && onGold && <button type="button" className="dt-add-btn" onClick={() => onGold(startGold)}>{t('ui.diplo.deal.addGold')}</button>}
+      {gpt <= 0 && onGpt && <button type="button" className="dt-add-btn" onClick={() => onGpt(startGpt)}>{t('ui.diplo.deal.addGpt')}</button>}
       {addableResources.map((r) => (
         <button key={r.resource} type="button" className="dt-add-btn dt-add-res" data-testid={`deal-add-${r.resource.toLowerCase()}`} onClick={() => onResource(r.resource, 1)}>
-          + {r.resource} <span className="dt-spare">({r.spare} spare)</span>
+          + {r.resource} <span className="dt-spare">{t('ui.diplo.deal.spareParen', { n: r.spare })}</span>
         </button>
       ))}
     </div>
@@ -86,13 +91,14 @@ function Verdict({ verdict, retry }: { verdict: DealVerdict | null; retry(): voi
   return <p className={`dt-verdict ${verdict.tone}`} role="status" data-testid="deal-verdict" data-verdict={verdict.tone === 'muted' ? undefined : verdict.tone}>
     {verdict.tone === 'yes' && <><span className="dt-mark" aria-hidden="true">✓</span> </>}
     {verdict.strong ? <><strong>{verdict.strong}</strong> {verdict.text}</> : verdict.text}
-    {verdict.retry && <> <button type="button" className="dt-link" onClick={retry}>Ask again</button></>}
+    {verdict.retry && <> <button type="button" className="dt-link" onClick={retry}>{t('ui.diplo.deal.askAgain')}</button></>}
   </p>;
 }
 
 export function DealTable({ view, team, initialKind, initialGold = 0, initialGpt = 0, initialResources, close }: {
   view: PlayerView; team: TeamId; initialKind?: TreatyKind | null; initialGold?: number; initialGpt?: number; initialResources?: ResourceTerm[]; close(): void;
 }) {
+  useLanguage();
   const d = useDealDraft(view, team, { kind: initialKind, gold: initialGold, gpt: initialGpt, resources: initialResources });
   const { kind, gold, gpt, action, engineBlocked, blocked, deals } = d;
   const send = useRef<HTMLButtonElement>(null);
@@ -106,18 +112,18 @@ export function DealTable({ view, team, initialKind, initialGold = 0, initialGpt
   const proposeTone = d.answer === 'more' || d.answer === 'no' ? 'quiet' : 'primary';
 
   return <Plate view={view} team={team} mode="deal" onClose={close}>
-    <Top view={view} team={team} kicker={`Deal with ${keepNameTogether(name)}`} extraFacts={armies ? [armies] : []} />
+    <Top view={view} team={team} kicker={t('ui.diplo.deal.dealWith', { name: keepNameTogether(name), with: keepNameTogether(withPeople(name)) })} extraFacts={armies ? [armies] : []} />
     <main className="pt-terms-main">
       <People view={view} team={view.team} own />
-      <section className="pt-deal-card dt-card" aria-label={`Deal with ${name}`}>
+      <section className="pt-deal-card dt-card" aria-label={t('ui.diplo.deal.dealWith', { name, with: withPeople(name) })}>
         <div className="dt-scroll">
         <div className="pt-deal-head dt-head">
-          <h1>Deal with {keepNameTogether(name)}</h1>
-          <p className="pt-deal-sub">You have {d.freeGold} Gold free · +{d.freeGpt} a turn</p>
+          <h1>{t('ui.diplo.deal.dealWith', { name: keepNameTogether(name), with: keepNameTogether(withPeople(name)) })}</h1>
+          <p className="pt-deal-sub">{t('ui.diplo.deal.freeHave', { gold: d.freeGold, gpt: d.freeGpt })}</p>
         </div>
 
         <div className="dt-agreement" role="group" aria-labelledby="dt-agreement-label">
-          <span id="dt-agreement-label" className="dt-label">Agreement</span>
+          <span id="dt-agreement-label" className="dt-label">{t('ui.diplo.deal.agreement')}</span>
           <div className="dt-kinds">
             {d.kinds.map(({ kind: k, why }) => {
               return <button key={k} type="button" className={`dt-kind${kind === k ? ' on' : ''}`} aria-pressed={kind === k} disabled={!!why}
@@ -131,17 +137,17 @@ export function DealTable({ view, team, initialKind, initialGold = 0, initialGpt
         </div>
 
         {deals ? <div className="dt-sides">
-          <Side title="You give" testId="deal-you-give" gold={Math.max(0, gold)} gpt={Math.max(0, gpt)}
+          <Side title={t('ui.diplo.deal.youGive')} testId="deal-you-give" gold={Math.max(0, gold)} gpt={Math.max(0, gpt)}
             resources={d.ours} addableResources={d.ourAddable}
             onGold={gold < 0 ? null : (n) => d.setGold(n)} onGpt={gpt < 0 ? null : (n) => d.setGpt(n)}
             onResource={(r, n) => d.setResource(r, n)}
             startGold={Math.max(1, Math.min(50, d.freeGold))} startGpt={Math.max(1, Math.min(5, d.freeGpt))} />
-          <Side title={`${name} ${verbFor(name, 'give')}`} testId="deal-they-give" gold={Math.max(0, -gold)} gpt={Math.max(0, -gpt)}
+          <Side title={t('ui.diplo.deal.theyGiveName', { name, verb: diploVerb(name, 'give', t('ui.diplo.deal.giveOne'), t('ui.diplo.deal.giveMany')) })} testId="deal-they-give" gold={Math.max(0, -gold)} gpt={Math.max(0, -gpt)}
             resources={d.theirs} addableResources={d.theirAddable}
             onGold={gold > 0 ? null : (n) => d.setGold(-n)} onGpt={gpt > 0 ? null : (n) => d.setGpt(-n)}
             onResource={(r, n) => d.setResource(r, -n)}
             startGold={50} startGpt={5} />
-        </div> : <p className="pt-deal-none">Gold trades are off in this game.</p>}
+        </div> : <p className="pt-deal-none">{t('ui.diplo.deal.tradesOff')}</p>}
 
         {/* What the agreement means comes after the terms you edit. */}
         {kind && <div className="dt-explain">
@@ -160,11 +166,11 @@ export function DealTable({ view, team, initialKind, initialGold = 0, initialGpt
           {engineBlocked && <p className="pt-blocked">{engineBlocked}</p>}
           {d.replaces && <p className="dt-note" data-testid="deal-replaces">{d.replaces}</p>}
           <div className="pt-actions">
-            <button ref={cancel} className="btn quiet" onClick={close}>Cancel</button>
-            {deals && <button type="button" className={`btn ${d.answer === 'more' ? 'primary' : 'quiet'}`} data-testid="deal-suggest" disabled={!d.canAsk} onClick={d.takeIt}>What would it take?</button>}
-            <button ref={send} className={`btn ${proposeTone}`} data-testid="deal-propose" disabled={!!blocked} onClick={propose}>Propose deal</button>
+            <button ref={cancel} className="btn quiet" onClick={close}>{t('ui.diplo.deal.cancel')}</button>
+            {deals && <button type="button" className={`btn ${d.answer === 'more' ? 'primary' : 'quiet'}`} data-testid="deal-suggest" disabled={!d.canAsk} onClick={d.takeIt}>{t('ui.diplo.deal.whatTake')}</button>}
+            <button ref={send} className={`btn ${proposeTone}`} data-testid="deal-propose" disabled={!!blocked} onClick={propose}>{t('ui.diplo.deal.propose')}</button>
           </div>
-          {action && !engineBlocked && <p className="pt-deal-window" data-testid="deal-window">Sent when you end the turn; {name} {pluralName(name) ? 'have' : 'has'} up to 3 turns to answer. If they accept, it can start on turn {action.effective_turn}.</p>}
+          {action && !engineBlocked && <p className="pt-deal-window" data-testid="deal-window">{t('ui.diplo.deal.sentWindow', { name, verb: pluralName(name) ? t('ui.diplo.deal.haveVerb') : t('ui.diplo.deal.hasVerb'), turn: action.effective_turn })}</p>}
         </footer>
       </section>
       <People view={view} team={team} />

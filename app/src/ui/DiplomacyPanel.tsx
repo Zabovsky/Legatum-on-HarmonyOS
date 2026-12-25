@@ -7,7 +7,7 @@ import { activeGptDealsWith, activeResourceDealsWith, bordersOpen, canGiftTo, cl
 import type { DiplomaticAction, Order, PeaceProposal, PlayerView, ResourceTerm, TeamId, TreatyKind, WarCall } from '../types';
 import './DiplomacyPanel.css';
 import { replyReason, replyScore } from '../diplomaticReplies';
-import { actionLabel, actionLines, allianceCosts, endingText, fitsRelation, goldTerm, isPeace, joinWarLine, leadNames, names, offerForecast, offerHeadline, peaceBorders, relationText, respondToCall, respondToOffer, RESOLUTION_RULE, scrollToTopWithin, TEAMMATE_RULE, treatyName, warLines, willJoin, type ForYou } from '../diplomacyTerms';
+import { actionLabel, actionLines, allianceCosts, endingText, fitsRelation, goldTerm, isPeace, joinWarLine, leadNames, names, offerForecast, offerHeadline, peaceBorders, relationText, respondToCall, respondToOffer, scrollToTopWithin, treatyName, warLines, willJoin, type ForYou } from '../diplomacyTerms';
 import { CostChip, GainChip, diplomacySpends } from './CostChip';
 import { pendingDecisions } from '../turnFlow';
 import { topDismissible } from '../gameplayKeys';
@@ -17,22 +17,26 @@ import { useCoarsePointer } from './useCoarsePointer';
 import { empireMembers, empireOfPlayer, empireTitle, isTeamAlive, upkeepWaiver } from '../empires';
 import { playerColor, playerInk } from '../theme';
 import { EmpireMark, EmpireWhere } from './EmpireIdentity';
-import { ALLIANCE_SHARES, allianceTerms, treatyDefinition } from '../treaties';
+import { allianceTerms, treatyDefinition } from '../treaties';
 import { FACTION_INFO, isNoGoldPlayer } from '../data';
 import { YIELD_COLORS } from '../theme';
 import { PortraitFrame, PortraitRoundel, StarDivider } from './premium';
 import { RelationBadge, RingMedallion, TreatyEmblem } from './ringMedallion';
-import { Amount, Amounts } from './Amounts';
-import { GIFT_RIVAL_RULE, GiftControl, TeamGifts } from './GiveGold';
+import { Amounts } from './Amounts';
+import { GiftControl, TeamGifts } from './GiveGold';
 import { QueuedDiplomacyLine, useJustQueued } from './QueuedDiplomacyLine';
 import { shownAiLevel } from '../aiLevel';
 import { publicRelationsModel } from '../relations';
 import { peaceScope } from '../peaceScope';
-import { possessiveName, verbFor } from '../plural';
+import { counted, possessiveName } from '../plural';
 import { hiddenEmpire, OUTSTANDING, pendingOfferReason, recentOfferOutcomes, replacesText } from '../offerStatus';
 import { firstDealKind, TRADE_TREATIES } from '../quickTrade';
 import { QuickTradeView, TradeCell, useTradeRows } from './QuickTradeView';
 import { VpPips } from './vpParts';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
+import { diploVerb, turnsWord, withPeople } from '../diploL10n';
+import { resolutionRule, teammateRule } from '../diplomacyTerms';
 
 /** Moved to `diplomacyTerms.ts` (shared with the phone's diplomacy pages); re-exported for the older callers. */
 export { actionLines, goldTerm, offerForecast, offerHeadline, peaceBorders, respondToOffer, warLines, type ForYou };
@@ -43,11 +47,12 @@ export { actionLines, goldTerm, offerForecast, offerHeadline, peaceBorders, resp
  * gain, and a plain muted line for a note. The words stay the same, and the screen-reader prefix.
  */
 function TermLine({ tone, icon, children }: ForYou & { children: ReactNode }) {
+  useLanguage();
   if (tone === 'note') return <li className="for-you-line term note"><span className="for-you-mark" aria-hidden="true">·</span><span>{children}</span></li>;
   const glyph = icon ?? (tone === 'cost' ? 'ui-alert' : 'ui-check');
   return <li className={`for-you-line term ${tone}`}>
     <span className="term-md" aria-hidden="true"><RingMedallion icon={glyph} tone={tone === 'cost' ? 'bad' : 'good'} size={26} iconColor={glyph === 'yield-gold' ? YIELD_COLORS.gold : undefined} /></span>
-    <span className="sr-only">{tone === 'cost' ? 'Cost: ' : 'Gain: '}</span>
+    <span className="sr-only">{tone === 'cost' ? t('ui.diplo.panel.costSr') : t('ui.diplo.panel.gainSr')}</span>
     <span>{children}</span>
   </li>;
 }
@@ -60,6 +65,7 @@ export const Terms = ({ items, className }: { items: ForYou[]; className?: strin
  * negative we ask for it (`DealGold`).
  */
 function Action({ action, view, orders, compact = false, gold = 0, goldPerTurn = 0 }: { action: DiplomaticAction; view: PlayerView; orders: Order[]; compact?: boolean; gold?: number; goldPerTurn?: number }) {
+  useLanguage();
   const queuedOrder = orders.find((o) => sameDiplomaticAction(o, action.order));
   const queued = !!queuedOrder;
   const justQueued = useJustQueued(queued);
@@ -94,13 +100,13 @@ function Action({ action, view, orders, compact = false, gold = 0, goldPerTurn =
         ? useGame.getState().set({ diplomacyTakeover: { mode: 'war', team: action.order.against } })
         : useGame.getState().editOrders((orders) => queueDiplomacy(orders, withDealTerms(action.order, deal, dealGpt), view))}>
     <span>{label}</span>
-    {asks > 0 && <GainChip amount={asks} when="if accepted" />}
-    <CostChip id={chipId} spends={spends} when={offer ? 'if accepted' : undefined} />
-    {gptChip > 0 && <span id={gptChipId} className="cost-chip" data-gpt-cost-chip>−{gptChip} Gold a turn, {GPT_DEAL_TURNS} turns if accepted</span>}
-    {gptChip < 0 && <span id={gptChipId} className="cost-lead-chip gain-chip" data-gpt-gain-chip>+{Math.abs(gptChip)} Gold a turn, {GPT_DEAL_TURNS} turns if accepted</span>}
+    {asks > 0 && <GainChip amount={asks} when={t('ui.diplo.panel.ifAccepted')} />}
+    <CostChip id={chipId} spends={spends} when={offer ? t('ui.diplo.panel.ifAccepted') : undefined} />
+    {gptChip > 0 && <span id={gptChipId} className="cost-chip" data-gpt-cost-chip>{t('ui.diplo.panel.gptCost', { n: gptChip, turns: GPT_DEAL_TURNS })}</span>}
+    {gptChip < 0 && <span id={gptChipId} className="cost-lead-chip gain-chip" data-gpt-gain-chip>{t('ui.diplo.panel.gptGain', { n: Math.abs(gptChip), turns: GPT_DEAL_TURNS })}</span>}
   </button>;
-  const queuedLine = queued && <QueuedDiplomacyLine name={offerKind ? `${treatyLabel(offerKind)} offer` : label} onCancel={cancel} testId="diplomacy-queued" focus={justQueued}>
-    <Amounts text={`${offer ? 'sent' : 'happens'} when you end the turn.${queuedTerms ? ` ${queuedTerms}` : ''}`} />
+  const queuedLine = queued && <QueuedDiplomacyLine name={offerKind ? t('ui.diplo.panel.offerName', { kind: treatyLabel(offerKind) }) : label} onCancel={cancel} testId="diplomacy-queued" focus={justQueued}>
+    <Amounts text={`${offer ? t('ui.diplo.panel.queuedSent') : t('ui.diplo.panel.queuedHappens')}${queuedTerms ? ` ${queuedTerms}` : ''}`} />
   </QueuedDiplomacyLine>;
   if (compact) return queuedLine || button;
   const lines = action.blocked_reason ? [] : actionLines(action, view);
@@ -112,12 +118,12 @@ function Action({ action, view, orders, compact = false, gold = 0, goldPerTurn =
   return <div className="diplomacy-action">
     {definition && <p className="treaty-definition"><strong>{action.order.type === 'ProposeTreaty' && treatyLabel(action.order.kind)}:</strong> {definition}</p>}
     {queued ? queuedLine : button}
-    {lostJoins.map((c) => <p key={c.id} className="diplomacy-replaces">Your queued order to join {possessiveName(empireTitle(view, c.ally))} war on {empireTitle(view, c.target)} will lapse.</p>)}
+    {lostJoins.map((c) => <p key={c.id} className="diplomacy-replaces">{t('ui.diplo.panel.joinLapse', { ally: possessiveName(empireTitle(view, c.ally)), target: empireTitle(view, c.target) })}</p>)}
     {replaces && <p className="diplomacy-replaces" data-testid="diplomacy-replaces"><Icon name="ui-alert" size={12} className="ui-mark" /> {replaces}</p>}
     {join && <p className="diplomacy-join-war" data-testid="join-war"><Icon name="unit-spearman" size={13} className="ui-mark" /> {join}</p>}
     {/* A blocked action's reason is stated once for its empire row, not under each button. */}
-    {!action.blocked_reason && !queued && <span>{spends.length || deal !== 0 || dealGpt !== 0 || short || (allianceOffer && (action.cost > 0 || (action.upkeep ?? 0) > 0)) ? '' : 'Free · '}{action.effective_turn === view.turn ? 'Takes effect this turn'
-      : action.order.type === 'ProposeTreaty' ? `If they accept, it can start on turn ${action.effective_turn}.` : `Takes effect turn ${action.effective_turn}`}</span>}
+    {!action.blocked_reason && !queued && <span>{spends.length || deal !== 0 || dealGpt !== 0 || short || (allianceOffer && (action.cost > 0 || (action.upkeep ?? 0) > 0)) ? '' : t('ui.diplo.panel.free')}{action.effective_turn === view.turn ? t('ui.diplo.panel.thisTurn')
+      : action.order.type === 'ProposeTreaty' ? t('ui.diplo.panel.ifAcceptStart', { turn: action.effective_turn }) : t('ui.diplo.panel.takesTurn', { turn: action.effective_turn })}</span>}
     {lines.length > 0 && <Terms items={lines} className="diplomacy-action-lines" />}
   </div>;
 }
@@ -127,6 +133,7 @@ function Action({ action, view, orders, compact = false, gold = 0, goldPerTurn =
  * opens in place, ending a treaty follows, and Declare War comes last, below a rule.
  */
 function LeaderActions({ actions, view, forecastView, orders, team }: { actions: DiplomaticAction[]; view: PlayerView; forecastView: PlayerView; orders: Order[]; team: TeamId }) {
+  useLanguage();
   const [giving, setGiving] = useState(false);
   const rows = useTradeRows(view, orders);
   useEffect(() => { setGiving(false); }, [team, view.turn]);
@@ -143,8 +150,8 @@ function LeaderActions({ actions, view, forecastView, orders, team }: { actions:
       // A treaty that can't be offered now is left out: the "Not now" line above says why.
       return row && row.status !== 'unavailable' ? [[k, row] as const] : []; });
   return <>
-    {agree.length > 0 && <section className="leader-agree" aria-label={`What ${name} would agree to now`} data-testid="leader-agree">
-      <h4 className="diplomacy-section">What {name} would agree to now</h4>
+    {agree.length > 0 && <section className="leader-agree" aria-label={t('ui.diplo.panel.agreeNow', { name })} data-testid="leader-agree">
+      <h4 className="diplomacy-section">{t('ui.diplo.panel.agreeNow', { name })}</h4>
       <ul className="leader-agree-list">
         {agree.map(([k, row]) => <li key={k} style={{ display: 'contents' }}>
           <span className="leader-agree-kind"><TreatyEmblem kind={k} size={16} />{treatyLabel(k)}</span>
@@ -153,9 +160,9 @@ function LeaderActions({ actions, view, forecastView, orders, team }: { actions:
       </ul>
     </section>}
     <div className="leader-actions">
-      <button type="button" className="btn primary leader-deal" data-testid="make-deal" disabled={!kind || view.finished} onClick={() => openDeal(kind, null)}>Make a deal</button>
-      {!kind && !view.finished && <p className="muted" data-testid="make-deal-why">No agreement can be offered to {name} right now.</p>}
-      {gift && <button type="button" className="btn" aria-expanded={giving} data-testid="give-gold-open" onClick={() => setGiving((g) => !g)}>Give Gold</button>}
+      <button type="button" className="btn primary leader-deal" data-testid="make-deal" disabled={!kind || view.finished} onClick={() => openDeal(kind, null)}>{t('ui.diplo.panel.makeDeal')}</button>
+      {!kind && !view.finished && <p className="muted" data-testid="make-deal-why">{t('ui.diplo.panel.noDeal', { name })}</p>}
+      {gift && <button type="button" className="btn" aria-expanded={giving} data-testid="give-gold-open" onClick={() => setGiving((g) => !g)}>{t('ui.diplo.panel.giveGold')}</button>}
       {gift && giving && <RivalGift view={view} team={team} orders={orders} />}
       {endings.map(one)}
       {hostile.length > 0 && <div className="diplomacy-hostile">{hostile.map(one)}</div>}
@@ -165,37 +172,40 @@ function LeaderActions({ actions, view, forecastView, orders, team }: { actions:
 
 /** Deals: Give Gold to a met empire not at War, in its empire detail. */
 function RivalGift({ view, team, orders }: { view: PlayerView; team: TeamId; orders: Order[] }) {
+  useLanguage();
   const to = giftRecipient(view, team);
   if (to === null || !canGiftTo(view, team) || view.finished) return null;
   return <div className="deal-gift" data-testid="rival-gift">
-    <h5 className="deal-gift-title">Give Gold</h5>
+    <h5 className="deal-gift-title">{t('ui.diplo.panel.giveGold')}</h5>
     <GiftControl key={to} view={view} to={to} orders={orders} />
-    <p className="muted">{GIFT_RIVAL_RULE}</p>
+    <p className="muted">{t('ui.diplo.giftArrives')}</p>
   </div>;
 }
 
 /** Unavailable actions keep their reason beside the control. A blocked Declare War never comes here: it stays in
  *  LeaderActions and its war takeover gives the reason, whatever the refusal's words (#2131). */
 function Unavailable({ actions, view, team }: { actions: DiplomaticAction[]; view: PlayerView; team: TeamId }) {
+  useLanguage();
   const byReason = new Map<string, string[]>();
   // An offer that waits on another open offer says whose answer it waits for, and by when.
   const reasonOf = (a: DiplomaticAction) => a.blocked_reason === OUTSTANDING ? pendingOfferReason(view, team) ?? a.blocked_reason : a.blocked_reason!;
   for (const a of actions) byReason.set(reasonOf(a), [...(byReason.get(reasonOf(a)) ?? []), a.order.type === 'ProposeTreaty' ? treatyLabel(a.order.kind) : actionLabel(a, view)]);
   return <>
-    {[...byReason].map(([reason, labels]) => <p className="muted diplomacy-unavailable" key={reason}>Not now: {labels.join(', ')}. <Amounts text={reason} /></p>)}
+    {[...byReason].map(([reason, labels]) => <p className="muted diplomacy-unavailable" key={reason}>{t('ui.diplo.panel.notNow', { labels: labels.join(', ') })}<Amounts text={reason} /></p>)}
   </>;
 }
 
 /** The plain-language meaning under an offer's headline. */
 function offerMeaning(p: PeaceProposal): ReactNode {
-  return p.kind === 'Alliance' ? ALLIANCE_SHARES : treatyDefinition(p.kind ?? 'Peace')!;
+  return p.kind === 'Alliance' ? t('ui.diplo.treaty.allianceShares') : treatyDefinition(p.kind ?? 'Peace')!;
 }
 
 /** Join or Decline on a call card; `demoted` is the unchosen choice on an answered card. */
 function CallResponse({ call, action, view, demoted = false, hotkey }: { call: WarCall; action: DiplomaticAction; view: PlayerView; demoted?: boolean; hotkey?: string }) {
+  useLanguage();
   const joining = action.order.type === 'RespondToProposal' && action.order.accept;
   const touch = useCoarsePointer();
-  const label = `${joining ? `Join the war on ${empireTitle(view, call.target)}` : 'Decline'}${demoted ? ' instead' : ''}`;
+  const label = `${joining ? t(demoted ? 'ui.diplo.panel.joinWarInstead' : 'ui.diplo.panel.joinWar', { target: empireTitle(view, call.target) }) : t(demoted ? 'ui.diplo.panel.declineInstead' : 'ui.diplo.panel.decline')}`;
   return <button className={`btn${joining && !demoted ? ' primary' : ''}${demoted ? ' quiet' : ''}`}
     aria-label={label} disabled={!!action.blocked_reason || view.finished} onClick={() => respondToCall(call, action, view)}>
     <span>{label}</span>
@@ -205,14 +215,15 @@ function CallResponse({ call, action, view, demoted = false, hotkey }: { call: W
 
 /** Accept or Decline on an offer card; `demoted` is the unchosen choice on an answered card. */
 function OfferResponse({ p, action, view, orders, demoted = false, hotkey }: { p: PeaceProposal; action: DiplomaticAction; view: PlayerView; orders: Order[]; demoted?: boolean; hotkey?: string }) {
+  useLanguage();
   const accepting = action.order.type === 'RespondToProposal' && action.order.accept;
   const chipId = useId();
   const touch = useCoarsePointer();
   const spends = action.blocked_reason || p.kind === 'Alliance' ? []
     // The other queued orders' Gold comes off first; a reply already queued to this offer is the one this button replaces.
     : diplomacySpends(action, view, orders.filter((o) => !(o.type === 'RespondToProposal' && o.proposal === p.id)));
-  const fullLabel = `${actionLabel(action, view)}${demoted ? ' instead' : ''}`;
-  const label = p.kind !== 'Alliance' ? `${accepting ? `Accept ${treatyName(p)}` : 'Decline'}${demoted ? ' instead' : ''}` : fullLabel;
+  const fullLabel = `${actionLabel(action, view)}${demoted ? t('ui.diplo.panel.instead') : ''}`;
+  const label = p.kind !== 'Alliance' ? `${accepting ? t(demoted ? 'ui.diplo.panel.acceptKindInstead' : 'ui.diplo.panel.acceptKind', { kind: treatyName(p) }) : t(demoted ? 'ui.diplo.panel.declineInstead' : 'ui.diplo.panel.decline')}` : fullLabel;
   return <button className={`btn${accepting && !demoted ? ' primary' : ''}${demoted ? ' quiet' : ''}${spends.length ? ' spends' : ''}`}
     aria-label={fullLabel} aria-describedby={spends.length ? chipId : undefined} disabled={!!action.blocked_reason || view.finished}
     onClick={() => respondToOffer(p, action, view)}>
@@ -263,6 +274,7 @@ function OfferCard({ p, view, forecastView, orders, current, ending }: {
   /** A queued war or exit toward the sender that ends this offer: it needs no reply. */
   ending?: Order;
 }) {
+  useLanguage();
   const d = view.diplomacy;
   const responses = d.actions.filter((a) => a.order.type === 'RespondToProposal' && a.order.proposal === p.id);
   const accept = responses.find((a) => a.order.type === 'RespondToProposal' && a.order.accept);
@@ -283,7 +295,7 @@ function OfferCard({ p, view, forecastView, orders, current, ending }: {
   const firstTerms = kind === 'Alliance' ? [...goldTerm(p, view), ...(accept ? warLines(accept, view) : []), ...allianceCosts(accept, view).filter((line) => line.tone !== 'note')] : offerForecast(p, view, accept);
   const moreTerms = kind === 'Alliance' ? offerForecast(p, view, accept).filter((line) => line.tone === 'gain' && !firstTerms.some((first) => first.text === line.text)) : [];
   const benefits = moreTerms.filter((line) => line.tone === 'gain');
-  const termBlock = <div className="offer-for-you"><span className="offer-for-you-label">For you</span><Terms items={firstTerms} /></div>;
+  const termBlock = <div className="offer-for-you"><span className="offer-for-you-label">{t('ui.diplo.panel.forYou')}</span><Terms items={firstTerms} /></div>;
   return <article className="diplomacy-item offer-card" style={{ ['--empire' as string]: color }} aria-labelledby={`offer-${p.id}`}>
     <div className="offer-top">
       {leader
@@ -299,8 +311,8 @@ function OfferCard({ p, view, forecastView, orders, current, ending }: {
         <EmpireWhere view={view} team={p.from} />
       </div>
     </div>
-    {scope && <p className="offer-scope">{[`Ends your war with ${empireTitle(view, proposalCounterparty(view, p, view.team))}.`, scope.reason].filter(Boolean).join(' ')}</p>}
-    {scope && !ending && !queuedAccept && !queuedDecline && <button className="link" onClick={() => useGame.getState().set({ diplomacyTakeover: { mode: 'offer', id: p.id } })}>Open peace talks</button>}
+    {scope && <p className="offer-scope">{[t('ui.diplo.panel.endsWar', { name: empireTitle(view, proposalCounterparty(view, p, view.team)), with: withPeople(empireTitle(view, proposalCounterparty(view, p, view.team))) }), scope.reason].filter(Boolean).join(' ')}</p>}
+    {scope && !ending && !queuedAccept && !queuedDecline && <button className="link" onClick={() => useGame.getState().set({ diplomacyTakeover: { mode: 'offer', id: p.id } })}>{t('ui.diplo.panel.openPeace')}</button>}
     {kind === 'Alliance' && termBlock}
     {/* The immediate costs lead, then Accept and Decline stay visible at 1000x600.
         The longer payment rule and other details stay folded below. */}
@@ -309,14 +321,14 @@ function OfferCard({ p, view, forecastView, orders, current, ending }: {
       <div className="offer-answered">
         <span className="offer-status offer-answer" role="status"><Icon name="ui-check" size={12} className="ui-mark" /> {endingText(ending, empireTitle(view, proposalCounterparty(view, p, view.team)))}</span>
       </div>
-      <p className="muted offer-undo-note">Nothing to answer: the offer ends when the turn ends. To answer it instead, undo that order first.</p>
+      <p className="muted offer-undo-note">{t('ui.diplo.panel.undoFirst')}</p>
     </> : queuedAccept || queuedDecline ? <>
       <div className="offer-answered">
-        <QueuedDiplomacyLine name={queuedAccept ? `Accept ${treatyName(p)}` : `Decline ${treatyName(p)}`} testId="diplomacy-queued" focus={justAnswered}
+        <QueuedDiplomacyLine name={queuedAccept ? t('ui.diplo.panel.acceptKind', { kind: treatyName(p) }) : t('ui.diplo.panel.declineKind', { kind: treatyName(p) })} testId="diplomacy-queued" focus={justAnswered}
           onCancel={() => useGame.getState().editOrders((o) => o.filter((x) => !sameDiplomaticAction(x, (queuedAccept ? accept : decline)!.order)))}>
-          {queuedAccept ? 'you accept' : 'you decline'} when you end the turn.{scope
-            ? queuedAccept ? ` When both teams agree, it ${scope.ending}.` : ' Your wars continue.'
-            : queuedAccept ? ` It starts turn ${accept!.effective_turn}.` : ''}
+          {queuedAccept ? t('ui.diplo.panel.youAccept') : t('ui.diplo.panel.youDecline')} {t('ui.diplo.panel.whenEnd')}{scope
+            ? queuedAccept ? t('ui.diplo.panel.bothAgreePeace', { ending: scope.ending }) : t('ui.diplo.panel.warsContinue')
+            : queuedAccept ? t('ui.diplo.panel.startsTurn', { turn: accept!.effective_turn }) : ''}
         </QueuedDiplomacyLine>
         {queuedAccept ? decline && <OfferResponse p={p} action={decline} view={forecastView} orders={orders} demoted />
           : accept && !blocked && <OfferResponse p={p} action={accept} view={forecastView} orders={orders} demoted />}
@@ -324,37 +336,37 @@ function OfferCard({ p, view, forecastView, orders, current, ending }: {
     </> : <div className="offer-actions">
       {accept && <OfferResponse p={p} action={accept} view={forecastView} orders={orders} hotkey={current && !accept.blocked_reason ? 'A' : undefined} />}
       {decline && <OfferResponse p={p} action={decline} view={forecastView} orders={orders} hotkey={current ? 'D' : undefined} />}
-      <span className="offer-deadline">Answer by turn {p.respond_by}</span>
+      <span className="offer-deadline">{t('ui.diplo.panel.answerBy', { turn: p.respond_by })}</span>
     </div>}
-    {scope && accept && !ending && !queuedDecline && <p className="offer-agree" data-testid="offer-agree">Both teams must agree.</p>}
-    {accept?.blocked_reason && !queuedDecline && !ending && <p className="muted">Can’t accept now: {accept.blocked_reason}</p>}
+    {scope && accept && !ending && !queuedDecline && <p className="offer-agree" data-testid="offer-agree">{t('ui.diplo.panel.bothAgree')}</p>}
+    {accept?.blocked_reason && !queuedDecline && !ending && <p className="muted">{t('ui.diplo.panel.cantAccept', { why: accept.blocked_reason })}</p>}
     {kind !== 'Alliance' && termBlock}
     {benefits.length > 0 && <div className="offer-for-you offer-benefits"><Terms items={benefits} /></div>}
     {leader && members.length === 1 && <p className="offer-quote">“{FACTION_INFO[leader.faction].motto}”</p>}
-    <details className="rules-details"><summary>How this offer works</summary>
+    <details className="rules-details"><summary>{t('ui.diplo.panel.howOffer')}</summary>
       {/* A Trade's and Open Borders' own lines above already say all of it. */}
       {(kind === 'Peace' || kind === 'Alliance') && <p className="offer-meaning">{offerMeaning(p)}</p>}
       {kind === 'Trade'
         ? <>
-          <p>If you accept, the trade terms take effect in turn {start}. If either side cannot cover the terms then, the offer ends and nothing is signed.</p>
+          <p>{t('ui.diplo.panel.tradeStart', { turn: start })}</p>
         </>
         : kind === 'OpenBorders'
         ? <>
-          <p>If you accept, the borders open in turn {start}.{p.gold ? ' The Gold moves then. If the payer cannot pay, the offer ends.' : ''}</p>
+          <p>{t('ui.diplo.panel.bordersOpen', { turn: start })}{p.gold ? t('ui.diplo.panel.goldMoves') : ''}</p>
         </>
         : kind === 'Alliance'
         ? <>
-          <p>The Alliance starts in turn {start}.{isNoGoldPlayer(view) ? '' : ` You pay 1 Gold a turn for each of your own cities${waiver ? ` (${waiver})` : ''}.`} Declining is free.</p>
+          <p>{t('ui.diplo.panel.allianceStart', { turn: start })}{isNoGoldPlayer(view) ? '' : `${waiver ? t('ui.diplo.panel.alliancePayWaiver', { waiver }) : t('ui.diplo.panel.alliancePay')}.`}{t('ui.diplo.panel.declineFree')}</p>
           <p>{isNoGoldPlayer(view)
-            ? <>Protected for {terms.protectedTurns} turns after signing (leaving is unavailable until then); declaring war on an ally is always a betrayal. A betrayed team won’t ally with its betrayer for {terms.betrayalTurns} turns.</>
-            : <>Leaving within {terms.protectedTurns} turns of signing costs <Amount n={terms.breachCost} unit="Gold" /> and is a betrayal; so is declaring war on an ally at any time. A betrayed team won’t ally with its betrayer for {terms.betrayalTurns} turns.</>}</p>
+            ? t('ui.diplo.panel.allianceNoGold', { turns: terms.protectedTurns, betrayal: terms.betrayalTurns })
+            : t('ui.diplo.panel.allianceLeave', { turns: terms.protectedTurns, gold: terms.breachCost, betrayal: terms.betrayalTurns })}</p>
         </>
         : <>
-          <p>If you accept now, Peace starts in turn {start}. This turn’s attacks still resolve.{p.gold ? ' The Gold moves when Peace is made. If the payer cannot pay then, the offer ends.' : isNoGoldPlayer(view) ? '' : ' Peace costs no Gold.'}</p>
-          <p>Borders close. Units left inside may stay, but can’t attack, heal or fortify there. Each move must bring them closer to an exit.</p>
+          <p>{t('ui.diplo.panel.peaceStart', { turn: start })}{p.gold ? t('ui.diplo.panel.peaceGold') : isNoGoldPlayer(view) ? '' : t('ui.diplo.panel.peaceNoGold')}</p>
+          <p>{t('ui.diplo.panel.peaceBorders')}</p>
         </>}
-      <p>{RESOLUTION_RULE}</p>
-      <p className="muted">{TEAMMATE_RULE}</p>
+      <p>{resolutionRule()}</p>
+      <p className="muted">{teammateRule()}</p>
     </details>
   </article>;
 }
@@ -364,6 +376,7 @@ function OfferCard({ p, view, forecastView, orders, current, ending }: {
  * Join is the one primary button; Decline sits beside it and keeps the Alliance.
  */
 function CallCard({ call, view, forecastView, orders, current }: { call: WarCall; view: PlayerView; forecastView: PlayerView; orders: Order[]; current: boolean }) {
+  useLanguage();
   const responses = view.diplomacy.actions.filter((a) => a.order.type === 'RespondToProposal' && a.order.proposal === call.id);
   const join = responses.find((a) => a.order.type === 'RespondToProposal' && a.order.accept);
   const decline = responses.find((a) => a.order.type === 'RespondToProposal' && !a.order.accept);
@@ -379,10 +392,10 @@ function CallCard({ call, view, forecastView, orders, current }: { call: WarCall
   const joinLapses = ending || (otherJoin && otherJoin.id < call.id);
   const defenders = (join?.new_wars ?? []).map((w) => w.team);
   const lines: ForYou[] = [
-    { tone: 'cost', icon: 'unit-spearman', text: `Joining puts you at War with ${target} from turn ${join?.effective_turn ?? view.turn + 1}` },
-    ...(defenders.length ? [{ tone: 'cost' as const, icon: 'unit-spearman', text: `${leadNames(view, defenders)}, ${defenders.length > 1 ? 'allies' : 'an ally'} of ${target}, would be at War with you too` }] : []),
-    { tone: 'gain', icon: 'ui-check', text: otherJoin ? `Declining keeps your Alliance with ${ally}` : `Declining keeps your Alliance with ${ally} and your Peace with ${target}` },
-    { tone: 'note', text: 'Declining costs nothing.' },
+    { tone: 'cost', icon: 'unit-spearman', text: t('ui.diplo.panel.joinCost', { target, with: withPeople(target), turn: join?.effective_turn ?? view.turn + 1 }) },
+    ...(defenders.length ? [{ tone: 'cost' as const, icon: 'unit-spearman', text: t('ui.diplo.panel.joinAllies', { names: leadNames(view, defenders), ally: defenders.length > 1 ? t('ui.diplo.panel.allies') : t('ui.diplo.panel.anAlly'), target, whose: withPeople(target) }) }] : []),
+    { tone: 'gain', icon: 'ui-check', text: otherJoin ? t('ui.diplo.panel.declineKeeps', { ally, with: withPeople(ally) }) : t('ui.diplo.panel.declineKeepsPeace', { ally, target, withAlly: withPeople(ally), withTarget: withPeople(target) }) },
+    { tone: 'note', text: t('ui.diplo.panel.declineFreeNote') },
   ];
   return <article className="diplomacy-item offer-card call-card" style={{ ['--empire' as string]: playerInk(leader?.id) }} aria-labelledby={`offer-${call.id}`}>
     <div className="offer-top">
@@ -391,22 +404,22 @@ function CallCard({ call, view, forecastView, orders, current }: { call: WarCall
       <div className="offer-top-text">
         <h4 className="offer-headline" id={`offer-${call.id}`}>
           <EmpireMark view={view} team={call.ally} size={26} />
-          <span>{ally} {verbFor(ally, 'call')} you to war with {target}.</span>
+          <span>{t('ui.diplo.panel.callHeadline', { ally, verb: diploVerb(ally, 'call', t('ui.diplo.panel.callVerbOne'), t('ui.diplo.panel.callVerb')), target, with: withPeople(target) })}</span>
         </h4>
         <EmpireWhere view={view} team={call.ally} />
       </div>
     </div>
     {ending && <p className="offer-meaning" role="status">
       {ending.type === 'DeclareWar' && ending.against === call.target
-        ? `Your declaration starts the war with ${target} before you can join.`
-        : `Your Alliance with ${ally} ends before you can join.`}{' '}
-      {queuedDecline ? 'Your decline takes effect first.' : 'You don’t need to reply.'}
+        ? t('ui.diplo.panel.callWarFirst', { target, with: withPeople(target) })
+        : t('ui.diplo.panel.callAllianceEnds', { ally, with: withPeople(ally) })}{' '}
+      {queuedDecline ? t('ui.diplo.panel.declineFirst') : t('ui.diplo.panel.noReply')}
     </p>}
     {queuedJoin || queuedDecline ? <>
       <div className="offer-answered">
-        <QueuedDiplomacyLine name={queuedJoin ? `Join the war on ${target}` : 'Decline the call to arms'} testId="diplomacy-queued" focus={justAnswered}
+        <QueuedDiplomacyLine name={queuedJoin ? t('ui.diplo.panel.joinWar', { target }) : t('ui.diplo.panel.declineCall')} testId="diplomacy-queued" focus={justAnswered}
           onCancel={() => useGame.getState().editOrders((o) => o.filter((x) => !sameDiplomaticAction(x, (queuedJoin ? join : decline)!.order)))}>
-          {queuedJoin && joinLapses ? 'this order will lapse.' : queuedJoin ? 'you join when you end the turn.' : 'you decline when you end the turn.'}
+          {queuedJoin && joinLapses ? t('ui.diplo.panel.joinLapses') : queuedJoin ? t('ui.diplo.panel.youJoin') : t('ui.diplo.panel.youDeclineTurn')}
         </QueuedDiplomacyLine>
         {queuedJoin ? decline && <CallResponse call={call} action={decline} view={forecastView} demoted />
           : !ending && join && !join.blocked_reason && <CallResponse call={call} action={join} view={forecastView} demoted />}
@@ -414,27 +427,28 @@ function CallCard({ call, view, forecastView, orders, current }: { call: WarCall
     </> : <div className="offer-actions">
       {!ending && join && <CallResponse call={call} action={join} view={forecastView} hotkey={current && !join.blocked_reason ? 'A' : undefined} />}
       {decline && <CallResponse call={call} action={decline} view={forecastView} hotkey={current ? 'D' : undefined} />}
-      {!ending && <span className="offer-deadline">Answer by turn {call.respond_by}</span>}
+      {!ending && <span className="offer-deadline">{t('ui.diplo.panel.answerBy', { turn: call.respond_by })}</span>}
     </div>}
     {!ending && <>
-      {otherJoin && <p className="offer-meaning">You already plan to join {possessiveName(empireTitle(view, otherJoin.ally))} war on {target}.</p>}
-      {join?.blocked_reason && !queuedDecline && <p className="muted">Can’t join now: {join.blocked_reason}</p>}
-      <p className="offer-meaning">{ally} declared this war. You may join or decline; your Alliance stands either way. No answer counts as a decline.</p>
-      <div className="offer-for-you"><span className="offer-for-you-label">For you</span>
+      {otherJoin && <p className="offer-meaning">{t('ui.diplo.panel.alreadyJoin', { ally: possessiveName(empireTitle(view, otherJoin.ally)), target })}</p>}
+      {join?.blocked_reason && !queuedDecline && <p className="muted">{t('ui.diplo.panel.cantJoin', { why: join.blocked_reason })}</p>}
+      <p className="offer-meaning">{t('ui.diplo.panel.callRule', { ally })}</p>
+      <div className="offer-for-you"><span className="offer-for-you-label">{t('ui.diplo.panel.forYou')}</span>
         <Terms items={lines} />
       </div>
     </>}
-    <details className="rules-details"><summary>How this call works</summary>
-      <p>An ally that is attacked is defended by its allies at once. A war an ally starts is a call to arms: join it or decline, and the Alliance stands either way. If you join, you are at War with {target} when the turn ends, and any allies of {target} then join against you.</p>
-      <p>The call stays open for turn {call.created_turn}{call.respond_by > call.created_turn ? ` and turn ${call.respond_by}` : ''}. It ends early if the war ends or the Alliance does.</p>
-      <p>{RESOLUTION_RULE}</p>
-      <p className="muted">{TEAMMATE_RULE}</p>
+    <details className="rules-details"><summary>{t('ui.diplo.panel.howCall')}</summary>
+      <p>{t('ui.diplo.panel.callDefend', { target, with: withPeople(target) })}</p>
+      <p>{t('ui.diplo.panel.callOpen', { created: call.created_turn, more: call.respond_by > call.created_turn ? t('ui.diplo.panel.callOpenMore', { turn: call.respond_by }) : '' })}</p>
+      <p>{resolutionRule()}</p>
+      <p className="muted">{teammateRule()}</p>
     </details>
   </article>;
 }
 
 /** An offer we made, or a Peace we have agreed to, waiting on the others. */
 function SentOffer({ p, view, forecastView, orders }: { p: PeaceProposal; view: PlayerView; forecastView: PlayerView; orders: Order[] }) {
+  useLanguage();
   const ours = p.from === view.team;
   const other = proposalCounterparty(view, p, view.team);
   const terms = p.kind === 'Alliance' ? view.diplomacy.actions.find((a) => a.order.type === 'ProposeTreaty' && a.order.to === other && a.order.kind === 'Alliance') : undefined;
@@ -447,9 +461,9 @@ function SentOffer({ p, view, forecastView, orders }: { p: PeaceProposal; view: 
     <div className="sent-top">
       {lead && <PortraitRoundel faction={lead.faction} size={44} />}
       <div className="sent-top-text">
-        <strong className="empire-line"><EmpireMark view={view} team={ours ? p.to : other} size={22} />{scope ? `${ours ? 'Offered' : 'Agreed to'} ${scope.title}` : ours ? `${offerLabel(p)} offered to ${empireTitle(view, p.to)}` : `You agreed to ${offerLabel(p)} with ${empireTitle(view, other)}`}</strong>
-        {scope && <p className="offer-scope">{[scope.reason, 'Both teams must agree.'].filter(Boolean).join(' ')}</p>}
-        <p>{ours ? `Awaiting their answer by turn ${p.respond_by}.` : `Waiting for the others by turn ${p.respond_by}.`}{waiting.length > 1 || (!ours && waiting.length) ? ` Still to agree: ${names(view, waiting)}.` : ''}{gold && ` ${gold}`}</p>
+        <strong className="empire-line"><EmpireMark view={view} team={ours ? p.to : other} size={22} />{scope ? t(ours ? 'ui.diplo.panel.offeredScope' : 'ui.diplo.panel.agreedScope', { title: scope.title }) : ours ? t('ui.diplo.panel.offeredTo', { label: offerLabel(p), name: empireTitle(view, p.to) }) : t('ui.diplo.panel.youAgreed', { label: offerLabel(p), name: empireTitle(view, other), with: withPeople(empireTitle(view, other)) })}</strong>
+        {scope && <p className="offer-scope">{[scope.reason, t('ui.diplo.panel.bothAgree')].filter(Boolean).join(' ')}</p>}
+        <p>{ours ? t('ui.diplo.panel.awaiting', { turn: p.respond_by }) : t('ui.diplo.panel.waitingOthers', { turn: p.respond_by })}{waiting.length > 1 || (!ours && waiting.length) ? t('ui.diplo.panel.stillAgree', { names: names(view, waiting) }) : ''}{gold && ` ${gold}`}</p>
       </div>
       <TreatyEmblem kind={p.kind ?? 'Peace'} size={36} />
     </div>
@@ -461,6 +475,7 @@ function SentOffer({ p, view, forecastView, orders }: { p: PeaceProposal; view: 
 }
 
 export function DiplomacyPanel() {
+  useLanguage();
   const view = useGame((s) => s.views?.[s.seat]);
   const open = useGame((s) => s.diplomacyOpen);
   const selected = useGame((s) => s.diplomacyTeam);
@@ -559,7 +574,7 @@ export function DiplomacyPanel() {
         ...(resources?.length ? { resources } : {}),
       },
     });
-  return <dialog ref={dialog} className="diplomacy-panel diplomacy-takeover paper-grain" aria-label="Diplomacy" data-game-overlay data-dismissible="diplomacy" data-testid="diplomacy-takeover"
+  return <dialog ref={dialog} className="diplomacy-panel diplomacy-takeover paper-grain" aria-label={t('ui.diplo.panel.title')} data-game-overlay data-dismissible="diplomacy" data-testid="diplomacy-takeover"
     onCancel={(e) => { e.preventDefault(); close(); }}
     onClose={(e) => { if (!closing.current && !e.currentTarget.open) close(); }}
     onPointerDown={(e) => {
@@ -584,20 +599,20 @@ export function DiplomacyPanel() {
     }}>
     <header className="diplo-head">
       <div className="diplo-head-title">
-        <h2>Diplomacy</h2>
+        <h2>{t('ui.diplo.panel.title')}</h2>
       </div>
-      <div className="diplomacy-tabs" role="tablist" aria-label={`Team diplomacy, turn ${endTurn(view)}`}>
-        <button role="tab" aria-selected={activeTab === 'inbox'} onClick={() => setTab('inbox')}>Empires</button>
-        {showTrade && <button role="tab" aria-selected={activeTab === 'trade'} onClick={() => setTab('trade')}>Quick deals</button>}
-        <button role="tab" aria-selected={activeTab === 'relations'} onClick={() => setTab('relations')}>Relations</button>
+      <div className="diplomacy-tabs" role="tablist" aria-label={t('ui.diplo.panel.tabs', { turn: endTurn(view) })}>
+        <button role="tab" aria-selected={activeTab === 'inbox'} onClick={() => setTab('inbox')}>{t('ui.diplo.panel.empires')}</button>
+        {showTrade && <button role="tab" aria-selected={activeTab === 'trade'} onClick={() => setTab('trade')}>{t('ui.diplo.panel.quickDeals')}</button>}
+        <button role="tab" aria-selected={activeTab === 'relations'} onClick={() => setTab('relations')}>{t('ui.diplo.panel.relations')}</button>
       </div>
-      <button ref={closeButton} className="btn quiet diplo-close" aria-label="Close diplomacy" onClick={close}>Close <Kbd>Esc</Kbd></button>
+      <button ref={closeButton} className="btn quiet diplo-close" aria-label={t('ui.diplo.panel.close')} onClick={close}>{t('ui.diplo.panel.closeBtn')}<Kbd>Esc</Kbd></button>
     </header>
     <div className="report-body diplo-body">
-      {activeTab === 'relations' ? <div className="diplo-relations-wrap"><RelationsView view={view} /></div> : activeTab === 'trade' ? <div className="diplo-trade-wrap"><QuickTradeView view={view} orders={orders} unmetCount={unmetCount} onOpenDeal={openDeal} /></div> : d.legacy ? <div className="diplo-legacy"><p>This save uses the original permanent-war rules.</p></div> : <div className="diplo-grid">
-        <aside className="diplo-sidebar" aria-label="Living empires">
-          <h4 ref={relationRef} className="diplomacy-section">Empires</h4>
-          <ul className="empire-list" aria-label="Empires">
+      {activeTab === 'relations' ? <div className="diplo-relations-wrap"><RelationsView view={view} /></div> : activeTab === 'trade' ? <div className="diplo-trade-wrap"><QuickTradeView view={view} orders={orders} unmetCount={unmetCount} onOpenDeal={openDeal} /></div> : d.legacy ? <div className="diplo-legacy"><p>{t('ui.diplo.panel.legacy')}</p></div> : <div className="diplo-grid">
+        <aside className="diplo-sidebar" aria-label={t('ui.diplo.panel.living')}>
+          <h4 ref={relationRef} className="diplomacy-section">{t('ui.diplo.panel.empires')}</h4>
+          <ul className="empire-list" aria-label={t('ui.diplo.panel.empires')}>
             {teams.map((s) => {
               const rowRelation = relationWith(view, s.team);
               const state = rowRelation?.state ?? 'War';
@@ -609,54 +624,54 @@ export function DiplomacyPanel() {
                   <EmpireMark view={view} team={s.team} size={26} />
                   <span className="empire-pick-identity">
                     <span className="empire-pick-name">{empireTitle(view, s.team)}</span>
-                    {aiMembers.some((p) => shownAiLevel(p, view.players)) && <small className="empire-pick-level">{aiMembers.map((p) => aiMembers.length === 1 ? `AI · ${shownAiLevel(p, view.players)}` : `${p.name}: ${shownAiLevel(p, view.players)}`).join(' · ')}</small>}
-                    {bordersOpen(view, s.team) && <span className="empire-relation open-borders" title={treatyDefinition('OpenBorders') ?? undefined}><TreatyEmblem kind="OpenBorders" size={16} />Open Borders</span>}
+                    {aiMembers.some((p) => shownAiLevel(p, view.players)) && <small className="empire-pick-level">{aiMembers.map((p) => aiMembers.length === 1 ? t('ui.diplo.panel.aiLevel', { level: shownAiLevel(p, view.players) }) : t('ui.diplo.panel.aiNamed', { who: p.name, level: shownAiLevel(p, view.players) })).join(' · ')}</small>}
+                    {bordersOpen(view, s.team) && <span className="empire-relation open-borders" title={treatyDefinition('OpenBorders') ?? undefined}><TreatyEmblem kind="OpenBorders" size={16} />{treatyLabel('OpenBorders')}</span>}
                   </span>
-                  <RelationBadge kind={state} title={treatyDefinition(state) ?? undefined}>{state !== 'War' && rowRelation && rowRelation.guarantee_until > view.turn && <> · truce through turn {rowRelation.guarantee_until - 1}</>}</RelationBadge>
-                  <Tip hoverOnly className="empire-vp" content={`${s.vp} of ${s.target} VP`}><VpPips className="empire-vp-pips" vp={s.vp} target={s.target} perRow={s.target > 10 ? 10 : undefined} ink={playerInk(empireMembers(view, s.team)[0]?.id ?? 0)} /></Tip>
+                  <RelationBadge kind={state} title={treatyDefinition(state) ?? undefined}>{state !== 'War' && rowRelation && rowRelation.guarantee_until > view.turn && <>{t('ui.diplo.panel.truce', { turn: rowRelation.guarantee_until - 1 })}</>}</RelationBadge>
+                  <Tip hoverOnly className="empire-vp" content={t('ui.diplo.panel.vpOf', { vp: s.vp, target: s.target })}><VpPips className="empire-vp-pips" vp={s.vp} target={s.target} perRow={s.target > 10 ? 10 : undefined} ink={playerInk(empireMembers(view, s.team)[0]?.id ?? 0)} /></Tip>
                 </button>
                 {/* Where it is (nearest city, Show on map) sits on its own page, not on every row of the list. */}
                 {/* Our recent offers it turned down or let lapse, for a few turns after. */}
                 {recentOfferOutcomes(view, reportHistory, seat, s.team).map((o) => <p className={`offer-outcome ${o.kind}`} data-testid="offer-outcome" key={`${o.turn}-${o.text}`}>{o.text}{o.why && <><br />{o.why}</>}</p>)}
                 {/* Public record: an empire that broke an alliance, and how long its victim refuses it. */}
                 {betrayalsBy(view, s.team).filter((b) => isTeamAlive(view, b.against)).map((b) => <p className="betrayal-line" key={`${b.against}-${b.turn}`}>
-                  Broke an Alliance on turn {b.turn}: {b.against === view.team ? 'your team' : empireTitle(view, b.against)} won't ally until turn {b.until}
+                  {t('ui.diplo.panel.broke', { turn: b.turn, who: b.against === view.team ? t('ui.diplo.panel.yourTeam') : empireTitle(view, b.against), until: b.until })}
                 </p>)}
               </li>;
             })}
             {unmetCount > 0 && <li className="empire-row unmet-summary" data-testid="unmet-empires">
               <span className="relations-unknown" aria-hidden="true">?</span>
-              <span><strong>{unmetCount === 1 ? '1 empire' : `${unmetCount} empires`} not met yet.</strong> <span className="muted">Explore to meet them: offers need contact first.</span></span>
+              <span><strong>{counted(unmetCount, t('ui.diplo.panel.unmetWordOne'), t('ui.diplo.panel.unmetWordMany'), t('ui.diplo.panel.unmetWordFew'))}{t('ui.diplo.panel.unmetRest')}</strong> <span className="muted">{t('ui.diplo.panel.unmetExplore')}</span></span>
             </li>}
           </ul>
           <TeamGifts view={view} />
-          <details className="diplomacy-rules"><summary>How diplomacy works</summary>
-            <p><strong>Peace:</strong> {treatyDefinition('Peace')}</p>
-            <p><strong>Alliance:</strong> {treatyDefinition('Alliance')}</p>
-            <p><strong>War:</strong> {treatyDefinition('War')}</p>
-            {dealsOn(view) && <p><strong>Open Borders:</strong> {treatyDefinition('OpenBorders')}</p>}
-            {d.exploration && <p>Own-team exploration: {d.exploration.native_land} land tiles. Borrowed current sight: {d.exploration.borrowed_current} tiles.</p>}
-            <p>{RESOLUTION_RULE}</p>
-            <p className="muted">{TEAMMATE_RULE}</p>
+          <details className="diplomacy-rules"><summary>{t('ui.diplo.panel.howDiplo')}</summary>
+            <p><strong>{t('ui.diplo.panel.peaceLabel')}</strong> {treatyDefinition('Peace')}</p>
+            <p><strong>{t('ui.diplo.panel.allianceLabel')}</strong> {treatyDefinition('Alliance')}</p>
+            <p><strong>{t('ui.diplo.panel.warLabel')}</strong> {treatyDefinition('War')}</p>
+            {dealsOn(view) && <p><strong>{t('ui.diplo.panel.openLabel')}</strong> {treatyDefinition('OpenBorders')}</p>}
+            {d.exploration && <p>{t('ui.diplo.panel.explore', { land: d.exploration.native_land, tiles: d.exploration.borrowed_current })}</p>}
+            <p>{resolutionRule()}</p>
+            <p className="muted">{teammateRule()}</p>
           </details>
         </aside>
         <div className="diplo-stage">
           {incoming.length > 0 || calls.length > 0
-            ? <section className="diplo-inbox-section" aria-label="Needs your decision">
-                <h4 className="diplomacy-section">Needs your decision</h4>
+            ? <section className="diplo-inbox-section" aria-label={t('ui.diplo.panel.needsYou')}>
+                <h4 className="diplomacy-section">{t('ui.diplo.panel.needsYou')}</h4>
                 {calls.map((c) => <CallCard key={`call-${c.id}`} call={c} view={view} forecastView={forecastView} orders={orders} current={c.id === currentOffer} />)}
                 {incoming.map((p) => <OfferCard key={p.id} p={p} view={view} forecastView={forecastView} orders={orders} current={p.id === currentOffer}
                   ending={pendingOffers.includes(p.id) ? undefined : forecastView.diplomacy.queued.find((q) => endsOffers(q.order) && otherTeam(view, q.order) === proposalCounterparty(view, p, view.team))?.order} />)}
               </section>
-            : <div className="diplo-inbox-empty"><h4 className="diplomacy-section">Needs your decision</h4><p className="muted">No offers waiting.</p></div>}
+            : <div className="diplo-inbox-empty"><h4 className="diplomacy-section">{t('ui.diplo.panel.needsYou')}</h4><p className="muted">{t('ui.diplo.panel.noOffers')}</p></div>}
           {outgoing.map((p) => <SentOffer key={p.id} p={p} view={view} forecastView={forecastView} orders={orders} />)}
           {d.superseded.map((s, i) => <article className="diplomacy-item" key={`superseded-${i}`}>
-            <strong>{possessiveName(name(s.player))} order was dropped</strong>
+            <strong>{t('ui.diplo.panel.dropped', { who: possessiveName(name(s.player)) })}</strong>
             <p><Amounts text={describeOrder(s.order, { ...view, turn: s.reported_turn - 1 })} /></p>
-            <p>{name(s.winner)} had the lower-numbered seat: <Amounts text={describeOrder(s.winner_order, { ...view, turn: s.reported_turn - 1 })} />.</p>
+            <p>{t('ui.diplo.panel.lowerSeat', { who: name(s.winner) })}<Amounts text={describeOrder(s.winner_order, { ...view, turn: s.reported_turn - 1 })} />.</p>
           </article>)}
-          {queued.map((s, i) => <p key={`queued-${i}`}>Teammate queued: {name(s.player)} · <Amounts text={describeOrder(s.order, view)} /></p>)}
-          {team !== undefined && relation && selectedStanding ? <section className="empire-detail" id="empire-detail" style={{ ['--empire' as string]: playerColor(selectedLeader?.id) }} aria-label={`${empireTitle(view, team)} diplomacy`}>
+          {queued.map((s, i) => <p key={`queued-${i}`}>{t('ui.diplo.panel.teammateQueued', { who: name(s.player) })}<Amounts text={describeOrder(s.order, view)} /></p>)}
+          {team !== undefined && relation && selectedStanding ? <section className="empire-detail" id="empire-detail" style={{ ['--empire' as string]: playerColor(selectedLeader?.id) }} aria-label={t('ui.diplo.panel.diploWith', { name: empireTitle(view, team) })}>
             <div className="diplo-empire-hero">
               {selectedLeader && (selectedMembers.length === 1
                 ? <PortraitFrame faction={selectedLeader.faction} crest={false} className="diplo-hero-portrait" />
@@ -666,7 +681,7 @@ export function DiplomacyPanel() {
                   <EmpireMark view={view} team={team} size={30} />
                   <div>
                     <h3 className="diplo-hero-name">{empireTitle(view, team)}</h3>
-                    {selectedAiMembers.some((p) => shownAiLevel(p, view.players)) && <small className="empire-pick-level">{selectedAiMembers.map((p) => selectedAiMembers.length === 1 ? `AI · ${shownAiLevel(p, view.players)}` : `${p.name}: ${shownAiLevel(p, view.players)}`).join(' · ')}</small>}
+                    {selectedAiMembers.some((p) => shownAiLevel(p, view.players)) && <small className="empire-pick-level">{selectedAiMembers.map((p) => selectedAiMembers.length === 1 ? t('ui.diplo.panel.aiLevel', { level: shownAiLevel(p, view.players) }) : t('ui.diplo.panel.aiNamed', { who: p.name, level: shownAiLevel(p, view.players) })).join(' · ')}</small>}
                   </div>
                 </div>
                 {selectedLeader && selectedMembers.length === 1 && <p className="offer-quote">“{FACTION_INFO[selectedLeader.faction].motto}”</p>}
@@ -674,19 +689,19 @@ export function DiplomacyPanel() {
               </div>
               <div className="diplo-hero-meta">
                 <span className="relation-emblems"><TreatyEmblem kind={relation.state} size={42} />{bordersOpen(view, team) && <TreatyEmblem kind="OpenBorders" size={42} />}</span>
-                <span className={`empire-relation ${relation.state.toLowerCase()}`} title={treatyDefinition(relation.state) ?? undefined}>{relation.state}{relation.state !== 'War' && relation.guarantee_until > view.turn && <> · truce through turn {relation.guarantee_until - 1}</>}</span>
-                <Tip hoverOnly className="empire-vp" content={`${selectedStanding.vp} of ${selectedStanding.target} VP`}><VpPips className="empire-vp-pips" vp={selectedStanding.vp} target={selectedStanding.target} perRow={selectedStanding.target > 10 ? 10 : undefined} ink={playerInk(empireMembers(view, team)[0]?.id ?? 0)} /></Tip>
+                <span className={`empire-relation ${relation.state.toLowerCase()}`} title={treatyDefinition(relation.state) ?? undefined}>{treatyLabel(relation.state)}{relation.state !== 'War' && relation.guarantee_until > view.turn && <>{t('ui.diplo.panel.truce', { turn: relation.guarantee_until - 1 })}</>}</span>
+                <Tip hoverOnly className="empire-vp" content={t('ui.diplo.panel.vpOf', { vp: selectedStanding.vp, target: selectedStanding.target })}><VpPips className="empire-vp-pips" vp={selectedStanding.vp} target={selectedStanding.target} perRow={selectedStanding.target > 10 ? 10 : undefined} ink={playerInk(empireMembers(view, team)[0]?.id ?? 0)} /></Tip>
               </div>
             </div>
             <div className="diplo-relation-summary">
               {/* A Peace or an Alliance row's own lines state its terms in one sentence; only a War keeps its definition (how a Peace ends it). */}
-              {relation.state === 'War' && treatyDefinition(relation.state) && <p className="treaty-definition"><strong>{relation.state}:</strong> {treatyDefinition(relation.state)}</p>}
-              {relationText(relation, view).map((line) => <p key={line} className={line.startsWith('Protected until') ? 'diplomacy-protected' : undefined}><Amounts text={line} /></p>)}
+              {relation.state === 'War' && treatyDefinition(relation.state) && <p className="treaty-definition"><strong>{treatyLabel(relation.state)}:</strong> {treatyDefinition(relation.state)}</p>}
+              {relationText(relation, view).map((line) => <p key={line} className={line.startsWith(t('ui.diplo.panel.protectedPrefix')) ? 'diplomacy-protected' : undefined}><Amounts text={line} /></p>)}
               {activeGptDealsWith(view, team).map((g, idx) => {
                 const paying = view.players.find((p) => p.id === g.from)?.team === view.team;
                 const text = paying
-                  ? `Paying ${g.gold_per_turn} Gold a turn (${g.turns_left} ${g.turns_left === 1 ? 'turn' : 'turns'} left).`
-                  : `Receiving ${g.gold_per_turn} Gold a turn (${g.turns_left} ${g.turns_left === 1 ? 'turn' : 'turns'} left).`;
+                  ? t('ui.diplo.panel.payingGpt', { n: g.gold_per_turn, turns: turnsWord(g.turns_left) })
+                  : t('ui.diplo.panel.receivingGpt', { n: g.gold_per_turn, turns: turnsWord(g.turns_left) });
                 return <p key={`gpt-${g.from}-${g.to}-${idx}`} className={`diplomacy-gpt-deal ${paying ? 'cost' : 'gain'}`} data-testid="active-gpt-deal">
                   <span className="for-you-mark" aria-hidden="true">{paying ? '−' : '+'}</span>{' '}<Amounts text={text} />
                 </p>;
@@ -694,8 +709,8 @@ export function DiplomacyPanel() {
               {activeResourceDealsWith(view, team).map((r, idx) => {
                 const supplying = view.players.find((p) => p.id === r.from)?.team === view.team;
                 const text = supplying
-                  ? `Supplying ${r.amount} ${r.resource} (${r.turns_left} ${r.turns_left === 1 ? 'turn' : 'turns'} left).`
-                  : `Receiving ${r.amount} ${r.resource} (${r.turns_left} ${r.turns_left === 1 ? 'turn' : 'turns'} left).`;
+                  ? t('ui.diplo.panel.supplying', { amount: r.amount, resource: r.resource, turns: turnsWord(r.turns_left) })
+                  : t('ui.diplo.panel.receivingRes', { amount: r.amount, resource: r.resource, turns: turnsWord(r.turns_left) });
                 return <p key={`res-${r.from}-${r.to}-${r.resource}-${idx}`} className={`diplomacy-gpt-deal ${supplying ? 'cost' : 'gain'}`} data-testid="active-resource-deal">
                   <span className="for-you-mark" aria-hidden="true">{supplying ? '−' : '+'}</span>{' '}<Amounts text={text} />
                 </p>;
@@ -713,12 +728,12 @@ export function DiplomacyPanel() {
               <span className="diplo-empty-emblem" aria-hidden="true">
                 <TreatyEmblem kind="Peace" size={44} />
               </span>
-              <h3 className="diplo-empty-title">No empires met yet</h3>
+              <h3 className="diplo-empty-title">{t('ui.diplo.panel.noneMet')}</h3>
               <StarDivider className="diplo-empty-divider" />
-              <p className="muted">Explore the map to meet other empires.</p>
+              <p className="muted">{t('ui.diplo.panel.exploreMeet')}</p>
             </div>
           </div>}
-          {(d.replies ?? []).length > 0 && <details className="diplomatic-replies" onToggle={showFirstReply}><summary>Recent diplomatic replies</summary>
+          {(d.replies ?? []).length > 0 && <details className="diplomatic-replies" onToggle={showFirstReply}><summary>{t('ui.diplo.panel.recentReplies')}</summary>
             {[...(d.replies ?? [])].reverse().slice(0, 8).map((r) => <DiplomaticReply key={`${r.proposal.id}-${r.effective_turn}`} view={view} reply={r} />)}
           </details>}
           {errs.map((e, i) => <p className="order-error" key={i}>{e}</p>)}
@@ -735,12 +750,13 @@ function showFirstReply(e: SyntheticEvent<HTMLDetailsElement>) {
 
 /** One reply: the answer, why in one line, and the AI's score behind How they decided */
 function DiplomaticReply({ view, reply }: { view: PlayerView; reply: NonNullable<PlayerView['diplomacy']['replies']>[number] }) {
+  useLanguage();
   const { proposal: p, accepted } = reply;
   const reason = replyReason(reply), score = replyScore(reply);
   return <article className="diplomacy-item">
-    <strong><Icon name={accepted ? 'ui-check' : 'ui-cross'} size={12} className={`ui-mark ${accepted ? 'pos' : 'neg'}`} /> {teamName(view, p.to)} {accepted ? 'accepted' : 'declined'} {p.from === view.team ? 'your' : possessiveName(teamName(view, p.from))} {treatyName(p)} offer · turn {reply.effective_turn}</strong>
+    <strong><Icon name={accepted ? 'ui-check' : 'ui-cross'} size={12} className={`ui-mark ${accepted ? 'pos' : 'neg'}`} /> {t('ui.diplo.panel.replyLine', { who: teamName(view, p.to), answer: accepted ? t('ui.diplo.panel.accepted') : t('ui.diplo.panel.declined'), whose: p.from === view.team ? t('ui.diplo.panel.your') : possessiveName(teamName(view, p.from)), kind: treatyName(p), turn: reply.effective_turn })}</strong>
     {reason && <p>{reason}</p>}
-    {score && <details><summary aria-label={`How they decided: ${teamName(view, p.to)}, turn ${reply.effective_turn}`}>How they decided</summary>
+    {score && <details><summary aria-label={t('ui.diplo.panel.howDecidedAria', { who: teamName(view, p.to), turn: reply.effective_turn })}>{t('ui.diplo.panel.howDecided')}</summary>
       <BreakdownTable b={score.table} signedLabels={score.table.parts.map(([label]) => label)} />
       {score.note && <p className="muted">{score.note}</p>}
     </details>}
@@ -748,20 +764,21 @@ function DiplomaticReply({ view, reply }: { view: PlayerView; reply: NonNullable
 }
 
 function RelationsView({ view }: { view: PlayerView }) {
+  useLanguage();
   const model = publicRelationsModel(view);
   const mark = (team: number) => model.empires.find((e) => e.team === team)?.known
     ? <EmpireMark view={view} team={team} size={24} />
     : <span className="relations-unknown" aria-hidden="true">?</span>;
-  return <section className="relations-view" aria-label="Relations between empires">
-    <h4 className="diplomacy-section">Relations</h4>
-    <p className="muted relations-key"><span className="relations-sample war"><TreatyEmblem kind="War" size={20} /> War</span><span className="relations-sample alliance"><TreatyEmblem kind="Alliance" size={20} /> Alliance</span><span className="relations-sample"><TreatyEmblem kind="Peace" size={20} /> Peace</span></p>
-    <div className="relations-scroll" role="region" aria-label="Relations table" tabIndex={0}>
+  return <section className="relations-view" aria-label={t('ui.diplo.panel.relationsAria')}>
+    <h4 className="diplomacy-section">{t('ui.diplo.panel.relations')}</h4>
+    <p className="muted relations-key"><span className="relations-sample war"><TreatyEmblem kind="War" size={20} /> {treatyLabel('War')}</span><span className="relations-sample alliance"><TreatyEmblem kind="Alliance" size={20} /> {treatyLabel('Alliance')}</span><span className="relations-sample"><TreatyEmblem kind="Peace" size={20} /> {treatyLabel('Peace')}</span></p>
+    <div className="relations-scroll" role="region" aria-label={t('ui.diplo.panel.relationsTable')} tabIndex={0}>
       <table className="relations-table" style={{ minWidth: 140 + model.empires.length * 60 }}>
-        <thead><tr><th scope="col">Empire</th>{model.empires.map((empire) => <th scope="col" key={empire.team} title={empire.name}>{mark(empire.team)}<span className="sr-only">{empire.name}</span></th>)}</tr></thead>
+        <thead><tr><th scope="col">{t('ui.diplo.panel.empire')}</th>{model.empires.map((empire) => <th scope="col" key={empire.team} title={empire.name}>{mark(empire.team)}<span className="sr-only">{empire.name}</span></th>)}</tr></thead>
         <tbody>{model.empires.map((empire, row) => <tr key={empire.team}>
           <th scope="row" title={empire.name}>{mark(empire.team)}<span>{empire.name}</span></th>
           {(model.cells[row] ?? []).map((cell) => <td key={cell.b} className={cell.state === 'Self' ? 'relations-self' : undefined}>
-            {cell.state === 'Self' ? <span role="img" aria-label={`${empire.name}, itself`} title={empire.name} />
+            {cell.state === 'Self' ? <span role="img" aria-label={t('ui.diplo.panel.itself', { name: empire.name })} title={empire.name} />
               : cell.state === 'Unknown' ? <Tip hoverOnly content={cell.title}><span className="relations-unknown" aria-label={cell.title}>?</span></Tip>
                 : cell.state === 'War' ? <Tip hoverOnly content={cell.title}><span className="relations-cell war" aria-label={cell.title}><TreatyEmblem kind="War" size={23} /></span></Tip>
                   : cell.state === 'Alliance' ? <Tip hoverOnly content={cell.title}><span className="relations-cell alliance" aria-label={cell.title}><TreatyEmblem kind="Alliance" size={23} /></span></Tip>
@@ -770,6 +787,6 @@ function RelationsView({ view }: { view: PlayerView }) {
         </tr>)}</tbody>
       </table>
     </div>
-    <p className="muted relations-note">{view.ai_alliances && 'In this game the AI empires started allied in pairs. '}Wars and Alliances are public. Unknown empires are hidden until you meet them.{model.empires.length > 4 && ' Scroll sideways to see every empire.'}</p>
+    <p className="muted relations-note">{view.ai_alliances && t('ui.diplo.panel.aiNote')}{t('ui.diplo.panel.publicWars')}{model.empires.length > 4 && t('ui.diplo.panel.scroll')}</p>
   </section>;
 }

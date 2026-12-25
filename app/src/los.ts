@@ -3,6 +3,7 @@ import type { Hex, Terrain, UnitKind, PlayerView } from './types';
 import { distance, hexCompare, hexEq, tileIndex } from './hex';
 import { firesIndirect, unitClass } from './data';
 import { placeName } from './empires';
+import { paintRefusal } from './orderRefuse';
 
 const SCALE = 1024;
 const roundRatio = (num: number, den: number) => num >= 0
@@ -57,7 +58,7 @@ export const viewTerrain = (view: PlayerView) => (h: Hex): Terrain | null => {
 
 export function shotBlockReason(view: PlayerView, from: Hex, to: Hex, kind?: UnitKind, owner = view.me): string | null {
   if (!strikesFromAir(kind) && viewTerrain(view)(from) === 'Coast') {
-    return 'Embarked units cannot make ranged attacks. Disembark onto land first.';
+    return paintRefusal('Embarked units cannot make ranged attacks. Disembark onto land first.');
   }
   if (walledGarrisonAt(view, owner, from) || strikesFromAir(kind) || (kind !== undefined && firesIndirect(kind) && view.research.known.includes('Steel'))) return null;
   const at = losBlocker(from, to, viewTerrain(view));
@@ -70,5 +71,5 @@ export function shotBlockReason(view: PlayerView, from: Hex, to: Hex, kind?: Uni
   if (ownUnwalledCity) options.push(`build Walls in ${ownUnwalledCity.name}`);
   const remedy = `${options.slice(0, -1).join(', ')}${options.length > 2 ? ',' : ''} or ${options[options.length - 1]}.`;
   const place = placeName(view, at, Infinity);
-  return `This unit can't shoot past the ${terrain} ${place ? place.includes(' of ') ? place : `at ${place}` : 'in the way'}. ${remedy}`;
+  return paintRefusal(`This unit can't shoot past the ${terrain} ${place ? place.includes(' of ') ? place : `at ${place}` : 'in the way'}. ${remedy}`);
 }

@@ -8,6 +8,9 @@ import type { MoveBonus } from './moveWords';
 import { empireOfPlayer } from './empires';
 import { enemyReach } from './enemyReach';
 import { pendingUnitOrder } from './orders';
+import { catalogIn, getLanguage, t } from './l10n';
+import { peopleCase } from './l10n/people';
+import { counted } from './plural';
 
 export type CostFn = (h: Hex, from?: Hex) => number | null;
 
@@ -135,7 +138,7 @@ export function chariotTerrainNote(view: PlayerView, mover: Mover & { pos?: Hex 
   if (!isChariotArcher(view, mover)) return undefined;
   const from = mover.pos && distance(mover.pos, h) === 1 ? mover.pos : undefined;
   const cost = viewCost(view, mover)(h, from);
-  return cost != null && cost > 1 ? 'Entering takes your Chariot Archer’s whole turn.' : undefined;
+  return cost != null && cost > 1 ? t('ui.map.route.chariot') : undefined;
 }
 
 /** True if adjacent hexes `a` and `b` are separated by a known river edge without roads bridging both sides. */
@@ -347,23 +350,30 @@ export function routeRiskText(view: PlayerView, risk: RouteRisk): string {
   const owner = view.players?.find((p) => p.id === risk.unit.owner);
   const name = itemName({ kind: 'Unit', unit: risk.unit.kind }, owner?.faction);
   const empire = owner ? empireOfPlayer(view, owner.id) : null;
-  const whose = risk.unit.owner === view.me ? 'your' : empire ? (empire.endsWith('s') ? `${empire}'` : `${empire}'s`) : "an ally's";
-  const Whose = `${whose[0].toUpperCase()}${whose.slice(1)}`;
-  const kind = risk.unit.military ? 'military units' : 'civilians';
-  if (risk.destination) return `${Whose} ${name} is already on that tile. Two ${kind} can't share a tile, so this unit stops next to it.`;
-  if (risk.reserved && risk.persistent && !risk.detour) return `${Whose} ${name} is stopping on this tile this turn, so this unit waits behind it.`;
+  const owned = empire && getLanguage() === 'ru' ? peopleCase(empire, 'gen') : empire ? (empire.endsWith('s') ? `${empire}'` : `${empire}'s`) : null;
+  const whose = risk.unit.owner === view.me ? t('ui.map.route.your') : owned ?? t('ui.map.route.ally');
+  const Whose = risk.unit.owner === view.me ? t('ui.map.route.Your') : owned ? `${owned[0].toUpperCase()}${owned.slice(1)}` : t('ui.map.route.Ally');
+  const kind = risk.unit.military ? t('ui.map.route.military') : t('ui.map.route.civilians');
+  const vars = { Whose, whose, name, kind };
+  if (risk.destination) return t('ui.map.route.alreadyThere', vars);
+  if (risk.reserved && risk.persistent && !risk.detour) return t('ui.map.route.stopping', vars);
   if (risk.reserved) return risk.detour
-    ? `${Whose} ${name} is using the direct path this turn, so this unit takes another route.`
-    : `${FOLLOW_NOTE} ${whose} ${name}.`;
-  if (risk.detour) return `${Whose} ${name} is in the way and stays there this turn, so this unit takes a longer route.`;
+    ? t('ui.map.route.usingPath', vars)
+    : t('ui.map.route.followLine', vars);
+  if (risk.detour) return t('ui.map.route.longer', vars);
   return risk.stays
-    ? `${Whose} ${name} is in the way and stays there this turn, so this unit waits behind it.`
-    : `${Whose} ${name} is in the way. This unit gets through only if it moves away first.`;
+    ? t('ui.map.route.waits', vars)
+    : t('ui.map.route.waitsMove', vars);
 }
 
-const FOLLOW_NOTE = 'Moves through this tile right behind';
 /** Following a friend through a tile is information, not a warning: it is drawn in neutral ink. */
-export const isCalmRouteNote = (text: string | null | undefined): boolean => !!text && text.startsWith(FOLLOW_NOTE) && !text.includes('. ');
+export const isCalmRouteNote = (text: string | null | undefined): boolean => {
+  if (!text || text.includes('. ')) return false;
+  return (['en', 'ru'] as const).some((lang) => {
+    const prefix = catalogIn(lang, 'ui.map.route.follow');
+    return !!prefix && text.startsWith(prefix);
+  });
+};
 
 /** Known enemies can strike the unit on this turn's route: on its first step ("leaving") or later. */
 export type RouteDanger = 'leaving' | 'way';
@@ -379,7 +389,7 @@ export interface RoutePreview {
 
 /** The warning for a route that known enemies can catch, from the viewer's side. */
 export function routeDangerText(danger: RouteDanger): string {
-  return danger === 'leaving' ? 'Enemies can catch this unit leaving.' : 'Enemies can catch this unit on the way.';
+  return t(danger === 'leaving' ? 'ui.map.route.leaving' : 'ui.map.route.way');
 }
 
 export interface RouteOptions {
@@ -707,7 +717,10 @@ export function moveBonusSource(view: PlayerView, unit: UnitView): MoveBonus {
 /** "+1 move" / "+2 moves (Railways)": the extra moves a unit gets for starting a turn on a road, from the same rule the planner uses. */
 export function roadBonusText(view: PlayerView): string {
   const n = roadMoves(view);
-  return `+${n} move${n === 1 ? '' : 's'}${n > ROAD_MOVES ? ' (Railways)' : ''}`;
+  const bonus = getLanguage() === 'ru'
+    ? `+${counted(n, t('ui.map.turns.one'), t('ui.map.turns.many'), t('ui.map.turns.few'))}`
+    : t(n === 1 ? 'ui.map.route.moveOne' : 'ui.map.route.moveMany', { n });
+  return `${bonus}${n > ROAD_MOVES ? t('ui.map.route.railways') : ''}`;
 }
 
 /**
@@ -719,7 +732,7 @@ export function roadBonusNote(view: PlayerView, steps: PathStep[], from: Hex, ma
   if (!roads || !steps.length) return null;
   const without = pathTurns(steps.map((s) => s.hex), viewCost(view, mover), maxMoves, maxMoves, from, roads, 0);
   if ((without.at(-1)?.turn ?? 1) <= (steps.at(-1)?.turn ?? 1)) return null;
-  return `Includes ${roadBonusText(view)} from starting on a road.`;
+  return t('ui.map.route.road', { bonus: roadBonusText(view) });
 }
 
 /**
@@ -731,9 +744,9 @@ export function routeTurnsText(steps: PathStep[], from: Hex, to: Hex): string {
   const turns = steps.at(-1)?.turn ?? 1;
   const straight = distance(from, to);
   const bend = steps.length > straight + 2
-    ? ` going round terrain or units: ${steps.length} tiles for ${straight} in a straight line, so it may turn away from the goal`
+    ? t('ui.map.route.bend', { steps: steps.length, straight })
     : '';
-  return `${turns} turn path${bend}.`;
+  return t('ui.map.route.turnPath', { n: turns, turns: counted(turns, t('ui.map.turns.one'), t('ui.map.turns.many'), t('ui.map.turns.few')), bend });
 }
 
 ;

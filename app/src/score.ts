@@ -8,7 +8,8 @@ import { teamTarget } from './gameSetup';
 import { HOLD_TURNS } from './victoryHold';
 import { buildTracks, type TeamTrack } from './vp';
 import { formatNumber } from './l10n/numbers';
-import { t } from './l10n';
+import { getLanguage, t } from './l10n';
+import { pluralWord } from './plural';
 
 
 export const SCORE_PARTS: readonly ScorePart[] = ['Cities', 'Buildings', 'Technologies', 'Citizens', 'Vp'];
@@ -23,15 +24,21 @@ export const LAST_TURNS_WARNING = 5;
 /** The turn the game ends on in a score game (a Blitz game's limit, from the rules file). */
 export const scoreTurnLimit = (): number => RULES.blitz.turnLimit;
 
-const WORDS: Record<ScorePart, [string, string]> = {
-  Cities: ['city', 'cities'], Buildings: ['building', 'buildings'], Technologies: ['technology', 'technologies'],
-  Citizens: ['population', 'population'], Vp: ['VP', 'VP'],
+const WORDS: Record<ScorePart, [string, string, string]> = {
+  Cities: ['ui.race.score.city', 'ui.race.score.cities', 'ui.race.score.cityFew'],
+  Buildings: ['ui.race.score.building', 'ui.race.score.buildings', 'ui.race.score.buildingFew'],
+  Technologies: ['ui.race.score.technology', 'ui.race.score.technologies', 'ui.race.score.technologyFew'],
+  Citizens: ['ui.race.score.population', 'ui.race.score.population', 'ui.race.score.population'],
+  Vp: ['ui.race.score.vp', 'ui.race.score.vp', 'ui.race.score.vp'],
 };
 /** "4 cities", "1 building", "19 population", "1 VP". */
-export const partLabel = (part: ScorePart, n: number): string => `${n} ${WORDS[part][n === 1 ? 0 : 1]}`;
+export const partLabel = (part: ScorePart, n: number): string => {
+  const [one, many, few] = WORDS[part];
+  return `${n} ${pluralWord(n, t(one), t(many), t(few))}`;
+};
 
 /** The VP sheet's name: a score game's sheet shows VP, not score, so it is not called the Score ledger. */
-export const ledgerName = (view: Pick<PlayerView, 'players'>): string => (isScoreGame(view) ? 'VP ledger' : 'Score ledger');
+export const ledgerName = (view: Pick<PlayerView, 'players'>): string => (isScoreGame(view) ? t('ui.race.ledger.vpLedger') : t('ui.race.ledger.scoreLedger'));
 
 export interface ScoreLine { part: ScorePart; count: number; points: number; label: string }
 export interface ScoreRow {
@@ -96,7 +103,10 @@ export function inScoreOrder<T extends { team: number }>(rows: T[], scores: Pick
 export const myScoreRow = (rows: ScoreRow[]): ScoreRow | undefined => rows.find((r) => r.isMine);
 
 const ORDINALS = ['th', 'st', 'nd', 'rd'];
-export const ordinal = (n: number): string => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ORDINALS[n % 10] ?? 'th'}`;
+export const ordinal = (n: number): string => {
+  if (getLanguage() === 'ru') return n >= 1 && n <= 8 ? t(`ui.race.page.rank${n}`) : t('ui.race.page.ordinal', { n });
+  return `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ORDINALS[n % 10] ?? 'th'}`;
+};
 export const thousands = (n: number): string => formatNumber(n);
 
 /** "1,240 · 2nd" for the chip. */

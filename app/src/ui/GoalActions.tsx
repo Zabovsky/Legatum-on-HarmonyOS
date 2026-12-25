@@ -25,7 +25,9 @@ import { RingMedallion } from './ringMedallion';
 import { closeTips, Tip } from './Tip';
 import { VpSeal } from './vpParts';
 import { useCoarsePointer } from './useCoarsePointer';
-import { verbFor } from '../plural';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
+import { diploVerb, turnsWord } from '../diploL10n';
 import './EndTurnConfirmation.css';
 import './goalActions.css';
 
@@ -33,6 +35,7 @@ const dialogFor = goalDialogFor;
 
 /** The race panel's own-goal action: what it is, what it scores, and the one button to take it. */
 export function GoalActionRow() {
+  useLanguage();
   const view = useGame((s) => (s.views ? s.views[s.seat] : null));
   const orders = useGame((s) => s.orders[s.seat] ?? []);
   const set = useGame((s) => s.set);
@@ -53,12 +56,12 @@ export function GoalActionRow() {
   const why = row.why, whyText = row.why;
   // Pausing the tomb or reopening the country scores nothing: those buttons carry no VP.
   const undoing = !row.scores;
-  const rule = st.kind === 'Sakoku' ? `Close the country for ${sakoku?.target ?? 30} turn ends to hold +${factionGoalVp(me.faction)} VP` : factionGoalRule(me.faction);
-  const terms = st.kind === 'Sakoku' ? 'Reopening loses the held VP' : factionGoalTerms(me.faction);
+  const rule = st.kind === 'Sakoku' ? t('ui.diplo.goal.sakokuRule', { turns: sakoku?.target ?? 30, vp: factionGoalVp(me.faction) }) : factionGoalRule(me.faction);
+  const terms = st.kind === 'Sakoku' ? t('ui.diplo.goal.reopenLoses') : factionGoalTerms(me.faction);
   // The button's hover carries everything the short window's one-line row leaves out: the rule, the reason it is blocked and the progress.
-  const how = st.kind === 'Tomb' ? 'build or pause; you confirm first, and it happens when the turn ends' : 'one action; you confirm first, and it happens when the turn ends';
+  const how = st.kind === 'Tomb' ? t('ui.diplo.goal.howTomb') : t('ui.diplo.goal.howOnce');
   const buttonTip = <><p>{rule}.</p>{whyText && <p>{whyText}</p>}{progress && <p>{progress}</p>}<p className="muted">{terms} · {how}.</p></>;
-  return <section className={`goal-action${st.ordered ? ' ordered' : ''}${why ? ' blocked' : ''}`} aria-label={`${goalName}: your faction goal`} data-goal-action={st.kind}>
+  return <section className={`goal-action${st.ordered ? ' ordered' : ''}${why ? ' blocked' : ''}`} aria-label={t('ui.diplo.goal.aria', { goal: goalName })} data-goal-action={st.kind}>
     <Tip as="div" className="goal-action-head" content={<><p>{rule}.</p><p className="muted">{terms} · {how}.</p></>}>
       <RingMedallion icon={goal.icon} tone={st.ordered || (st.kind === 'Tomb' && tomb?.tomb != null) ? 'gilt' : 'hollow'} size={28} />
       <h3>{goalName}</h3>
@@ -66,35 +69,36 @@ export function GoalActionRow() {
     </Tip>
     <Tip as="div" className="goal-action-btn-wrap" content={buttonTip}>
       {st.ordered
-        ? <button className="btn goal-action-btn" onClick={() => editOrders((o) => clearAction(o, st.kind))}>Cancel the order</button>
+        ? <button className="btn goal-action-btn" onClick={() => editOrders((o) => clearAction(o, st.kind))}>{t('ui.diplo.goal.cancel')}</button>
         : <button className="btn goal-action-btn" disabled={!!st.blocker} onClick={() => { closeTips(); set({ goalDialog: dialogFor(view, st.kind), goalDecisionSeen: { ...useGame.getState().goalDecisionSeen, [view.me]: true } }); }}>
           {/* One inline run, so a narrow button wraps "Build the Royal Tomb · +2 VP" as text, keeping "· +2 VP" whole. */}
-          <span>{label}{!undoing && <span className="goal-action-vp"> · +{factionGoalVp(me.faction)} VP</span>}</span>{!touch && <> <Kbd>G</Kbd></>}
+          <span>{label}{!undoing && <span className="goal-action-vp">{t('ui.diplo.goal.vp', { vp: factionGoalVp(me.faction) })}</span>}</span>{!touch && <> <Kbd>G</Kbd></>}
         </button>}
     </Tip>
     {sakoku && <SakokuMeter view={view} />}
     {tomb && <TombMeter view={view} />}
     {wild && <p className="goal-action-note goal-action-progress" data-testid="wild-progress">{progress}</p>}
     {se && <p className="goal-action-note goal-action-progress" data-testid="scorched-earth-progress">{progress}</p>}
-    {st.ordered && <p className="goal-action-note" role="status">Ordered: it happens when the turn ends.</p>}
+    {st.ordered && <p className="goal-action-note" role="status">{t('ui.diplo.goal.ordered')}</p>}
     {whyText && <p className="goal-action-why">{whyText}</p>}
   </section>;
 }
 
 /** Egypt's row once the tomb stands: where, and who holds it (a rival that took the city is named). */
 function TombStandingRow({ view, tomb }: { view: PlayerView; tomb: import('../types').GoalCityView }) {
+  useLanguage();
   const goal = FACTION_GOAL.Egypt, vp = factionGoalVp('Egypt');
   const held = tomb.holder === view.me;
-  const line = held ? `It stands in ${tomb.name}` : `${empireOfPlayer(view, tomb.holder)} ${verbFor(empireOfPlayer(view, tomb.holder), 'hold')} it in ${tomb.name}. Retake the city.`;
-  return <section className={`goal-action${held ? ' ordered' : ''}`} aria-label={`${goal.name}: your faction goal`} data-goal-action="Tomb" data-tomb-state={held ? 'held' : 'lost'}>
+  const line = held ? t('ui.diplo.goal.tombHeldLine', { city: tomb.name }) : t('ui.diplo.goal.tombLost', { who: empireOfPlayer(view, tomb.holder), verb: diploVerb(empireOfPlayer(view, tomb.holder), t('ui.diplo.goal.holdVerb'), t('ui.diplo.goal.holdOne'), t('ui.diplo.goal.holdMany')), city: tomb.name });
+  return <section className={`goal-action${held ? ' ordered' : ''}`} aria-label={t('ui.diplo.goal.aria', { goal: goal.name })} data-goal-action="Tomb" data-tomb-state={held ? 'held' : 'lost'}>
     <Tip as="div" className="goal-action-head" content={<><p>{factionGoalRule('Egypt')}.</p><p className="muted">{factionGoalTerms('Egypt')}.</p></>}>
       <RingMedallion icon={goal.icon} tone={held ? 'gilt' : 'hollow'} size={28} />
       <h3>{goal.name}</h3>
       <VpSeal vp={vp} />
     </Tip>
     <p className="goal-action-note goal-action-progress colonia-status" data-testid="tomb-standing">{line}</p>
-    <p className="goal-action-note colonia-compact" data-testid="tomb-standing-compact">{goal.name} · +{vp} VP: {held ? `it stands in ${tomb.name}` : line}</p>
-    <button className="link" onClick={() => useGame.getState().jumpTo(tomb.at)}>Show on map</button>
+    <p className="goal-action-note colonia-compact" data-testid="tomb-standing-compact">{held ? t('ui.diplo.goal.tombCompactHeld', { goal: goal.name, vp, city: tomb.name }) : t('ui.diplo.goal.tombCompactLost', { goal: goal.name, vp, line })}</p>
+    <button className="link" onClick={() => useGame.getState().jumpTo(tomb.at)}>{t('ui.diplo.goal.showMap')}</button>
   </section>;
 }
 
@@ -104,41 +108,45 @@ function TombStandingRow({ view, tomb }: { view: PlayerView; tomb: import('../ty
  * beside a paused bar a turns figure reads as a time estimate, so both show the count alone.
  */
 function GoalTurnsBar({ label, name, value, target, paused = false }: { label: string; name: string; value: number; target: number; paused?: boolean }) {
+  useLanguage();
   const left = Math.max(0, target - value);
   return <ProgressBar className="goal-action-bar" label={label} name={name} value={value} max={target} color="var(--gilt)"
-    amount={`${Math.min(value, target)}/${target}`} turns={value > 0 && !paused ? `${left} ${left === 1 ? 'turn' : 'turns'}` : undefined} tone={paused ? 'paused' : 'neutral'} />;
+    amount={`${Math.min(value, target)}/${target}`} turns={value > 0 && !paused ? turnsWord(left) : undefined} tone={paused ? 'paused' : 'neutral'} />;
 }
 
 /** Sakoku's countdown in the race panel's row: turns closed against the turns needed; once held, the one line says so. */
 function SakokuMeter({ view }: { view: PlayerView }) {
+  useLanguage();
   const g = view.faction_goal, s = view.actions!.sakoku!;
   if (!g) return null;
   return <div className="goal-action-sakoku" data-testid="sakoku-progress">
     {s.holding
       ? <span className="goal-action-note goal-action-progress">{g.label}</span>
-      : <GoalTurnsBar label={s.closed ? 'Turns closed' : 'Not closed yet'} name={`Sakoku: ${g.label}`} value={s.closed ? s.turns : 0} target={s.target} />}
+      : <GoalTurnsBar label={s.closed ? t('ui.diplo.goal.turnsClosed') : t('ui.diplo.goal.notClosed')} name={t('ui.diplo.goal.sakokuName', { label: g.label })} value={s.closed ? s.turns : 0} target={s.target} />}
   </div>;
 }
 
 /** Egypt's tomb count in the race panel's row: turns of work done against the turns needed (kept across a pause). */
 function TombMeter({ view }: { view: PlayerView }) {
-  const g = view.faction_goal, t = view.actions!.tomb!;
+  useLanguage();
+  const g = view.faction_goal, tomb = view.actions!.tomb!;
   if (!g) return null;
-  const standing = t.tomb !== null, paused = !standing && !t.working && t.turns > 0;
+  const standing = tomb.tomb !== null, paused = !standing && !tomb.working && tomb.turns > 0;
   return <>
     <div className="goal-action-sakoku" data-testid="tomb-progress">
       {standing
         ? <span className="goal-action-note goal-action-progress">{g.label}</span>
-        : <GoalTurnsBar label={paused ? 'Paused' : t.working ? 'Building' : 'Turns of work'} name={`The Royal Tomb: ${paused ? 'paused at ' : ''}${t.turns} of ${t.target} turns of work`}
-          value={t.turns} target={t.target} paused={paused} />}
+        : <GoalTurnsBar label={paused ? t('ui.diplo.goal.paused') : tomb.working ? t('ui.diplo.goal.building') : t('ui.diplo.goal.turnsWork')} name={t('ui.diplo.goal.tombName', { paused: paused ? t('ui.diplo.goal.pausedAt') : '', turns: tomb.turns, target: tomb.target })}
+          value={tomb.turns} target={tomb.target} paused={paused} />}
     </div>
     {/* The short window hides the bar above; a paused count still shows, since the top bar drops it while paused. */}
-    {paused && <p className="goal-action-note goal-compact" data-testid="tomb-compact">Paused at {t.turns} of {t.target} turns</p>}
+    {paused && <p className="goal-action-note goal-compact" data-testid="tomb-compact">{t('ui.diplo.goal.pausedCompact', { turns: tomb.turns, target: tomb.target })}</p>}
   </>;
 }
 
 /** Sparta's goal progress and a direct confirm for the first veteran ready to retire. */
 function RetireProgressRow({ view, orders }: { view: PlayerView; orders: readonly import('../types').Order[] }) {
+  useLanguage();
   const touch = useCoarsePointer();
   const me = view.players.find((p) => p.id === view.me);
   const r = view.actions?.retire;
@@ -149,25 +157,25 @@ function RetireProgressRow({ view, orders }: { view: PlayerView; orders: readonl
   const ready = r.veterans.filter((v) => !v.blocker && !pendingRetire(orders, v.unit)).length;
   // Retirements already ordered this turn show as outlined pips after the retired ones, so the order reads in place.
   const ordered = Math.min(r.veterans.filter((v) => pendingRetire(orders, v.unit)).length, Math.max(0, r.target - r.retired));
-  const retiredText = `${r.retired} of ${r.target} veterans retired`;
-  const pipsText = ordered ? `${retiredText}, ${ordered} more retiring with honour this turn` : retiredText;
-  const statusText = `${r.shrines.length ? `${r.shrines.length} Agoge ${r.shrines.length === 1 ? 'city' : 'cities'}` : 'no Agoge yet'} · ${r.veterans.length ? `${r.veterans.length} ${r.veterans.length === 1 ? 'veteran' : 'veterans'} at level ${r.level}+${ready ? `, ${ready} in place` : ''}` : `no veteran at level ${r.level} yet`}`;
+  const retiredText = t('ui.diplo.goal.retired', { n: r.retired, target: r.target });
+  const pipsText = ordered ? t('ui.diplo.goal.retiringMore', { text: retiredText, n: ordered }) : retiredText;
+  const statusText = `${r.shrines.length ? (r.shrines.length === 1 ? t('ui.diplo.goal.agogeOne') : t('ui.diplo.goal.agogeMany', { n: r.shrines.length })) : t('ui.diplo.goal.noAgoge')} · ${r.veterans.length ? t('ui.diplo.goal.vets', { vets: r.veterans.length === 1 ? t('ui.diplo.goal.vetOne') : t('ui.diplo.goal.vetMany', { n: r.veterans.length }), level: r.level, ready: ready ? t('ui.diplo.goal.inPlace', { n: ready }) : '' }) : t('ui.diplo.goal.noVet', { level: r.level })}`;
   const progressText = `${retiredText} · ${statusText}`;
-  const whyText = r.veterans.some((v) => !v.blocker) ? 'Every ready veteran is already retiring with honour this turn.' : r.veterans[0]?.blocker ?? (r.shrines.length ? `Promote a veteran to level ${r.level} and move it to an Agoge city.` : 'Build an Agoge and promote a veteran.');
-  return <section className="goal-action" aria-label={`${goal.name}: your faction goal`} data-goal-action="Retire">
-    <Tip as="div" className="goal-action-head" content={<><p>{factionGoalRule(me.faction)}.</p><p className="muted">{factionGoalTerms(me.faction)} · retire a veteran here or from its unit panel, in a city with an Agoge.</p></>}>
+  const whyText = r.veterans.some((v) => !v.blocker) ? t('ui.diplo.goal.already') : r.veterans[0]?.blocker ?? (r.shrines.length ? t('ui.diplo.goal.promoteMove', { level: r.level }) : t('ui.diplo.goal.buildAgoge'));
+  return <section className="goal-action" aria-label={t('ui.diplo.goal.aria', { goal: goal.name })} data-goal-action="Retire">
+      <Tip as="div" className="goal-action-head" content={<><p>{factionGoalRule(me.faction)}.</p><p className="muted">{factionGoalTerms(me.faction)} · {t('ui.diplo.goal.retireHere')}</p></>}>
       <RingMedallion icon={goal.icon} tone={r.retired ? 'gilt' : 'hollow'} size={28} />
       <h3>{goal.name}</h3>
       <VpSeal vp={factionGoalVp(me.faction)} />
     </Tip>
-    <Tip as="div" className="goal-action-btn-wrap" content={<><p>{factionGoalRule(me.faction)}.</p>{!readyVeteran && <p>{whyText}</p>}<p>{progressText}</p><p className="muted">{factionGoalTerms(me.faction)} · retire a veteran here or from its unit panel, in a city with an Agoge.</p></>}>
-      <button className="btn goal-action-btn" disabled={!readyVeteran} onClick={() => { if (readyVeteran) useGame.getState().set({ goalDecisionSeen: { ...useGame.getState().goalDecisionSeen, [view.me]: true }, goalDialog: 'RetireVeteran', goalDialogUnit: readyVeteran.unit }); }}>{ordered ? 'Retire another veteran' : 'Retire this veteran'} {!touch && <Kbd>G</Kbd>}</button>
+      <Tip as="div" className="goal-action-btn-wrap" content={<><p>{factionGoalRule(me.faction)}.</p>{!readyVeteran && <p>{whyText}</p>}<p>{progressText}</p><p className="muted">{factionGoalTerms(me.faction)} · {t('ui.diplo.goal.retireHere')}</p></>}>
+      <button className="btn goal-action-btn" disabled={!readyVeteran} onClick={() => { if (readyVeteran) useGame.getState().set({ goalDecisionSeen: { ...useGame.getState().goalDecisionSeen, [view.me]: true }, goalDialog: 'RetireVeteran', goalDialogUnit: readyVeteran.unit }); }}>{ordered ? t('ui.diplo.goal.retireAnother') : t('ui.diplo.goal.retireThis')} {!touch && <Kbd>G</Kbd>}</button>
     </Tip>
     {/* The retired count as a pip per veteran owed (the confirm draws the same track); the rest of the status below.
         Hovering the count or the pips says it in words. The short window hides the label and the pips, so the
         sentence also sits in a screen-reader line that only that layout shows. */}
     <div className="goal-pips-row" data-testid="retire-pips">
-      <span className="pbar-label">Veterans retired</span>
+      <span className="pbar-label">{t('ui.diplo.goal.veteransRetired')}</span>
       <Tip className="goal-pips-tip" content={<p>{pipsText}.</p>}>
         <span className="pbar-amount" aria-hidden="true">{Math.min(r.retired, r.target)}/{r.target}</span>
         <ol className="goal-pips is-mini" role="img" aria-label={pipsText}>
@@ -211,6 +219,7 @@ export function useGoalActionKey() {
 
 /** The confirm: what the action does, per city for the New Fire and the warbands, per receiver for the broadcast, the progress for a retirement, what it scores and what it costs. */
 export function GoalActionDialog() {
+  useLanguage();
   const kind = useGame((s) => s.goalDialog);
   const unitId = useGame((s) => s.goalDialogUnit);
   const view = useGame((s) => (s.views ? s.views[s.seat] : null));
@@ -252,7 +261,7 @@ export function GoalActionDialog() {
   const blocker = goalDialogBlocker(view, kind, unitId);
   const progress = retireProgress(view);
   const retireCity = retiree ? view.cities.find((c) => c.pos.q === retiree.pos.q && c.pos.r === retiree.pos.r) : undefined;
-  const retireName = retiree ? itemName({ kind: 'Unit', unit: retiree.kind }, me.faction) : 'veteran';
+  const retireName = retiree ? itemName({ kind: 'Unit', unit: retiree.kind }, me.faction) : t('ui.diplo.goal.veteran');
   const confirm = () => {
     set({ goalDialog: null, goalDialogUnit: null });
     const order = goalDialogOrder(view, kind, unitId);
@@ -277,112 +286,112 @@ export function GoalActionDialog() {
       <div className="war-prompt-main">
         <h2 id={title} className="war-prompt-head"><RingMedallion icon={goal.icon} tone="gilt" size={30} /><span>{heading}</span></h2>
         <p id={description}>{kind === 'Tomb'
-          ? <>While the work is on, none of your cities builds or grows. Gold and Science still come in, and you can still buy with Gold.{tomb!.turns > 0 && <> <b data-testid="tomb-count">{tomb!.turns} of {tomb!.target} turns</b> are already done.</>}{tombSite && <> It will stand in <b>{tombSite}</b>.</>}</>
+          ? <>{t('ui.diplo.goal.tombWork')}{tomb!.turns > 0 && <> <b data-testid="tomb-count">{t('ui.diplo.goal.tombDone', { turns: tomb!.turns, target: tomb!.target })}</b>{t('ui.diplo.goal.tombDoneRest')}</>}{tombSite && <>{t('ui.diplo.goal.tombStand')}<b>{tombSite}</b>.</>}</>
           : kind === 'TombPause'
-          ? <>Stop the work on the tomb. The count is kept: <b data-testid="tomb-count">{tomb!.turns} of {tomb!.target} turns</b> stay done.</>
+          ? <>{t('ui.diplo.goal.tombPause')}<b data-testid="tomb-count">{t('ui.diplo.goal.tombDone', { turns: tomb!.turns, target: tomb!.target })}</b>{t('ui.diplo.goal.tombStay')}</>
           : kind === 'Sakoku'
-          ? <>Take the vow of Sakoku, in public: every empire sees the closed country and its count.</>
+          ? <>{t('ui.diplo.goal.sakokuVow')}</>
           : kind === 'SakokuReopen'
-            ? <>Open the country again. You have been closed {Math.min(sakoku?.turns ?? 0, sakokuTurns)} of {sakokuTurns} turns{sakoku?.holding ? ' and hold the VP now' : ''}.</>
+            ? <>{t('ui.diplo.goal.sakokuOpen', { done: Math.min(sakoku?.turns ?? 0, sakokuTurns), need: sakokuTurns, hold: sakoku?.holding ? t('ui.diplo.goal.sakokuHold') : '' })}</>
             : kind === 'Swarm'
-          ? <>Offer {swarm!.population} population, one at a time from your biggest city, and every city keeps at least 1. Your borders shrink with your cities.</>
+          ? <>{t('ui.diplo.goal.swarmOffer', { n: swarm!.population })}</>
           : kind === 'ScorchedEarth' && se
-          ? <>Destroy every tile improvement your empire owns: <b data-testid="scorched-earth-count">{se.improvements} tile {se.improvements === 1 ? 'improvement' : 'improvements'}</b> will be destroyed{se.strategic_deposits > 0 ? <>, removing the improvement supply bonus from <b data-testid="scorched-earth-strategic">{se.strategic_deposits} strategic resource {se.strategic_deposits === 1 ? 'deposit' : 'deposits'}</b> until rebuilt</> : ''}.</>
+          ? <>{t('ui.diplo.goal.scorched')}<b data-testid="scorched-earth-count">{se.improvements === 1 ? t('ui.diplo.goal.improvementOne') : t('ui.diplo.goal.improvements', { n: se.improvements })}</b>{t('ui.diplo.goal.scorchedWill')}{se.strategic_deposits > 0 ? <>{t('ui.diplo.goal.scorchedBonus')}<b data-testid="scorched-earth-strategic">{se.strategic_deposits === 1 ? t('ui.diplo.goal.depositCountOne') : t('ui.diplo.goal.deposits', { n: se.strategic_deposits })}</b>{t('ui.diplo.goal.scorchedUntil')}</> : ''}.</>
           : kind === 'Broadcast'
-            ? <>Broadcast once: every empire outside your team gains {broadcast!.techs_each} free technologies of its own choice, at once.</>
+            ? <>{t('ui.diplo.goal.broadcast', { n: broadcast!.techs_each })}</>
             : kind === 'CallTheWild'
-              ? <>Raise a warband camp in the territory of {wildSites.length === 1 ? 'your city' : `each of ${wildSites.length} of your cities`}. You hold {vp} VP while every city you own has one.</>
-              : <>Retire this veteran: <b data-testid="retire-progress-line">{progress?.after} of {progress?.target}</b> toward {goal.name} (+{vp} VP). {retireName.charAt(0).toUpperCase()}{retireName.slice(1)}{retiree ? `, promotion level ${entry?.level}` : ''}{retireCity ? `, in ${retireCity.name}` : ''}.</>}</p>
-        {kind === 'RetireVeteran' && progress && <ol className="goal-pips" aria-label={`${progress.retired} of ${progress.target} veterans retired`}>
+              ? <>{wildSites.length === 1 ? t('ui.diplo.goal.wildOne', { vp }) : t('ui.diplo.goal.wildMany', { n: wildSites.length, vp })}</>
+              : <>{t('ui.diplo.goal.retireLine')}<b data-testid="retire-progress-line">{t('ui.diplo.goal.retireOf', { after: progress?.after, target: progress?.target })}</b>{t('ui.diplo.goal.toward', { goal: goal.name, vp })}{retireName.charAt(0).toUpperCase()}{retireName.slice(1)}{retiree ? t('ui.diplo.goal.promo', { level: entry?.level }) : ''}{retireCity ? t('ui.diplo.goal.inCity', { city: retireCity.name }) : ''}.</>}</p>
+        {kind === 'RetireVeteran' && progress && <ol className="goal-pips" aria-label={t('ui.diplo.goal.retired', { n: progress.retired, target: progress.target })}>
           {Array.from({ length: progress.target }, (_, i) => <li key={i} className={i < progress.retired ? 'done' : i === progress.retired ? 'next' : ''}>
-            {i < progress.retired ? 'Retired' : i === progress.retired ? 'This veteran' : 'To retire'}
+            {i < progress.retired ? t('ui.diplo.goal.retiredPip') : i === progress.retired ? t('ui.diplo.goal.thisVet') : t('ui.diplo.goal.toRetire')}
           </li>)}
         </ol>}
-        {closing && <table className="goal-rows tall" aria-label="What closing the country blocks" data-testid="sakoku-blocks">
-          <thead><tr><th scope="col">While closed</th><th scope="col">What it blocks</th></tr></thead>
+        {closing && <table className="goal-rows tall" aria-label={t('ui.diplo.goal.sakokuBlocks')} data-testid="sakoku-blocks">
+          <thead><tr><th scope="col">{t('ui.diplo.goal.whileClosed')}</th><th scope="col">{t('ui.diplo.goal.whatBlocks')}</th></tr></thead>
           <tbody>
-            <tr><th scope="row">War</th><td className="cost">You can&apos;t declare it. Wars on you are fought normally; you may make peace.</td></tr>
-            <tr><th scope="row">Alliances</th><td className="cost">You can&apos;t join one, and nobody can ally with you.</td></tr>
-            <tr><th scope="row">Tech diffusion</th><td className="cost">{diffusion.techs ? <>Technologies others know stop getting cheaper: {diffusion.techs} {diffusion.techs === 1 ? 'technology costs' : 'technologies cost'} <b>{diffusion.science} more Science</b>.</> : 'Technologies others know stop getting cheaper for you.'}</td></tr>
-            <tr><th scope="row">Foreign units</th><td className="cost">None may enter your land at Peace, couriers included. At war, they can.</td></tr>
+            <tr><th scope="row">{t('ui.diplo.goal.war')}</th><td className="cost">{t('ui.diplo.goal.warBlock')}</td></tr>
+            <tr><th scope="row">{t('ui.diplo.goal.alliances')}</th><td className="cost">{t('ui.diplo.goal.allianceBlock')}</td></tr>
+            <tr><th scope="row">{t('ui.diplo.goal.diffusion')}</th><td className="cost">{diffusion.techs ? <>{t('ui.diplo.goal.diffusionCost')}{diffusion.techs === 1 ? t('ui.diplo.goal.diffusionOne') : t('ui.diplo.goal.diffusionMany', { n: diffusion.techs })}<b>{t('ui.diplo.goal.moreScience', { n: diffusion.science })}</b>.</> : t('ui.diplo.goal.diffusionNone')}</td></tr>
+            <tr><th scope="row">{t('ui.diplo.goal.foreign')}</th><td className="cost">{t('ui.diplo.goal.foreignBlock')}</td></tr>
           </tbody>
         </table>}
-        {kind === 'Swarm' && <div className="new-fire-torches" aria-label={`${swarm!.population} torches, one for each population offered`}>
+        {kind === 'Swarm' && <div className="new-fire-torches" aria-label={t('ui.diplo.goal.torches', { n: swarm!.population })}>
           {Array.from({ length: swarm!.population }, (_, i) => <Icon key={i} name="goal-new-fire" size={16} />)}
         </div>}
-        {kind === 'Swarm' && <table className="goal-rows" aria-label="Population each city gives up">
-          <thead><tr><th scope="col">City</th><th scope="col">Population</th><th scope="col">Territory</th></tr></thead>
+        {kind === 'Swarm' && <table className="goal-rows" aria-label={t('ui.diplo.goal.popGive')}>
+          <thead><tr><th scope="col">{t('ui.diplo.goal.city')}</th><th scope="col">{t('ui.diplo.goal.population')}</th><th scope="col">{t('ui.diplo.goal.territory')}</th></tr></thead>
           <tbody>{rows.map((r) => <tr key={r.city.id}>
             <th scope="row">{r.city.name}</th>
             <td className="cost"><b>−{r.lost}</b> <span>{r.city.population} → {r.population}</span></td>
-            <td>{r.tiles.length ? <span className="cost">releases {r.tiles.length} {r.tiles.length === 1 ? 'tile' : 'tiles'}</span> : <span className="muted">keeps its land</span>}</td>
+            <td>{r.tiles.length ? <span className="cost">{t('ui.diplo.goal.releases', { tiles: r.tiles.length === 1 ? t('ui.diplo.goal.tileOne') : t('ui.diplo.goal.tiles', { n: r.tiles.length }) })}</span> : <span className="muted">{t('ui.diplo.goal.keepsLand')}</span>}</td>
           </tr>)}</tbody>
         </table>}
-        {kind === 'CallTheWild' && <table className="goal-rows" aria-label="The camp each city gets">
-          <thead><tr><th scope="col">City</th><th scope="col">Camp</th></tr></thead>
+        {kind === 'CallTheWild' && <table className="goal-rows" aria-label={t('ui.diplo.goal.campEach')}>
+          <thead><tr><th scope="col">{t('ui.diplo.goal.city')}</th><th scope="col">{t('ui.diplo.goal.camp')}</th></tr></thead>
           <tbody>
             {wildSites.map((r) => <tr key={r.city.id}>
               <th scope="row">{r.city.name}</th>
-              <td className="cost"><b>+1 camp</b> <span>{r.hexes} {r.hexes === 1 ? 'tile' : 'tiles'} out</span></td>
+              <td className="cost"><b>{t('ui.diplo.goal.plusCamp')}</b> <span>{t('ui.diplo.goal.tilesOut', { tiles: r.hexes === 1 ? t('ui.diplo.goal.tileOne') : t('ui.diplo.goal.tiles', { n: r.hexes }) })}</span></td>
             </tr>)}
-            {noRoom.map((c) => <tr key={c.id}><th scope="row">{c.name}</th><td><span className="muted">no free tile of its territory for a camp</span></td></tr>)}
+            {noRoom.map((c) => <tr key={c.id}><th scope="row">{c.name}</th><td><span className="muted">{t('ui.diplo.goal.noCampTile')}</span></td></tr>)}
           </tbody>
         </table>}
-        {kind === 'Tomb' && <table className="goal-rows" aria-label="What each city stops while the work is on">
-          <thead><tr><th scope="col">City</th><th scope="col">While the work is on</th></tr></thead>
+        {kind === 'Tomb' && <table className="goal-rows" aria-label={t('ui.diplo.goal.tombStops')}>
+          <thead><tr><th scope="col">{t('ui.diplo.goal.city')}</th><th scope="col">{t('ui.diplo.goal.whileWork')}</th></tr></thead>
           <tbody>{tombCities.map((c) => <tr key={c.id}>
             <th scope="row">{c.name}</th>
-            <td className="cost">{tombWaits(c) ? <>{itemName(tombWaits(c)!, me.faction)} waits · no growth</> : 'No growth'}</td>
+            <td className="cost">{tombWaits(c) ? t('ui.diplo.goal.waits', { item: itemName(tombWaits(c)!, me.faction) }) : t('ui.diplo.goal.noGrowth')}</td>
           </tr>)}</tbody>
         </table>}
-        {kind === 'Broadcast' && <ul className="goal-receivers" aria-label="Empires that receive technologies">
+        {kind === 'Broadcast' && <ul className="goal-receivers" aria-label={t('ui.diplo.goal.receivers')}>
           {receivers.map(({ id, p }) => {
             const hidden = unmetPlayer(view, id);
             return <li key={id} data-unmet={hidden ? 'true' : undefined}>
               {hidden
                 ? <span className="goal-receiver-unknown" aria-hidden="true">?</span>
                 : <PortraitRoundel faction={p.faction} size={30} color={playerColor(id)} />}
-              <span>{hidden ? 'Unknown empire' : empireOfPlayer(view, id)}</span>
+              <span>{hidden ? t('ui.diplo.goal.unknown') : empireOfPlayer(view, id)}</span>
             </li>;
           })}
         </ul>}
-        <div className="war-prompt-for-you"><span className="war-prompt-label">For you</span><ul className="for-you-list">
+        <div className="war-prompt-for-you"><span className="war-prompt-label">{t('ui.diplo.panel.forYou')}</span><ul className="for-you-list">
           {kind === 'Tomb'
-            ? <ForYouLine tone="gain"><Amount sign="+" n={vp} unit="VP" /> while you hold its city, once the tomb stands: {tombLeft} more {tombLeft === 1 ? 'turn' : 'turns'} of work.</ForYouLine>
+            ? <ForYouLine tone="gain"><Amount sign="+" n={vp} unit="VP" />{t('ui.diplo.goal.tombGain', { turns: turnsWord(tombLeft) })}</ForYouLine>
             : kind === 'TombPause'
-            ? <ForYouLine tone="gain">Your cities build and grow again when this turn ends.</ForYouLine>
+            ? <ForYouLine tone="gain">{t('ui.diplo.goal.pauseGain')}</ForYouLine>
             : kind === 'Sakoku'
-            ? <ForYouLine tone="gain"><Amount sign="+" n={vp} unit="VP" /> after {sakokuTurns} turns closed.</ForYouLine>
+            ? <ForYouLine tone="gain"><Amount sign="+" n={vp} unit="VP" />{t('ui.diplo.goal.sakokuGain', { turns: sakokuTurns })}</ForYouLine>
             : kind === 'SakokuReopen'
-              ? <ForYouLine tone="cost">{sakoku?.holding ? <><Amount sign="−" n={vp} unit="VP" /> now, and the </> : 'The '}{sakoku?.turns ?? 0} turns already closed are lost: closing again starts the count at zero.</ForYouLine>
+              ? <ForYouLine tone="cost">{sakoku?.holding ? <><Amount sign="−" n={vp} unit="VP" />{t('ui.diplo.goal.reopenCost', { vp: '', turns: sakoku?.turns ?? 0 })}</> : t('ui.diplo.goal.reopenCostNo', { turns: sakoku?.turns ?? 0 })}</ForYouLine>
               : kind === 'CallTheWild'
-            ? <ForYouLine tone="gain"><Amount sign="+" n={vp} unit="VP" />, held while every city has a camp ({wild!.with_camp} of {wild!.cities} do now) and lost the turn one is cleared. After this call, you wait {RULES.wildCooldownTurns} turns to call again.</ForYouLine>
+            ? <ForYouLine tone="gain"><Amount sign="+" n={vp} unit="VP" />{t('ui.diplo.goal.wildGain', { have: wild!.with_camp, cities: wild!.cities, cool: RULES.wildCooldownTurns })}</ForYouLine>
             : kind === 'RetireVeteran'
               ? <ForYouLine tone="gain">{progress && progress.after >= progress.target
-                ? <><Amount sign="+" n={vp} unit="VP" />, kept for good: this is the last veteran owed.</>
-                : <>{progress ? progress.target - progress.after : 0} more to retire for <Amount sign="+" n={vp} unit="VP" />, kept for good once the last is retired.</>}</ForYouLine>
-              : <ForYouLine tone="gain"><Amount sign="+" n={vp} unit="VP" />, kept for good. It is one action, and cannot be repeated.</ForYouLine>}
+                ? <><Amount sign="+" n={vp} unit="VP" />{t('ui.diplo.goal.lastVet')}</>
+                : <>{t('ui.diplo.goal.moreRetire', { n: progress ? progress.target - progress.after : 0 })}<Amount sign="+" n={vp} unit="VP" />{t('ui.diplo.goal.keptGood')}</>}</ForYouLine>
+              : <ForYouLine tone="gain"><Amount sign="+" n={vp} unit="VP" />{t('ui.diplo.goal.keptOnce')}</ForYouLine>}
           {kind === 'Swarm' && <>
-            <ForYouLine tone="cost">{rows.length} {rows.length === 1 ? 'city shrinks' : 'cities shrink'}: their yields and city strength fall with population{tiles ? `, and ${tiles} ${tiles === 1 ? 'tile' : 'tiles'} of territory return to the map` : ''}.</ForYouLine>
-            <ForYouLine tone="cost">Rivals will see a thin empire.</ForYouLine>
+            <ForYouLine tone="cost">{t('ui.diplo.goal.shrink', { cities: rows.length === 1 ? t('ui.diplo.goal.cityShrinks') : t('ui.diplo.goal.citiesShrink', { n: rows.length }), tiles: tiles ? t('ui.diplo.goal.tilesBack', { tiles: tiles === 1 ? t('ui.diplo.goal.tileOne') : t('ui.diplo.goal.tiles', { n: tiles }) }) : '' })}</ForYouLine>
+            <ForYouLine tone="cost">{t('ui.diplo.goal.thin')}</ForYouLine>
           </>}
           {kind === 'ScorchedEarth' && se && <>
-            <ForYouLine tone="cost">{se.improvements} tile {se.improvements === 1 ? 'improvement' : 'improvements'} destroyed (Farms, Mines, Quarries, Lumber Mills, Pastures, and Aquaculture).</ForYouLine>
-            {se.strategic_deposits > 0 && <ForYouLine tone="cost">{se.strategic_deposits} strategic {se.strategic_deposits === 1 ? 'deposit loses its' : 'deposits lose their'} supply bonus until rebuilt.</ForYouLine>}
+            <ForYouLine tone="cost">{t('ui.diplo.goal.destroyed', { imps: se.improvements === 1 ? t('ui.diplo.goal.improvementOne') : t('ui.diplo.goal.improvements', { n: se.improvements }) })}</ForYouLine>
+            {se.strategic_deposits > 0 && <ForYouLine tone="cost">{t('ui.diplo.goal.depositLose', { deps: se.strategic_deposits === 1 ? t('ui.diplo.goal.depositOne') : t('ui.diplo.goal.depositMany', { n: se.strategic_deposits }) })}</ForYouLine>}
           </>}
-          {kind === 'Tomb' && <ForYouLine tone="cost">{tombCities.length === 1 ? 'Your city stops' : `All ${tombCities.length} of your cities stop`} building and growing for {tombLeft} {tombLeft === 1 ? 'turn' : 'turns'}.</ForYouLine>}
-          {kind === 'Tomb' && <ForYouLine tone="note">You may pause at any time: the count is kept.</ForYouLine>}
-          {kind === 'TombPause' && <ForYouLine tone="cost">The tomb waits: {tombLeft} {tombLeft === 1 ? 'turn' : 'turns'} of work still to do.</ForYouLine>}
-          {kind === 'SakokuReopen' && <ForYouLine tone="gain">You can declare war and sign Alliances again, and technologies others know get cheaper for you again.</ForYouLine>}
-          {kind === 'Broadcast' && <ForYouLine tone="cost">Every rival learns {broadcast!.techs_each} technologies without paying for them: {receivers.length} {receivers.length === 1 ? 'empire' : 'empires'} are stronger for it.</ForYouLine>}
+          {kind === 'Tomb' && <ForYouLine tone="cost">{t('ui.diplo.goal.tombStop', { who: tombCities.length === 1 ? t('ui.diplo.goal.yourCityStops') : t('ui.diplo.goal.allCitiesStop', { n: tombCities.length }), turns: turnsWord(tombLeft) })}</ForYouLine>}
+          {kind === 'Tomb' && <ForYouLine tone="note">{t('ui.diplo.goal.mayPause')}</ForYouLine>}
+          {kind === 'TombPause' && <ForYouLine tone="cost">{t('ui.diplo.goal.tombWaits', { turns: turnsWord(tombLeft) })}</ForYouLine>}
+          {kind === 'SakokuReopen' && <ForYouLine tone="gain">{t('ui.diplo.goal.reopenGain')}</ForYouLine>}
+          {kind === 'Broadcast' && <ForYouLine tone="cost">{t('ui.diplo.goal.rivalsLearn', { n: broadcast!.techs_each, empires: receivers.length === 1 ? t('ui.diplo.goal.empireOne') : t('ui.diplo.goal.empires', { n: receivers.length }) })}</ForYouLine>}
           {kind === 'CallTheWild' && <>
-            <ForYouLine tone="gain">Barbarians don't attack the Celts.</ForYouLine>
-            {wildSites.length > 0 && <ForYouLine tone="cost">Feeding the warbands: <Amount sign="−" n={wildSites.length * RULES.celtsWarbandFeedGold} unit="Gold" /> a turn ({RULES.celtsWarbandFeedGold} for each new camp).</ForYouLine>}
-            <ForYouLine tone="cost">The tile a camp stands on, and any tile a barbarian unit holds, gives no yield.</ForYouLine>
-            <ForYouLine tone="cost">A rival that clears a camp takes the usual Gold and ends your VP. You get no Gold for clearing the camps you raised, and a city founded later has none until you call again.</ForYouLine>
+            <ForYouLine tone="gain">{t('ui.diplo.goal.barbarians')}</ForYouLine>
+            {wildSites.length > 0 && <ForYouLine tone="cost">{t('ui.diplo.goal.feed')}<Amount sign="−" n={wildSites.length * RULES.celtsWarbandFeedGold} unit="Gold" />{t('ui.diplo.goal.feedTurn', { n: RULES.celtsWarbandFeedGold })}</ForYouLine>}
+            <ForYouLine tone="cost">{t('ui.diplo.goal.campYield')}</ForYouLine>
+            <ForYouLine tone="cost">{t('ui.diplo.goal.campClear')}</ForYouLine>
           </>}
-          {kind === 'RetireVeteran' && retiree && <ForYouLine tone="cost">Your {retireName} (level {entry?.level}, {retiree.hp} health) leaves the army for good. It cannot be brought back, and the army is weaker by that veteran.</ForYouLine>}
-          <ForYouLine tone="note">It happens when the turn ends. Until then you can cancel it from {kind === 'RetireVeteran' ? 'the unit panel' : 'the Victory race'}.</ForYouLine>
+          {kind === 'RetireVeteran' && retiree && <ForYouLine tone="cost">{t('ui.diplo.goal.retireCost', { unit: retireName, level: entry?.level, hp: retiree.hp })}</ForYouLine>}
+          <ForYouLine tone="note">{t('ui.diplo.goal.happens', { where: kind === 'RetireVeteran' ? t('ui.diplo.goal.unitPanel') : t('ui.diplo.goal.victoryRace') })}</ForYouLine>
         </ul></div>
       </div>
     </div>
@@ -392,7 +401,7 @@ export function GoalActionDialog() {
         <span>{buttonLabel}{!touch && <> <Kbd>Return</Kbd></>}</span>
         {kind === 'Swarm' && totals && <CostChip id={chip} spends={[{ unit: 'population', amount: swarm!.population, from: totals.before, to: totals.after }]} />}
       </button>
-      <button className="btn" aria-label="Cancel" onClick={close}>Cancel{!touch && <> <Kbd>Esc</Kbd></>}</button>
+      <button className="btn" aria-label={t('ui.diplo.goal.cancelDlg')} onClick={close}>{t('ui.diplo.goal.cancelDlg')}{!touch && <> <Kbd>Esc</Kbd></>}</button>
     </div>
   </dialog>;
 }

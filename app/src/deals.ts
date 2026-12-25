@@ -5,7 +5,8 @@ import { isNoGoldPlayer } from './data';
 import { empireMembers } from './empires';
 import { STRATEGIC_RESOURCES } from './resources';
 import { goldAfterPurchases } from './ui/productionPurchases';
-import { verbFor } from './plural';
+import { diploVerb, treatyNounWord } from './diploL10n';
+import { t } from './l10n';
 import type { ActiveGptDeal, ActiveResourceDeal, GameAction, Order, PeaceProposal, PlayerId, PlayerView, Resource, ResourceTerm, TeamId, TreatyKind } from './types';
 import { formatNumber } from './l10n/numbers';
 
@@ -20,6 +21,8 @@ export const MAX_DEAL_RESOURCE = 99;
 export const GPT_DEAL_TURNS = 30;
 /** When a gift arrives, in one wording for the panel and the Guide (plain-language review of PR 184). */
 export const GIFT_ARRIVES = 'It arrives next turn, after this turn’s purchases.';
+/** The same sentence in the player's language, for the diplomacy panel and gifts. */
+export const giftArrivesText = (): string => t('ui.diplo.giftArrives');
 
 /** The stepper's step for lump-sum Gold. */
 export const DEAL_GOLD_STEP = 10;
@@ -74,11 +77,7 @@ export function withDealTerms(order: Order, gold: number, goldPerTurn = 0, resou
 }
 
 /** The treaty as a noun in a sentence: "Peace", "an Alliance", "Open Borders", "a Trade deal". */
-export const treatyNoun = (kind: TreatyKind | null | undefined): string =>
-  kind === 'Alliance' ? 'an Alliance'
-    : kind === 'OpenBorders' ? 'Open Borders'
-    : kind === 'Trade' ? 'a Trade deal'
-    : 'Peace';
+export const treatyNoun = (kind: TreatyKind | null | undefined): string => treatyNounWord(kind);
 
 /**
  * Gold already promised by queued orders: gifts, a Tribute (an Age card paid in Gold), offers we pay
@@ -142,10 +141,10 @@ export function offerGoldForecast(view: PlayerView, gold: number, orders: Order[
   if (g === 0) return null;
   const have = freeGold(view, orders);
   if (g > 0) return {
-    tone: 'cost', text: `You pay ${n(g)} Gold when they accept.`,
-    ...(g > have ? { error: `You have ${n(Math.max(0, have))} Gold, so offer at most ${n(Math.max(0, have))}.` } : {}),
+    tone: 'cost', text: t('ui.diplo.deals.payGold', { n: n(g) }),
+    ...(g > have ? { error: t('ui.diplo.deals.goldHave', { n: n(Math.max(0, have)) }) } : {}),
   };
-  return { tone: 'gain', text: `They pay you ${n(-g)} Gold when they accept.` };
+  return { tone: 'gain', text: t('ui.diplo.deals.theyPayGold', { n: n(-g) }) };
 }
 
 /**
@@ -156,18 +155,18 @@ export function offerGptForecast(view: PlayerView, goldPerTurn: number, orders: 
   const gpt = clampDealGpt(goldPerTurn);
   if (gpt === 0) return null;
   const cap = freeGpt(view, orders);
-  const spare = `You have ${cap} Gold a turn to spare.`;
+  const spare = t('ui.diplo.deals.gptSpare', { n: cap });
   if (gpt > 0) return {
-    tone: 'cost', text: `You pay ${gpt} Gold a turn for ${GPT_DEAL_TURNS} turns (${n(gpt * GPT_DEAL_TURNS)} total).${gpt > cap ? '' : ` ${spare}`}`,
+    tone: 'cost', text: `${t('ui.diplo.deals.payGpt', { gpt, turns: GPT_DEAL_TURNS, total: n(gpt * GPT_DEAL_TURNS) })}${gpt > cap ? '' : ` ${spare}`}`,
     ...(gpt > cap
       ? {
           error: cap === 0
-            ? 'You have no spare Gold income to promise.'
-            : `You have ${cap} Gold a turn to spare, so offer at most ${cap}.`,
+            ? t('ui.diplo.deals.noSpareGpt')
+            : t('ui.diplo.deals.gptOver', { n: cap }),
         }
       : {}),
   };
-  return { tone: 'gain', text: `They pay you ${-gpt} Gold a turn for ${GPT_DEAL_TURNS} turns (${n(-gpt * GPT_DEAL_TURNS)} total).` };
+  return { tone: 'gain', text: t('ui.diplo.deals.theyPayGpt', { gpt: -gpt, turns: GPT_DEAL_TURNS, total: n(-gpt * GPT_DEAL_TURNS) }) };
 }
 
 /** Active strategic resource leases between the viewer's team and `team`. */
@@ -292,14 +291,14 @@ export function offerResourcesForecast(
       const pending = pendingOutgoingResources(view, raw.resource);
       out.push({
         tone: 'cost',
-        text: `You supply ${amount} ${raw.resource} for ${RESOURCE_DEAL_TURNS} turns. You have ${cap} spare.`,
+        text: t('ui.diplo.deals.supply', { amount, resource: raw.resource, turns: RESOURCE_DEAL_TURNS, cap }),
         ...(amount > cap
           ? {
               error: cap === 0
                 ? (pending > 0
-                    ? `Your spare ${raw.resource} is already pledged in an open offer.`
-                    : `You have no spare ${raw.resource} to lease.`)
-                : `You have ${cap} spare ${raw.resource}, so offer at most ${cap}.`,
+                    ? t('ui.diplo.deals.sparePledged', { resource: raw.resource })
+                    : t('ui.diplo.deals.noSpare', { resource: raw.resource }))
+                : t('ui.diplo.deals.spareCap', { cap, resource: raw.resource }),
             }
           : {}),
       });
@@ -308,12 +307,12 @@ export function offerResourcesForecast(
       const theirCap = theirExportableResource(view, team, raw.resource);
       out.push({
         tone: 'gain',
-        text: `They supply ${want} ${raw.resource} for ${RESOURCE_DEAL_TURNS} turns.`,
+        text: t('ui.diplo.deals.theySupply', { want, resource: raw.resource, turns: RESOURCE_DEAL_TURNS }),
         ...(want > theirCap
           ? {
               error: theirCap === 0
-                ? `They have no spare ${raw.resource} to lease.`
-                : `They have ${theirCap} spare ${raw.resource}, so ask for at most ${theirCap}.`,
+                ? t('ui.diplo.deals.theyNoSpare', { resource: raw.resource })
+                : t('ui.diplo.deals.theySpareCap', { cap: theirCap, resource: raw.resource }),
             }
           : {}),
       });
@@ -322,8 +321,8 @@ export function offerResourcesForecast(
   if (active.length > 0 && !out.some((f) => f.error) && eligibleTeamRecipients(view, team, active).length === 0) {
     out.push({
       tone: 'cost',
-      text: 'No single empire on that team can supply all these resources: ask for fewer.',
-      error: 'No single empire on that team can supply all these resources: ask for fewer.',
+      text: t('ui.diplo.deals.oneEmpire'),
+      error: t('ui.diplo.deals.oneEmpire'),
     });
   }
   return out;
@@ -356,12 +355,12 @@ export function resourcesForViewer(
 /** Format non-zero lump-sum Gold, GPT, and/or strategic resource lease terms as a short phrase. */
 function formatTerms(lump: number, gpt: number, resources: { resource: string; amount: number }[] = []): string {
   const parts: string[] = [];
-  if (lump > 0) parts.push(`${lump} Gold`);
-  if (gpt > 0) parts.push(`${gpt} Gold a turn for ${GPT_DEAL_TURNS} turns`);
+  if (lump > 0) parts.push(t('ui.diplo.deals.goldPart', { n: lump }));
+  if (gpt > 0) parts.push(t('ui.diplo.deals.gptPart', { gpt, turns: GPT_DEAL_TURNS }));
   for (const r of resources) {
-    if (r.amount > 0) parts.push(`${r.amount} ${r.resource} for ${RESOURCE_DEAL_TURNS} turns`);
+    if (r.amount > 0) parts.push(t('ui.diplo.deals.resPart', { amount: r.amount, resource: r.resource, turns: RESOURCE_DEAL_TURNS }));
   }
-  return parts.join(' and ');
+  return parts.join(t('ui.diplo.deals.joinAnd'));
 }
 
 /**
@@ -373,17 +372,18 @@ export function incomingOfferHeadline(empire: string, p: Pick<PeaceProposal, 'go
   const res = p.resources ?? [];
   const offers = formatTerms(Math.max(0, g), Math.max(0, gpt), res.filter((r) => r.amount > 0));
   const asks = formatTerms(Math.max(0, -g), Math.max(0, -gpt), res.filter((r) => r.amount < 0).map((r) => ({ resource: r.resource, amount: -r.amount })));
-  const offer = verbFor(empire, 'offer'), ask = verbFor(empire, 'ask');
+  const offer = diploVerb(empire, 'offer', t('ui.diplo.deals.offerVerb'), t('ui.diplo.deals.offerVerbPl'));
+  const ask = diploVerb(empire, 'ask', t('ui.diplo.deals.askVerb'), t('ui.diplo.deals.askVerbPl'));
   if (p.kind === 'Trade') {
-    if (offers && asks) return `${empire} ${offer} ${offers} for ${asks}`;
-    if (offers) return `${empire} ${offer} ${offers}`;
-    if (asks) return `${empire} ${ask} ${asks}`;
-    return `${empire} ${offer} ${what}`;
+    if (offers && asks) return t('ui.diplo.deals.offerFor', { empire, verb: offer, offers, asks });
+    if (offers) return t('ui.diplo.deals.offerBare', { empire, verb: offer, offers });
+    if (asks) return t('ui.diplo.deals.askBare', { empire, verb: ask, asks });
+    return t('ui.diplo.deals.offerWhat', { empire, verb: offer, what });
   }
-  if (offers && asks) return `${empire} ${offer} ${what} and ${offers} for ${asks}`;
-  if (offers) return `${empire} ${offer} ${what} and ${offers}`;
-  if (asks) return `${empire} ${ask} ${asks} for ${what}`;
-  return `${empire} ${offer} ${what}`;
+  if (offers && asks) return t('ui.diplo.deals.offerWhatAndFor', { empire, verb: offer, what, offers, asks });
+  if (offers) return t('ui.diplo.deals.offerWhatAnd', { empire, verb: offer, what, offers });
+  if (asks) return t('ui.diplo.deals.askForWhat', { empire, verb: ask, asks, what });
+  return t('ui.diplo.deals.offerWhat', { empire, verb: offer, what });
 }
 
 /** A sent offer's Gold/GPT/resource line ("You pay 40 Gold if they accept."), or null without extra terms. */
@@ -392,9 +392,9 @@ export function sentOfferGold(p: Pick<PeaceProposal, 'gold' | 'gold_per_turn' | 
   const res = p.resources ?? [];
   const pays = formatTerms(Math.max(0, g), Math.max(0, gpt), res.filter((r) => r.amount > 0));
   const asks = formatTerms(Math.max(0, -g), Math.max(0, -gpt), res.filter((r) => r.amount < 0).map((r) => ({ resource: r.resource, amount: -r.amount })));
-  if (pays && asks) return `You pay ${pays} and ask them for ${asks} if they accept.`;
-  if (pays) return `You pay ${pays} if they accept.`;
-  if (asks) return `You ask them for ${asks}.`;
+  if (pays && asks) return t('ui.diplo.deals.sentPayAsk', { pays, asks });
+  if (pays) return t('ui.diplo.deals.sentPay', { pays });
+  if (asks) return t('ui.diplo.deals.sentAsk', { asks });
   return null;
 }
 
@@ -425,8 +425,8 @@ export function queuedGift(view: PlayerView, to: PlayerId, orders: Order[]): { p
 
 /** Why a queued gift arrives short: the Gold ordered against what is left for it. */
 export const giftShort = ({ promised, arrives }: { promised: number; arrives: number }): string => arrives === 0
-  ? 'Your other payments go first, so no Gold is left for this gift.'
-  : `Your other payments go first, so not all ${n(promised)} Gold arrives.`;
+  ? t('ui.diplo.deals.giftNone')
+  : t('ui.diplo.deals.giftShort', { n: n(promised) });
 
 /**
  * The forecast for a gift: what you keep and what the teammate has next turn (before either side's

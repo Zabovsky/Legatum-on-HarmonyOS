@@ -8,6 +8,7 @@ import { relationWith, sameDiplomaticAction, withoutOrdersTo } from './diplomacy
 import { empireMembers, headNamesIfMet, isTeamAlive, upkeepPrice, upkeepWaiver } from './empires';
 import { hiddenEmpire, OUTSTANDING, pendingOffer, pendingOfferReason, replacesText } from './offerStatus';
 import { STRATEGIC_RESOURCES } from './resources';
+import { t } from './l10n';
 import type { DealSuggestion, DiplomaticAction, Order, PlayerView, Relation, Resource, ResourceTerm, TeamId, TreatyKind } from './types';
 
 export type TradeSide = 'buy' | 'sell';
@@ -16,6 +17,8 @@ export type PaymentMode = 'lump' | 'gpt';
 /** Online Trade rows while the host's price is on its way, and when it never came. */
 export const ASKING_FOR_PRICE = 'Asking for a price…';
 export const NO_HOST_REPLY = 'No reply yet.';
+export const askingForPrice = () => t('ui.diplo.trade.asking');
+export const noHostReply = () => t('ui.diplo.trade.noHost');
 
 /** Currently tradeable treaty items in the Quick Deals Treaties grid, in player-facing order. */
 export const TRADE_TREATIES: readonly TreatyKind[] = ['OpenBorders', 'Peace', 'Alliance'];
@@ -59,7 +62,7 @@ export interface TradeRow {
 /** The upkeep that comes on top of a Gold price, or null. With no Gold either way the upkeep is the price itself, and only its waiver is left to say. */
 export const upkeepNote = (row: TradeRow): string | null =>
   (row.status !== 'willing' && row.status !== 'unaffordable') || !row.upkeep || row.gold === null ? null
-    : row.gold ? `You pay ${upkeepPrice(row.upkeep, row.waiver)}` : row.waiver ? row.waiver.replace(/^n/, 'N') : null;
+    : row.gold ? t('ui.diplo.trade.youPayUpkeep', { price: upkeepPrice(row.upkeep, row.waiver) }) : row.waiver ? row.waiver.replace(/^./, (c) => c.toUpperCase()) : null;
 
 /**
  * "What would it take?": whether this client can quote an AI's deal price. Local games ask the
@@ -122,9 +125,9 @@ function syntheticTradeAction(view: PlayerView, team: TeamId): DiplomaticAction 
   const met = view.diplomacy.met === undefined || view.diplomacy.met.includes(team);
   const outstanding = view.diplomacy.proposals != null && pendingOffer(view, team) !== undefined;
   const blocked_reason = !met
-    ? 'Not met yet.'
+    ? t('ui.diplo.trade.notMet')
     : !rel || rel.state === 'War'
-      ? 'At War: make Peace first.'
+      ? t('ui.diplo.trade.atWar')
       : outstanding
         ? OUTSTANDING
         : null;
@@ -153,7 +156,7 @@ export function joinWarText(action: DiplomaticAction | undefined, view: PlayerVi
   if (!action || action.order.type !== 'ProposeTreaty' || action.order.kind !== 'Alliance') return null;
   const you = [...new Set((action.new_wars ?? []).filter((w) => w.team === view.team).map((w) => w.enemy))];
   if (!you.length) return null;
-  return `Joins you to the war against ${headNamesIfMet(view, you).join(' and ')}`;
+  return t('ui.diplo.trade.joinWar', { names: headNamesIfMet(view, you).join(t('ui.diplo.terms.and')) });
 }
 
 /**
@@ -168,23 +171,23 @@ export function unavailableReason(view: PlayerView, team: TeamId, kind: TreatyKi
       ? pendingOfferReason(view, team, phone) ?? action.blocked_reason
       : action.blocked_reason;
   }
-  return 'Not available right now.';
+  return t('ui.diplo.trade.unavailable');
 }
 
 /** The treaty already holds, or the relation rules it out ("At War: make Peace first."); else null. */
 export function relationMisfit(view: PlayerView, team: TeamId, kind: TreatyKind, relation: Relation | undefined): string | null {
   if (kind === 'OpenBorders') {
-    if (relation?.state === 'Alliance') return 'Borders are already open through your Alliance.';
-    if (bordersOpen(view, team)) return 'Borders are already open.';
-    if (relation?.state === 'War') return 'At War: make Peace first.';
+    if (relation?.state === 'Alliance') return t('ui.diplo.trade.allianceOpen');
+    if (bordersOpen(view, team)) return t('ui.diplo.trade.alreadyOpen');
+    if (relation?.state === 'War') return t('ui.diplo.trade.atWar');
   } else if (kind === 'Peace') {
-    if (relation?.state === 'Alliance') return 'Already allied.';
-    if (relation?.state === 'Peace') return 'Already at Peace.';
+    if (relation?.state === 'Alliance') return t('ui.diplo.trade.alreadyAllied');
+    if (relation?.state === 'Peace') return t('ui.diplo.trade.alreadyPeace');
   } else if (kind === 'Alliance') {
-    if (relation?.state === 'Alliance') return 'Already allied.';
-    if (relation?.state === 'War') return 'At War: make Peace first.';
+    if (relation?.state === 'Alliance') return t('ui.diplo.trade.alreadyAllied');
+    if (relation?.state === 'War') return t('ui.diplo.trade.atWar');
   } else if (kind === 'Trade') {
-    if (relation?.state === 'War') return 'At War: make Peace first.';
+    if (relation?.state === 'War') return t('ui.diplo.trade.atWar');
   }
   return null;
 }
@@ -288,27 +291,27 @@ export function buildQuickTradeRows(
     const aiTarget = aiDealTarget(view, team);
 
     if (!aiTarget) {
-      return { ...row, status: 'human', reason: 'Human empire — negotiate directly.' };
+      return { ...row, status: 'human', reason: t('ui.diplo.trade.human') };
     }
 
     if (!canQuery) {
-      return { ...row, status: 'no_quotes', reason: 'Live quotes unavailable here.' };
+      return { ...row, status: 'no_quotes', reason: t('ui.diplo.trade.noQuotes') };
     }
 
     const quote = typeof client?.suggestDealGold === 'function'
       ? client.suggestDealGold(view.me, aiTarget.id, kind)
       : hostQuote!(aiTarget.id);
     if (!quote) {
-      return { ...row, status: 'no_quotes', reason: quote === null ? NO_HOST_REPLY : ASKING_FOR_PRICE };
+      return { ...row, status: 'no_quotes', reason: quote === null ? noHostReply() : askingForPrice() };
     }
     if (quote.unavailable) {
-      return { ...row, status: 'no_quotes', reason: 'Live quotes unavailable here.' };
+      return { ...row, status: 'no_quotes', reason: t('ui.diplo.trade.noQuotes') };
     }
     if (quote.no_answer) {
-      return { ...row, status: 'no_answer', reason: 'Would not answer right now.' };
+      return { ...row, status: 'no_answer', reason: t('ui.diplo.trade.noAnswer') };
     }
     if (!quote.acceptable) {
-      return { ...row, status: 'refused', reason: quote.reason ?? 'Would not accept right now.' };
+      return { ...row, status: 'refused', reason: quote.reason ?? t('ui.diplo.trade.wontAccept') };
     }
 
     const gold = clampDealGold(quote.gold);
@@ -320,7 +323,7 @@ export function buildQuickTradeRows(
         ...row,
         status: 'wont_pay',
         gold,
-        reason: gold === 0 ? 'Accepts for free.' : `Asks ${gold} Gold.`,
+        reason: gold === 0 ? t('ui.diplo.trade.free') : t('ui.diplo.trade.asksGold', { n: gold }),
       };
     }
 
@@ -333,7 +336,7 @@ export function buildQuickTradeRows(
         ...row,
         status: 'unaffordable',
         gold,
-        reason: `Need ${gold - Math.max(0, have)} more Gold (you have ${Math.max(0, have)}).`,
+        reason: t('ui.diplo.trade.needGold', { n: gold - Math.max(0, have), have: Math.max(0, have) }),
       };
     }
 
@@ -485,9 +488,9 @@ function describeReplacedTrade(o: Extract<Order, { type: 'ProposeTreaty' }>): st
   const res = o.resources ?? [];
   if (res.length === 1) {
     const r = res[0];
-    return `Replaces your queued ${r.amount > 0 ? 'sell' : 'buy'} ${r.resource} Trade offer`;
+    return t(r.amount > 0 ? 'ui.diplo.trade.replaceSell' : 'ui.diplo.trade.replaceBuy', { resource: r.resource });
   }
-  return 'Replaces your queued Trade offer';
+  return t('ui.diplo.trade.replaceTrade');
 }
 
 /**
@@ -556,7 +559,7 @@ export function buildResourceTradeRows(
         gpt: null,
         theirSpare,
         ourSpare,
-        reason: `They have not revealed ${resource} yet.`,
+        reason: t('ui.diplo.trade.notRevealed', { resource }),
         action,
         queuedOrder: undefined,
         canQuickOffer: false,
@@ -602,8 +605,8 @@ export function buildResourceTradeRows(
         theirSpare,
         ourSpare,
         reason: pending > 0
-          ? `Your spare ${resource} is already pledged in an open offer.`
-          : `Your spare ${resource} is already promised to another offer.`,
+          ? t('ui.diplo.trade.pledged', { resource })
+          : t('ui.diplo.trade.promisedRes', { resource }),
         action,
         queuedOrder: undefined,
         canQuickOffer: false,
@@ -640,11 +643,11 @@ export function buildResourceTradeRows(
     };
     const aiTarget = aiDealTargetForTerms(view, team, terms);
     if (!aiTarget) {
-      rows.push({ ...baseRow, status: 'human', gold: null, gpt: null, reason: 'Human empire — negotiate directly.' });
+      rows.push({ ...baseRow, status: 'human', gold: null, gpt: null, reason: t('ui.diplo.trade.human') });
       continue;
     }
     if (!canQuery) {
-      rows.push({ ...baseRow, status: 'no_quotes', gold: null, gpt: null, reason: 'Live resource quotes unavailable here.' });
+      rows.push({ ...baseRow, status: 'no_quotes', gold: null, gpt: null, reason: t('ui.diplo.trade.noResQuotes') });
       continue;
     }
 
@@ -652,20 +655,20 @@ export function buildResourceTradeRows(
       const cap = freeGpt(view, rest);
       const res = solveGptQuote(client!, view.me, aiTarget.id, terms, side, cap);
       if (res.status === 'no_quotes') {
-        rows.push({ ...baseRow, status: 'no_quotes', gold: null, gpt: null, reason: 'Live resource quotes unavailable here.' });
+        rows.push({ ...baseRow, status: 'no_quotes', gold: null, gpt: null, reason: t('ui.diplo.trade.noResQuotes') });
       } else if (res.status === 'no_answer') {
-        rows.push({ ...baseRow, status: 'no_answer', gold: null, gpt: null, reason: 'Would not answer right now.' });
+        rows.push({ ...baseRow, status: 'no_answer', gold: null, gpt: null, reason: t('ui.diplo.trade.noAnswer') });
       } else if (res.status === 'refused') {
-        rows.push({ ...baseRow, status: 'refused', gold: null, gpt: null, reason: side === 'sell' ? `Doesn’t need ${resource} right now.` : 'Would not sell right now.' });
+        rows.push({ ...baseRow, status: 'refused', gold: null, gpt: null, reason: side === 'sell' ? t('ui.diplo.trade.noNeed', { resource }) : t('ui.diplo.trade.wontSell') });
       } else if (res.status === 'wont_pay') {
-        rows.push({ ...baseRow, status: 'wont_pay', gold: 0, gpt: 0, reason: 'Won’t pay Gold a turn.' });
+        rows.push({ ...baseRow, status: 'wont_pay', gold: 0, gpt: 0, reason: t('ui.diplo.trade.wontPayGpt') });
       } else if (res.status === 'unaffordable') {
         rows.push({
           ...baseRow,
           status: 'unaffordable',
           gold: null,
           gpt: null,
-          reason: cap === 0 ? 'You have no spare Gold income to promise.' : `Need more than ${cap} Gold a turn.`,
+          reason: cap === 0 ? t('ui.diplo.deals.noSpareGpt') : t('ui.diplo.trade.needGpt', { n: cap }),
         });
       } else {
         rows.push({ ...baseRow, status: 'willing', gold: 0, gpt: res.gpt, reason: null, canQuickOffer: baseRow.canOpenDeal });
@@ -676,15 +679,15 @@ export function buildResourceTradeRows(
     // Lump Gold mode.
     const quote = client!.suggestTradeGold!(view.me, aiTarget.id, 'Trade', 0, terms);
     if (quote.unavailable) {
-      rows.push({ ...baseRow, status: 'no_quotes', gold: null, gpt: null, reason: 'Live resource quotes unavailable here.' });
+      rows.push({ ...baseRow, status: 'no_quotes', gold: null, gpt: null, reason: t('ui.diplo.trade.noResQuotes') });
       continue;
     }
     if (quote.no_answer) {
-      rows.push({ ...baseRow, status: 'no_answer', gold: null, gpt: null, reason: 'Would not answer right now.' });
+      rows.push({ ...baseRow, status: 'no_answer', gold: null, gpt: null, reason: t('ui.diplo.trade.noAnswer') });
       continue;
     }
     if (!quote.acceptable) {
-      rows.push({ ...baseRow, status: 'refused', gold: null, gpt: null, reason: side === 'sell' ? `Doesn’t need ${resource} right now.` : 'Would not sell right now.' });
+      rows.push({ ...baseRow, status: 'refused', gold: null, gpt: null, reason: side === 'sell' ? t('ui.diplo.trade.noNeed', { resource }) : t('ui.diplo.trade.wontSell') });
       continue;
     }
     const gold = clampDealGold(quote.gold);
@@ -697,7 +700,7 @@ export function buildResourceTradeRows(
           status: 'wont_pay',
           gold,
           gpt: 0,
-          reason: gold === 0 ? 'Won’t pay Gold.' : `Asks ${gold} Gold.`,
+          reason: gold === 0 ? t('ui.diplo.trade.wontPay') : t('ui.diplo.trade.asksGold', { n: gold }),
         });
       }
       continue;
@@ -711,7 +714,7 @@ export function buildResourceTradeRows(
         status: 'unaffordable',
         gold,
         gpt: 0,
-        reason: `Need ${gold - Math.max(0, have)} more Gold (you have ${Math.max(0, have)}).`,
+        reason: t('ui.diplo.trade.needGold', { n: gold - Math.max(0, have), have: Math.max(0, have) }),
       });
       continue;
     }

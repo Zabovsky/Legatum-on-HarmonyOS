@@ -36,7 +36,8 @@ import { wonderLostLine } from './wonderRace';
 import { renameSeats } from './buyCity';
 import { pluralName, pluralPeople, verbFor } from './plural';
 import { formatNumber } from './l10n/numbers';
-import { t } from './l10n';
+import { getLanguage, t } from './l10n';
+import { localizeCoreRefusal, plainProduceRefusal } from './orderRefuse';
 
 
 /** Core `MOVE_STOPPED_PREFIX`: the MoveBlocked reason that stops a move after repeated blocked turns. */
@@ -2238,12 +2239,16 @@ function formatEventLine(e: Event, ctx: ReportContext): ReportLine {
  */
 export function plainOrderError(message: string): string {
   const m = /^(?:Queue item \d+: )?(.+?) cannot produce (.+?): (.+)$/s.exec(message);
-  if (!m) return message;
+  if (!m) return getLanguage() === 'en' ? message : localizeCoreRefusal(message);
   const [, city, item, why] = m;
   // The commonest refusal, said in the fewest words: "Bern needs 4 population for Field Cannon (has 2)."
   const pop = POPULATION_GATE.exec(why);
-  if (pop) return `${city} needs ${pop[1]} population for ${item} (has ${pop[2]}).`;
-  return `${city} can't build ${item}: ${plainBlocker(why)}.`;
+  // English still runs through plainBlocker so the catalog line matches the old literal.
+  if (getLanguage() === 'en') {
+    if (pop) return `${city} needs ${pop[1]} population for ${item} (has ${pop[2]}).`;
+    return `${city} can't build ${item}: ${plainBlocker(why)}.`;
+  }
+  return plainProduceRefusal(city, item, why, pop);
 }
 
 const POPULATION_GATE = /^(?:\w[\w ]*? needs|Requires) population (\d+) \(currently (\d+)\)$/;

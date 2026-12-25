@@ -521,5 +521,39 @@
       "Pikeman": "Reisläufers",
       "Walls": "Alpine Redoubts"
     }
+  },
+  "resource": {
+    "Wheat": "Wheat",
+    "Cattle": "Cattle",
+    "Stone": "Stone",
+    "Copper": "Copper",
+    "Fish": "Fish",
+    "Iron": "Iron",
+    "Niter": "Niter",
+    "Coal": "Coal",
+    "Oil": "Oil",
+    "Silicon": "Silicon"
+  },
+  "resourceGen": {
+    "Wheat": "Wheat",
+    "Cattle": "Cattle",
+    "Stone": "Stone",
+    "Copper": "Copper",
+    "Fish": "Fish",
+    "Iron": "Iron",
+    "Niter": "Niter",
+    "Coal": "Coal",
+    "Oil": "Oil",
+    "Silicon": "Silicon"
+  },
+  "wonder": {
+    "MountFuji": "Mount Fuji",
+    "VictoriaFalls": "Victoria Falls",
+    "GrandCanyon": "Grand Canyon",
+    "GiantsCauseway": "Giant's Causeway",
+    "Uluru": "Uluru",
+    "HaLongBay": "Ha Long Bay",
+    "IguazuFalls": "Iguazu Falls",
+    "GreatBarrierReef": "Great Barrier Reef"
   }
 }

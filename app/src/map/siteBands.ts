@@ -4,6 +4,7 @@
 // from a site: the core's score carries its `band`.
 import { RULES } from '../data';
 import { SITE_BANDS, type SiteBand } from '../types';
+import { t } from '../l10n';
 
 export { SITE_BANDS };
 export type { SiteBand };
@@ -16,7 +17,7 @@ export const siteBandOf = (quality: number): SiteBand => SITE_BANDS[BAND_FLOORS.
 /** The quality range of a band, in the words the legend and the hover use. */
 export function bandRange(band: SiteBand): string {
   const i = SITE_BANDS.indexOf(band);
-  if (i === 0) return `under ${BAND_FLOORS[0]}`;
-  if (i === SITE_BANDS.length - 1) return `${BAND_FLOORS[i - 1]} or more`;
-  return `${BAND_FLOORS[i - 1]} to ${BAND_FLOORS[i] - 1}`;
+  if (i === 0) return t('ui.map.bandRange.under', { n: BAND_FLOORS[0] });
+  if (i === SITE_BANDS.length - 1) return t('ui.map.bandRange.orMore', { n: BAND_FLOORS[i - 1] });
+  return t('ui.map.bandRange.between', { from: BAND_FLOORS[i - 1], to: BAND_FLOORS[i] - 1 });
 }

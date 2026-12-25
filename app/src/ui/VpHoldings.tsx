@@ -13,19 +13,22 @@ import { tombChip, tombPublicLine, tombShort } from '../goalCities';
 import { possessiveName } from '../plural';
 import { empireVars } from './vpParts';
 import type { VpEmpire, VpModel, VpRow } from '../vpModel';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 import './vpHoldings.css';
 import './ageCard/ageCard.css';
 
 /** Whether a team still holds an original capital of its own: a star and the word, never colour alone. Public, like every row's VP. */
 export function CapitalChip({ row, nameOf }: { row: VpRow; nameOf: (e: VpEmpire) => string }) {
-  const who = row.isMine ? (row.members.length > 1 ? 'Your team' : 'You') : row.label;
-  const detail = row.members.length > 1 ? ` ${row.members.map((m) => `${nameOf(m)}: ${m.capitalStands ? 'standing' : 'fallen'}`).join('; ')}.` : '';
+  useLanguage();
+  const who = row.isMine ? (row.members.length > 1 ? t('ui.race.capitalChip.yourTeam') : t('ui.race.capitalChip.you')) : row.label;
+  const detail = row.members.length > 1 ? t('ui.race.capitalChip.detail', { list: row.members.map((m) => t('ui.race.capitalChip.member', { who: nameOf(m), state: m.capitalStands ? t('ui.race.capitalChip.standing') : t('ui.race.capitalChip.fallen') })).join('; ') }) : '';
   const title = row.capitalStands
-    ? `${who}: an original capital of its own still stands.${detail}`
-    : `${who}: every original capital of its own has been taken or destroyed, so it cannot win by holding the last capital unless it retakes one. It can still win by VP.`;
+    ? t('ui.race.capitalChip.standsTitle', { who, detail })
+    : t('ui.race.capitalChip.fallenTitle', { who });
   return <Tip hoverOnly content={title}><span className={`vhc-capital${row.capitalStands ? '' : ' fallen'}`} data-testid="capital-chip" data-team={row.team} data-stands={row.capitalStands ? 'true' : 'false'}
-    aria-label={`${who}: original capital ${row.capitalStands ? 'standing' : 'fallen'}`}>
-    <Star size={9} />{row.capitalStands ? 'Capital' : 'Capital fallen'}
+    aria-label={t('ui.race.capitalChip.aria', { who, state: row.capitalStands ? t('ui.race.capitalChip.standing') : t('ui.race.capitalChip.fallen') })}>
+    <Star size={9} />{row.capitalStands ? t('ui.race.capitalChip.capital') : t('ui.race.capitalChip.capitalFallen')}
   </span></Tip>;
 }
 
@@ -103,15 +106,15 @@ import { holdHeadline, holdWords } from '../raceView';
 /** One pip per turn of the hold: filled for turns held, empty for turns still to hold. */
 function HoldMeter({ row }: { row: VpRow }) {
   const h = row.hold!;
-  return <span className="vhc-hold-meter" role="progressbar" aria-label={`${row.label}: holds the target ${h.turnsHeld} of ${h.turnsNeeded} turns`} aria-valuemin={0} aria-valuemax={h.turnsNeeded} aria-valuenow={Math.min(h.turnsHeld, h.turnsNeeded)}>
+  return <span className="vhc-hold-meter" role="progressbar" aria-label={t('ui.race.holdStrip.meter', { who: row.label, held: h.turnsHeld, needed: h.turnsNeeded })} aria-valuemin={0} aria-valuemax={h.turnsNeeded} aria-valuenow={Math.min(h.turnsHeld, h.turnsNeeded)}>
     {Array.from({ length: h.turnsNeeded }, (_, i) => <i key={i} className={i < h.turnsHeld ? 'on' : ''} />)}
   </span>;
 }
 
 function holdSummary(view: PlayerView, row: VpRow) {
   const { sources, known, permanent } = holdBreakdown(view, row);
-  if (!known || !sources) return `Below ${row.target} VP to reset`;
-  return permanent ? `${sources.secured} VP kept for good` : `${lossToReset(row)} VP loss to reset`;
+  if (!known || !sources) return t('ui.race.holdStrip.below', { target: row.target });
+  return permanent ? t('ui.race.holdStrip.kept', { n: sources.secured }) : t('ui.race.holdStrip.loss', { n: lossToReset(row) });
 }
 
 /**
@@ -121,22 +124,23 @@ function holdSummary(view: PlayerView, row: VpRow) {
  */
 /** `named`: the headline carries the empire's name (a wide strip), instead of leaving it to the line under it. */
 export function HoldStrips({ view, model, limit = 2, named = false }: { view: PlayerView; model: VpModel; limit?: number; named?: boolean }) {
+  useLanguage();
   if (!model.holds.length) return null;
   const shown = model.holds.slice(0, limit);
-  return <div className="vhc-holds-list" role="group" aria-label="Teams holding their victory target">
+  return <div className="vhc-holds-list" role="group" aria-label={t('ui.race.holdStrip.group')}>
     {shown.map((row) => (
-      <div key={row.team} className={`vhc-hold ${row.isMine ? 'mine' : 'rival'}${row.hold!.left <= 2 ? ' last' : ''}`} role="status" aria-label={`${holdWords(row)}: holding ${row.vp} of ${row.target} VP`} style={empireVars(row.members[0])}>
+      <div key={row.team} className={`vhc-hold ${row.isMine ? 'mine' : 'rival'}${row.hold!.left <= 2 ? ' last' : ''}`} role="status" aria-label={t('ui.race.holdStrip.aria', { words: holdWords(row), vp: row.vp, target: row.target })} style={empireVars(row.members[0])}>
         <span className="vhc-hold-icon">{row.isMine ? <Star size={9} /> : <Icon name="ui-alert" size={12} className="ui-mark" />}</span>
         <span className="vhc-hold-text">
           <b>{named ? holdWords(row) : holdHeadline(row)}</b>
-          <small>{row.isMine || named ? `Holding ${row.vp} of ${row.target} VP` : `${row.label} · holding ${row.vp} of ${row.target} VP`}</small>
+          <small>{row.isMine || named ? t('ui.race.holdStrip.holding', { vp: row.vp, target: row.target }) : t('ui.race.holdStrip.holdingNamed', { who: row.label, vp: row.vp, target: row.target })}</small>
         </span>
         <HoldMeter row={row} />
         <button type="button" className="link vhc-reset" onClick={() => useGame.getState().set({ vpExpanded: true })}>
-          {holdSummary(view, row)} · See points
+          {t('ui.race.holdStrip.seePoints', { summary: holdSummary(view, row) })}
         </button>
       </div>
     ))}
-    {model.holds.length > shown.length && <div className="vhc-hold-more">+{model.holds.length - shown.length} more holding</div>}
+    {model.holds.length > shown.length && <div className="vhc-hold-more">{t('ui.race.holdStrip.more', { n: model.holds.length - shown.length })}</div>}
   </div>;
 }

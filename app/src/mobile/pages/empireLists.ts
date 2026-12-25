@@ -115,7 +115,7 @@ export function armyList(view: PlayerView, orders: Order[], errors: OrderError[]
   const upgradeOf = (air: boolean, id: number) => rowUpgrade(offers.get(`${air}-${id}`) ?? [], orders);
   const faction = view.players.find((p) => p.id === view.me)?.faction;
   const name = (kind: UnitKind) => itemName({ kind: 'Unit', unit: kind }, faction);
-  const at = (pos: { q: number; r: number }) => { const p = placeName(view, pos); return p && !/ of /.test(p) ? `In ${p}` : p; };
+  const at = (pos: { q: number; r: number }) => { const p = placeName(view, pos); return p && view.cities.some((c) => c.name === p) ? `In ${p}` : p; };
   const ground = view.units.filter((u) => u.owner === view.me).map((u): ArmyRow => ({
     id: u.id, air: false, kind: u.kind, name: name(u.kind), named: u.name ?? null, hp: u.hp, status: unitStatus(u, orders), where: at(u.pos), era: unitEraTier(u.kind), level: u.level ?? 0,
     upgrade: upgradeOf(false, u.id),

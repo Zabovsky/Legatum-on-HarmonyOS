@@ -21,6 +21,9 @@ import type { Faction, PlayerView, Resource, ResourceTerm, TeamId, TreatyKind } 
 import { Icon } from '../../../ui/index';
 import { PageNav, Portrait, TreatyMark } from './parts';
 import { formatNumber } from '../../../l10n/numbers';
+import { t } from '../../../l10n';
+import { useLanguage } from '../../../l10n/useLanguage';
+import { withPeople } from '../../../diploL10n';
 
 
 /** What would it take? and Use their price put Offer deal under the finger that tapped them: it ignores taps for this long after. */
@@ -32,6 +35,7 @@ export const firstSentences = (text: string, n = 2) => text.split(/(?<=[.!?])\s+
 export function DealPage({ view, team, kind, gold, gpt, resources, onClose }: {
   view: PlayerView; team: TeamId; kind?: TreatyKind | null; gold?: number; gpt?: number; resources?: ResourceTerm[]; onClose: () => void;
 }) {
+  useLanguage();
   const d = useDealDraft(view, team, { kind, gold, gpt, resources, phone: true });
   const name = dealName(view, team);
   const they = dealSubject(view, team);
@@ -55,7 +59,7 @@ export function DealPage({ view, team, kind, gold, gpt, resources, onClose }: {
   // Why an agreement can't be offered, once per reason: at War every one but Peace has the same.
   const whys = new Map<string, TreatyKind[]>();
   for (const k of kinds) if (k.why) whys.set(k.why, [...(whys.get(k.why) ?? []), k.kind]);
-  const whyLines = [...whys].map(([why, ks]) => (/^At War\b/.test(why) ? 'At War: make Peace first.' : `${ks.map(treatyLabel).join(', ')}: ${why}`));
+  const whyLines = [...whys].map(([why, ks]) => (why === t('ui.diplo.trade.atWar') || /^At War\b/.test(why) ? t('ui.diplo.trade.atWar') : `${ks.map(treatyLabel).join(', ')}: ${why}`));
   // Their price is more Gold than you have: What would it take? can't meet it, so it isn't shown.
   const short = d.overBudget && d.price !== null;
   const more = d.answer === 'more' && !short;
@@ -63,23 +67,23 @@ export function DealPage({ view, team, kind, gold, gpt, resources, onClose }: {
   const usePrice = d.deals && d.goldBoth && !d.engineBlocked && !short && d.answer === 'yes' && d.price !== null && clampDealGold(d.price) < d.gold;
   // Their yes reads green only while the offer can go: a forecast error (more Gold than you have) speaks instead.
   const verdict = d.verdict?.tone === 'yes' && d.blocked ? null : d.verdict;
-  const shortText = short ? `${they} want ${formatNumber(d.price!)} Gold from you; you have ${formatNumber(d.freeGold)}.` : null;
+  const shortText = short ? t('ui.diplo.deal.theyWant', { they, price: formatNumber(d.price!), have: formatNumber(d.freeGold) }) : null;
   const doomed = short || d.answer === 'no';
   const errors = [...new Set(d.forecasts.flatMap((f) => f.error ?? []))].slice(0, 2);
   const sent = d.action && !d.blocked;
   // What a screen reader hears on Offer deal: why it is quiet or greyed, then when it is sent and answered.
   const hint = [d.blocked ?? (doomed ? shortText ?? [d.verdict?.strong, d.verdict?.text].filter(Boolean).join(' ') : null),
-    sent && `Sent when you end the turn; ${name} answer within 3 turns. If they accept, it can start on turn ${d.action!.effective_turn}.`].filter(Boolean).join(' ');
+    sent && t('ui.diplo.deal.sentHint', { name, turn: d.action!.effective_turn })].filter(Boolean).join(' ');
   const definition = d.kind ? treatyDefinition(d.kind) : null;
   // A Peace says only what it ends, and that your other wars go on (the Guide names them).
   const peaceNote = d.action ? new Set(agreeLines(d.action, view).map((t) => t.text)) : new Set<string>();
   const consequences = d.consequences.filter((t) => !peaceNote.has(t.text));
   const otherWars = d.kind === 'Peace' && continuingWars(view, view.team, team).length > 0;
   const face = (t: TeamId): Faction | undefined => (t === view.team ? view.players.find((p) => p.id === view.me)?.faction : empireMembers(view, t)[0]?.faction);
-  return <section ref={page} tabIndex={-1} className="m-rpage m-deal" role="dialog" aria-label={`Deal with ${name}`} data-testid="deal-page" data-game-overlay="">
-    <PageNav title={`Deal with ${name}`} onBack={onClose} backLabel="Close the deal" />
+  return <section ref={page} tabIndex={-1} className="m-rpage m-deal" role="dialog" aria-label={t('ui.diplo.deal.dealWith', { name, with: withPeople(name) })} data-testid="deal-page" data-game-overlay="">
+    <PageNav title={t('ui.diplo.deal.dealWith', { name, with: withPeople(name) })} onBack={onClose} backLabel={t('ui.diplo.deal.close')} />
     <div className="m-vr-body">
-      <div className="m-chips m-dl-kinds" role="group" aria-label="Agreement">
+      <div className="m-chips m-dl-kinds" role="group" aria-label={t('ui.diplo.deal.agreement')}>
         {kinds.map(({ kind: k, why }) => <button key={k} type="button" className={`m-chip${d.kind === k ? ' on' : ''}`} aria-pressed={d.kind === k} disabled={!!why}
           data-testid={`deal-kind-${k}`} onClick={() => { d.setKind(k); feel.select(); }}>
           <TreatyMark kind={k} size={16} />{treatyLabel(k)}
@@ -88,17 +92,17 @@ export function DealPage({ view, team, kind, gold, gpt, resources, onClose }: {
       {whyLines.length > 0 && <p className="m-vr-why" data-testid="deal-kinds-why">{whyLines.join(' ')}</p>}
       {d.engineBlocked && !(atWar && whyLines.length && d.kind !== 'Peace') && <p className="m-vr-why" data-testid="deal-blocked">{d.engineBlocked}</p>}
       {d.deals ? <>
-        <Side title="You give" faction={face(view.team)} testId="deal-you-give" gold={Math.max(0, d.gold)} gpt={Math.max(0, d.gpt)} resources={d.ours} addable={d.ourAddable} goldForecast={d.goldForecast} gptForecast={d.gptForecast}
+        <Side title={t('ui.diplo.deal.youGive')} faction={face(view.team)} testId="deal-you-give" gold={Math.max(0, d.gold)} gpt={Math.max(0, d.gpt)} resources={d.ours} addable={d.ourAddable} goldForecast={d.goldForecast} gptForecast={d.gptForecast}
           onGold={d.gold < 0 || !d.goldBoth ? null : (n) => d.setGold(n)} onGpt={d.gpt < 0 || !d.goldBoth ? null : (n) => d.setGpt(n)} onResource={(r, n) => d.setResource(r, n)}
           startGold={Math.max(1, Math.min(50, d.freeGold))} startGpt={Math.max(1, Math.min(5, d.freeGpt))}
-          note={d.goldBoth ? `You have ${formatNumber(d.freeGold)} Gold to spend${d.freeGpt > 0 ? ` · +${d.freeGpt} a turn` : ''}` : undefined} />
-        <Side title={`${they} give`} faction={face(team)} testId="deal-they-give" gold={Math.max(0, -d.gold)} gpt={Math.max(0, -d.gpt)} resources={d.theirs} addable={d.theirAddable} goldForecast={d.goldForecast} gptForecast={d.gptForecast}
+          note={d.goldBoth ? `${t('ui.diplo.deal.haveGold', { n: formatNumber(d.freeGold) })}${d.freeGpt > 0 ? t('ui.diplo.deal.haveGpt', { n: d.freeGpt }) : ''}` : undefined} />
+        <Side title={t('ui.diplo.deal.theyGive', { they })} faction={face(team)} testId="deal-they-give" gold={Math.max(0, -d.gold)} gpt={Math.max(0, -d.gpt)} resources={d.theirs} addable={d.theirAddable} goldForecast={d.goldForecast} gptForecast={d.gptForecast}
           onGold={d.gold > 0 || !d.goldBoth ? null : (n) => d.setGold(-n)} onGpt={d.gpt > 0 || !d.goldBoth ? null : (n) => d.setGpt(-n)} onResource={(r, n) => d.setResource(r, -n)}
           startGold={50} startGpt={5} />
-      </> : <p className="m-vr-why">Gold trades are off in this game.</p>}
+      </> : <p className="m-vr-why">{t('ui.diplo.deal.tradesOff')}</p>}
       {d.kind && <div className="m-dl-explain">
         {definition && <p><b>{treatyLabel(d.kind)}:</b> {firstSentences(definition)}</p>}
-        {d.kind === 'Peace' && d.action && !d.action.blocked_reason && <p data-testid="deal-peace-scope">Ends only your war with {name}.{otherWars ? ' Your other wars continue.' : ''}</p>}
+        {d.kind === 'Peace' && d.action && !d.action.blocked_reason && <p data-testid="deal-peace-scope">{t('ui.diplo.deal.endsOnly', { name, with: withPeople(name) })}{otherWars ? t('ui.diplo.deal.otherWars') : ''}</p>}
         {d.joins && <p data-testid="join-war">{d.joins}.</p>}
         {consequences.length > 0 && <ul className="m-offer-terms">
           {consequences.map((t) => <li key={t.text} className={t.tone}><span aria-hidden="true">{t.tone === 'cost' ? '−' : t.tone === 'gain' ? '+' : '·'}</span>{t.text}</li>)}
@@ -111,15 +115,15 @@ export function DealPage({ view, team, kind, gold, gpt, resources, onClose }: {
         : verdict && <p className={`m-dl-verdict ${verdict.tone}`} role="status" data-testid="deal-verdict" data-verdict={verdict.tone === 'muted' ? undefined : verdict.tone}>
           {verdict.tone === 'yes' && <Icon name="ui-check" size={14} className="m-vr-check" />}
           {verdict.strong && <b>{verdict.strong} </b>}{verdict.text}
-          {verdict.retry && <> <button type="button" className="m-link" onClick={d.retry}>Ask again</button></>}
+          {verdict.retry && <> <button type="button" className="m-link" onClick={d.retry}>{t('ui.diplo.deal.askAgain')}</button></>}
         </p>}
       {errors.map((e) => <p key={e} className="m-dl-line error" role="alert" data-testid="deal-error">{e}</p>)}
-      {sent && !doomed && <p className="m-dl-when">If accepted, can start on turn {d.action!.effective_turn}.</p>}
+      {sent && !doomed && <p className="m-dl-when">{t('ui.diplo.deal.startTurn', { turn: d.action!.effective_turn })}</p>}
       <div className="m-vr-dock-row">
-        {usePrice && <button type="button" className="m-btn grow" data-testid="deal-use-price" onClick={takeIt}>Use their price</button>}
+        {usePrice && <button type="button" className="m-btn grow" data-testid="deal-use-price" onClick={takeIt}>{t('ui.diplo.deal.usePrice')}</button>}
         <button type="button" className={`m-btn grow${more || doomed || d.blocked ? '' : ' pri'}`} data-testid="deal-propose" disabled={!!d.blocked} aria-describedby="deal-hint" ref={offerButton}
-          onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }} onClick={offer}>Offer deal</button>
-        {d.deals && more && <button type="button" className="m-btn grow pri" data-testid="deal-suggest" onClick={takeIt}>What would it take?</button>}
+          onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }} onClick={offer}>{t('ui.diplo.deal.offerDeal')}</button>
+        {d.deals && more && <button type="button" className="m-btn grow pri" data-testid="deal-suggest" onClick={takeIt}>{t('ui.diplo.deal.whatTake')}</button>}
       </div>
       <span id="deal-hint" hidden>{hint}</span>
     </footer>
@@ -133,22 +137,23 @@ function Side({ title, faction, testId, gold, gpt, resources, addable, goldForec
   onGold: ((n: number) => void) | null; onGpt: ((n: number) => void) | null; onResource: (r: Resource, n: number) => void;
   startGold: number; startGpt: number; note?: string;
 }) {
+  useLanguage();
   const empty = gold <= 0 && gpt <= 0 && resources.length === 0;
   return <section className="m-dl-side" data-testid={testId} aria-label={title}>
     <h2 className="m-vr-sec m-dl-head"><Portrait faction={faction} size={28} />{title}</h2>
     <ul className="m-rows">
-      {gold > 0 && onGold && <Term label={`${title}: Gold`} unit="Gold" value={gold} max={MAX_DEAL_GOLD} step={DEAL_GOLD_STEP} forecast={goldForecast} onChange={onGold} />}
-      {gpt > 0 && onGpt && <Term label={`${title}: Gold a turn`} unit="Gold a turn" value={gpt} max={MAX_DEAL_GPT} step={DEAL_GPT_STEP} forecast={gptForecast} onChange={onGpt} />}
-      {resources.map((r) => <Term key={r.resource} label={`${title}: ${r.resource}`} unit={`${r.resource}, ${RESOURCE_DEAL_TURNS} turns`} value={r.amount} max={r.max} step={1}
+      {gold > 0 && onGold && <Term label={t('ui.diplo.deal.termGold', { title })} unit={t('ui.diplo.deal.gold')} value={gold} max={MAX_DEAL_GOLD} step={DEAL_GOLD_STEP} forecast={goldForecast} onChange={onGold} />}
+      {gpt > 0 && onGpt && <Term label={t('ui.diplo.deal.termGpt', { title })} unit={t('ui.diplo.deal.goldTurn')} value={gpt} max={MAX_DEAL_GPT} step={DEAL_GPT_STEP} forecast={gptForecast} onChange={onGpt} />}
+      {resources.map((r) => <Term key={r.resource} label={t('ui.diplo.deal.termRes', { title, resource: r.resource })} unit={t('ui.diplo.deal.resTurns', { resource: r.resource, turns: RESOURCE_DEAL_TURNS })} value={r.amount} max={r.max} step={1}
         resource={r.resource} forecast={r.forecast} onChange={(n) => onResource(r.resource, n)} />)}
-      {empty && <li className="m-dl-nothing">Nothing yet.</li>}
+      {empty && <li className="m-dl-nothing">{t('ui.diplo.deal.nothing')}</li>}
     </ul>
     {note && <p className="m-mut m-dl-note">{note}</p>}
     <div className="m-chips m-dl-add">
-      {gold <= 0 && onGold && <button type="button" className="m-chip" data-testid={`${testId}-add-gold`} onClick={() => { onGold(startGold); feel.select(); }}>+ Gold</button>}
-      {gpt <= 0 && onGpt && <button type="button" className="m-chip" onClick={() => { onGpt(startGpt); feel.select(); }}>+ Gold a turn</button>}
+      {gold <= 0 && onGold && <button type="button" className="m-chip" data-testid={`${testId}-add-gold`} onClick={() => { onGold(startGold); feel.select(); }}>{t('ui.diplo.deal.addGold')}</button>}
+      {gpt <= 0 && onGpt && <button type="button" className="m-chip" onClick={() => { onGpt(startGpt); feel.select(); }}>{t('ui.diplo.deal.addGpt')}</button>}
       {addable.map((r) => <button key={r.resource} type="button" className="m-chip" data-testid={`deal-add-${r.resource.toLowerCase()}`} onClick={() => { onResource(r.resource, 1); feel.select(); }}>
-        + {r.resource} ({r.spare} spare)
+        {t('ui.diplo.deal.addRes', { resource: r.resource, spare: r.spare })}
       </button>)}
     </div>
   </section>;
@@ -156,15 +161,16 @@ function Side({ title, faction, testId, gold, gpt, resources, addable, goldForec
 
 /** One term: what it is, − amount +, × to take it off the table (0 removes it), and what it means under it. */
 function Term({ label, unit, value, max, step, resource, forecast, onChange }: { label: string; unit: string; value: number; max: number; step: number; resource?: Resource; forecast?: DealForecast | null; onChange(n: number): void }) {
+  useLanguage();
   const art = resource ? resourceArtUrl(resource, 32) : null;
   return <li className="m-dl-term" data-testid="deal-term">
     <span className="m-dl-unit">{art ? <img src={art} alt="" width={20} height={20} /> : <Icon name="yield-gold" size={18} />}{unit}</span>
     <span className="m-stepper m-dl-stepper" role="group" aria-label={label}>
-      <button type="button" className="m-x" aria-label={`${step} less`} disabled={value <= 1} onClick={() => { onChange(Math.max(1, value - step)); feel.select(); }}><b>−</b></button>
+      <button type="button" className="m-x" aria-label={t('ui.diplo.deal.less', { n: step })} disabled={value <= 1} onClick={() => { onChange(Math.max(1, value - step)); feel.select(); }}><b>−</b></button>
       <b className="m-dl-amount" data-testid="deal-amount">{value}</b>
-      <button type="button" className="m-x" aria-label={`${step} more`} disabled={value >= max} onClick={() => { onChange(Math.min(max, value + step)); feel.select(); }}><b>+</b></button>
+      <button type="button" className="m-x" aria-label={t('ui.diplo.deal.more', { n: step })} disabled={value >= max} onClick={() => { onChange(Math.min(max, value + step)); feel.select(); }}><b>+</b></button>
     </span>
-    <button type="button" className="m-x m-dl-remove" aria-label={`Remove ${label}`} onClick={() => { onChange(0); feel.select(); }}><Icon name="ui-cross" size={14} /></button>
+    <button type="button" className="m-x m-dl-remove" aria-label={t('ui.diplo.deal.remove', { label })} onClick={() => { onChange(0); feel.select(); }}><Icon name="ui-cross" size={14} /></button>
     {forecast && <p className={`m-dl-line ${forecast.tone}`} data-testid="deal-forecast">{forecast.text}</p>}
   </li>;
 }

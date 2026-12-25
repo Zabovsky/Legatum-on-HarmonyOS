@@ -31,8 +31,9 @@ const UNIT_OF: Record<string, AmountUnit> = {
   Food: 'Food', Production: 'Production', Gold: 'Gold', Science: 'Science', VP: 'VP',
   Iron: 'Iron', Niter: 'Niter', Coal: 'Coal', Oil: 'Oil', Silicon: 'Silicon',
   Еда: 'Food', Производство: 'Production', Золото: 'Gold', Наука: 'Science',
+  Железо: 'Iron', Селитра: 'Niter', Уголь: 'Coal', Нефть: 'Oil', Кремний: 'Silicon',
 };
-const AMOUNT = /(?<![\w/.,\-–−+])([+−-]?)(\d[\d,]*(?:[–-]\d+|\/\d[\d,]*| → [+−-]?\d[\d,]*)?)[  ](Food|Production|Gold|Science|Еда|Производство|Золото|Наука|VP|Iron|Niter|Coal|Oil|Silicon)\b(?!-)/g;
+const AMOUNT = /(?<![\w/.,\-–−+])([+−-]?)(\d[\d,]*(?:[–-]\d+|\/\d[\d,]*| → [+−-]?\d[\d,]*)?)[  ](Food|Production|Gold|Science|Еда|Производство|Золото|Наука|VP|Iron|Niter|Coal|Oil|Silicon|Железо|Селитра|Уголь|Нефть|Кремний)(?![\p{L}\p{N}_]|-)/gu;
 
 /** Splits prose into plain text and amounts, in order. */
 export function splitAmounts(text: string | null | undefined): AmountSegment[] {

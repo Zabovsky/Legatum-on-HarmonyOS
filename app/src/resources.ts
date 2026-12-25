@@ -1,11 +1,14 @@
 // Map resources (G11 increment 1): display data exported from crates/core/src/resources.rs by
 // crates/ai/tests/ui_rules.rs, plus the words the UI uses for them. The core is authoritative.
-import { IMPROVEMENT_INFO, RULES, TECH_NAME, forgesName, itemName, pluralUnit } from './data';
+import { IMPROVEMENT_INFO, RULES, TECH_NAME, forgesName, improvementName, itemName, pluralUnit } from './data';
 import { improvementGain, improvementKindFor, improvementProductionBonusTech, improvementUpgradeYields } from './improvements';
 import { empireOfPlayer, PEOPLE_NAME } from './empires';
-import { possessiveName } from './plural';
+import { possessiveName, counted } from './plural';
 import { distance, hexAt } from './hex';
 import { terrainYields } from './settlement';
+import { getLanguage, t } from './l10n';
+import { displayName } from './l10n/display';
+import { peopleIsPlural, peopleName } from './l10n/people';
 import type { BuildingKind, Faction, Hex, ImprovementKind, PlayerView, Resource, ResourceClass, SupplyView, TechId, Terrain, TileView, UnitKind, Yields } from './types';
 
 export interface ResourceInfo {
@@ -23,7 +26,14 @@ export const STRATEGIC_RESOURCES = RULES.supply.strategic as unknown as Resource
 const ERA_RESOURCES = RULES.supply.eraResources as unknown as (Resource | null)[];
 /** The resource an era's new units and key building use; the last era's for any later one. */
 export const eraResource = (era0: number): Resource | null => ERA_RESOURCES[Math.max(0, Math.min(era0, ERA_RESOURCES.length - 1))];
-export const RESOURCE_INFO = RULES.resources as unknown as Record<Resource, ResourceInfo>;
+const RAW_RESOURCES = RULES.resources as unknown as Record<Resource, ResourceInfo>;
+/** English resource names from core. Parsers of engine phrases read these, never the catalog. */
+export const ENGINE_RESOURCE_NAME = Object.fromEntries(RESOURCES.map((r) => [r, RAW_RESOURCES[r].name])) as Record<Resource, string>;
+export const RESOURCE_INFO = Object.fromEntries(RESOURCES.map((r) => {
+  const info = { ...RAW_RESOURCES[r] };
+  Object.defineProperty(info, 'name', { enumerable: true, configurable: true, get: () => displayName('resource', r) });
+  return [r, info];
+})) as Record<Resource, ResourceInfo>;
 /** Deposits a technology makes visible on the map. Bonus resources are already visible. */
 export const revealedByTech = (tech: TechId): Resource[] => STRATEGIC_RESOURCES.filter((r) => RESOURCE_INFO[r].revealedBy === tech);
 /** Supply a known strategic deposit inside your borders gives, and what a Mine on it adds. */
@@ -35,31 +45,33 @@ export const STRATEGIC_SITE_VALUE: number = RULES.supply.strategicSiteValue;
 const UNIT_NEEDS = RULES.supply.unitNeeds as unknown as Partial<Record<UnitKind, Resource>>;
 const BUILDING_NEEDS = RULES.supply.buildingNeeds as unknown as Partial<Record<BuildingKind, Resource>>;
 
-/** Who needs each strategic resource, in the words a missing-resource alert uses ("your gunpowder units and Banks"). */
-export const RESOURCE_USERS: Partial<Record<Resource, string>> = {
-  Iron: 'your Classical and Medieval units, Forges and Universities',
-  Niter: 'your gunpowder units and Banks',
-  Coal: 'your Industrial units and Factories',
-  Oil: 'your Machine Age, World War and Modern units, aircraft, Stock Exchanges and Research Labs',
-  Silicon: 'your Future units',};
+export const resourceName = (r: Resource): string => displayName('resource', r);
+export const resourceGen = (r: Resource): string => displayName('resourceGen', r);
+const yieldWord = (k: keyof Yields): string => t(`ui.map.yield.${k}`);
 
 /** Who needs a resource, in the viewer's faction's building names. */
-export const resourceUsers = (resource: Resource, faction?: Faction | string): string | undefined => RESOURCE_USERS[resource]?.replace(/\bForges\b/, forgesName(faction as Faction | undefined));
+export const resourceUsers = (resource: Resource, faction?: Faction | string): string | undefined => {
+  const key = ({ Iron: 'usersIron', Niter: 'usersNiter', Coal: 'usersCoal', Oil: 'usersOil', Silicon: 'usersSilicon' } as const)[resource as 'Iron'];
+  if (!key) return undefined;
+  const line = t(`ui.map.resource.${key}`);
+  const forges = forgesName(faction as Faction | undefined);
+  return line.replace(/\bForges\b/, forges).replace(/Кузницы/, forges);
+};
 
 /** Plain language for the units and key building newly using this resource in the current era. */
 export function resourceUsersThisEra(resource: Resource, era: number, faction?: Faction | string): string {
   const forges = forgesName(faction as Faction | undefined);
   if (resource === 'Iron') return era === 1
-    ? `Phalangites, Composite Archers, Cataphracts, ${forges} and Siege`
-    : era === 2 ? `Pikemen, Crossbowmen, Knights, Universities, ${forges} and Siege`
-      : `${forges}, Universities, Siege and Iron units from earlier eras`;
-  if (resource === 'Niter') return era === 3 ? 'Musketmen, Arquebusiers, Cuirassiers and Banks' : 'Banks and gunpowder units from earlier eras';
-  if (resource === 'Coal') return era === 4 ? 'Riflemen, Field Cannons, Cavalry and Factories' : 'Factories and Industrial units from earlier eras';
-  if (resource === 'Oil') return era === 5 ? 'Trench Infantry, Howitzers, Early Tanks, Biplanes and Stock Exchanges'
-    : era === 6 ? 'Infantry, Artillery, Tanks, Fighters, Bombers, Stock Exchanges and Research Labs'
-      : era === 7 ? 'Mechanised Infantry, Rocket Artillery, Main Battle Tanks, Jet Fighters, Jet Bombers, Stock Exchanges and Research Labs' : 'Stock Exchanges, Research Labs and Oil units from earlier eras';
-  if (resource === ERA_RESOURCES[ERA_RESOURCES.length - 1]) return 'Hunter-Killers, Combat Drones, Autonomous Armour and Stealth aircraft';
-  return 'bonus Gold on a worked Copper tile';
+    ? t('ui.map.resource.eraIron1', { forges })
+    : era === 2 ? t('ui.map.resource.eraIron2', { forges })
+      : t('ui.map.resource.eraIronOther', { forges });
+  if (resource === 'Niter') return era === 3 ? t('ui.map.resource.eraNiter3') : t('ui.map.resource.eraNiterOther');
+  if (resource === 'Coal') return era === 4 ? t('ui.map.resource.eraCoal4') : t('ui.map.resource.eraCoalOther');
+  if (resource === 'Oil') return era === 5 ? t('ui.map.resource.eraOil5')
+    : era === 6 ? t('ui.map.resource.eraOil6')
+      : era === 7 ? t('ui.map.resource.eraOil7') : t('ui.map.resource.eraOilOther');
+  if (resource === ERA_RESOURCES[ERA_RESOURCES.length - 1]) return t('ui.map.resource.eraLast');
+  return t('ui.map.resource.eraCopper');
 }
 
 /** The building tiers that use supply, lowest era first (core `SUPPLY_TIERS`; also the order of `SupplyUser`). */
@@ -70,26 +82,31 @@ export const isStrategic = (r: Resource): boolean => RESOURCE_INFO[r].class === 
 /** The supply a unit uses while it exists (Pikeman: Iron). */
 export const unitNeed = (u: UnitKind): Resource | null => UNIT_NEEDS[u] ?? null;
 
-const YIELD_WORD: [keyof Yields, string][] = [
-  ['food', 'Food'],
-  ['production', 'Production'],
-  ['gold', 'Gold'],
-  ['science', 'Science'],
-];
+const YIELD_KEYS_ORDER: (keyof Yields)[] = ['food', 'production', 'gold', 'science'];
 
 /** "Uses 1 Iron" */
-export const needText = (r: Resource): string => `Uses 1 ${RESOURCE_INFO[r].name}`;
+export const needText = (r: Resource): string => t('ui.map.resource.uses', { name: resourceName(r) });
 
-/** "an Iron", "a Coal". */
-export const withArticle = (name: string): string => `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;
+/** "an Iron", "a Coal". Russian names take no article. */
+export const withArticle = (name: string): string => {
+  if (getLanguage() === 'ru') return name;
+  return t(/^[AEIOU]/.test(name) ? 'ui.map.resource.articleAn' : 'ui.map.resource.articleA', { name });
+};
 
 /** The improvement a deposit of this resource takes, named by the data ("Mine", "Oil Well"; core `improvements::kind_for`). */
-const worksName = (r: Resource): string => IMPROVEMENT_INFO[improvementKindFor(r)].name;
+const worksName = (r: Resource): string => improvementName(improvementKindFor(r)) || IMPROVEMENT_INFO[improvementKindFor(r)].name;
 
 /** The same with its article: "a Mine", "an Oil Well", or "Fishing Boats". */
 export const aWorks = (r: Resource): string => {
   const name = worksName(r);
-  return name.endsWith('s') ? name : withArticle(name);
+  return name.endsWith('s') || getLanguage() === 'ru' ? name : withArticle(name);
+};
+
+const engineWorksName = (r: Resource): string => IMPROVEMENT_INFO[improvementKindFor(r)].name;
+const engineArticle = (name: string): string => `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;
+const engineAWorks = (r: Resource): string => {
+  const name = engineWorksName(r);
+  return name.endsWith('s') ? name : engineArticle(name);
 };
 
 /**
@@ -101,10 +118,16 @@ export const aWorks = (r: Resource): string => {
 export const supplyPerDeposit = (faction?: string): number => SUPPLY_PER_DEPOSIT * (faction === 'Germany' ? 2 : 1);
 export const supplyPerMine = (faction?: string): number => SUPPLY_PER_MINE * (faction === 'Germany' ? 2 : 1);
 
+/** English shortage fix, for parsers of the engine's refusal. */
+export function engineFixClause(r: Resource, any: boolean, faction?: string): string {
+  const name = ENGINE_RESOURCE_NAME[r];
+  if (!any) return `Bring ${engineArticle(name)} deposit inside your borders.`;
+  return `Bring another ${name} deposit inside your borders, or build ${engineAWorks(r)} on one for +${supplyPerMine(faction)} ${name}.`;
+}
+
 export function fixClause(r: Resource, any: boolean, faction?: string): string {
-  const name = RESOURCE_INFO[r].name;
-  if (!any) return `Bring ${withArticle(name)} deposit inside your borders.`;
-  return `Bring another ${name} deposit inside your borders, or build ${aWorks(r)} on one for +${supplyPerMine(faction)} ${name}.`;
+  if (!any) return t('ui.map.resource.fixNone', { deposit: getLanguage() === 'ru' ? resourceGen(r) : withArticle(resourceName(r)), gen: resourceGen(r) });
+  return t('ui.map.resource.fixAny', { name: resourceName(r), gen: resourceGen(r), works: aWorks(r), n: supplyPerMine(faction) });
 }
 
 /**
@@ -118,16 +141,16 @@ export function levyUntil(view: Pick<PlayerView, 'players' | 'me'>, s: Pick<Supp
 }
 
 /** In place of the shortage fix while a Levy holds the supply: "The Levy takes all your Coal until turn 170." */
-export const levyClause = (r: Resource, until: number): string => `The Levy takes all your ${RESOURCE_INFO[r].name} until turn ${until}.`;
+export const levyClause = (r: Resource, until: number): string => t('ui.map.resource.levy', { name: resourceName(r), until });
 
 /** How much of a supply is at work: everything that wants it, less what is idle. */
 export const supplyAtWork = (s: SupplyView): number => s.used.total - (s.idle?.length ?? 0);
 
 /** The yield a resource's improvement adds, named: "Production" for Iron. */
-export const bonusYieldName = (r: Resource): string => YIELD_WORD.filter(([k]) => RESOURCE_INFO[r].bonus[k]).map(([, w]) => w).join(' and ');
+export const bonusYieldName = (r: Resource): string => YIELD_KEYS_ORDER.filter((k) => RESOURCE_INFO[r].bonus[k]).map((k) => yieldWord(k)).join(t('ui.map.and'));
 
 /** "1 building or unit is idle", "3 buildings or units are idle". */
-export const idleCountText = (n: number): string => (n === 1 ? '1 building or unit is idle' : `${n} buildings or units are idle`);
+export const idleCountText = (n: number): string => (n === 1 ? t('ui.map.resource.idleOne') : t('ui.map.resource.idleMany', { n }));
 
 /** An idle building or unit named by the core's label ("Forge in Bern", "Pikeman"), with the tile that shows it. */
 export interface IdleEntry { label: string; hex: Hex | null }
@@ -198,7 +221,7 @@ export function usedEntries(view: PlayerView, s: SupplyView): UsedEntry[] {
       taken.add(`a${a.id}`);
       targets.push({ kind: 'air', id: a.id, hex: hangar.pos });
     }
-    return { label: `${count === 1 ? unitName : pluralUnit(unitName)}${siege ? ' with Siege' : ''}`, count, idle: idleOf(base.replace(/ ×\d+$/, '')), targets };
+    return { label: `${count === 1 ? unitName : pluralUnit(unitName)}${siege ? t('ui.map.resource.withSiege') : ''}`, count, idle: idleOf(base.replace(/ ×\d+$/, '')), targets };
   });
 }
 
@@ -212,7 +235,9 @@ export function heldEntries(view: PlayerView, s: SupplyView): UsedEntry[] {
 }
 
 /** "Each deposit inside your borders supplies 2 Iron, 3 with a Mine." (3 with an Oil Well for Oil.) */
-export const supplyRuleText = (r: Resource, faction?: string): string => `Each ${RESOURCE_INFO[r].name} deposit inside your borders supplies ${supplyPerDeposit(faction)} ${RESOURCE_INFO[r].name}, ${supplyPerDeposit(faction) + supplyPerMine(faction)} with ${aWorks(r)}.`;
+export const supplyRuleText = (r: Resource, faction?: string): string => t('ui.map.resource.supplyRule', {
+  name: resourceName(r), gen: resourceGen(r), n: supplyPerDeposit(faction), withMine: supplyPerDeposit(faction) + supplyPerMine(faction), works: aWorks(r),
+});
 
 /**
  * The tile card's benefits for a resource, one short line each: what it gives the tile's improvement
@@ -223,13 +248,17 @@ export const supplyRuleText = (r: Resource, faction?: string): string => `Each $
 export function resourceBenefitLines(r: Resource, known: readonly TechId[], faction?: string, watching = false, holder?: string): string[] {
   const info = RESOURCE_INFO[r];
   const gain = nileYields(faction, improvementGain(r, known));
-  const bonus = YIELD_WORD.filter(([k]) => gain[k]).map(([k, word]) => `+${gain[k]} ${word}`).join(', ');
-  const lines = bonus ? [`${bonus} with ${aWorks(r)}`] : info.class === 'Strategic' ? [] : [emptyBonusLine(r, faction, watching)];
+  const bonus = YIELD_KEYS_ORDER.filter((k) => gain[k]).map((k) => `+${gain[k]} ${yieldWord(k)}`).join(', ');
+  const lines = bonus ? [t('ui.map.resource.withWorks', { bonus, works: aWorks(r) })] : info.class === 'Strategic' ? [] : [emptyBonusLine(r, faction, watching)];
   if (info.class === 'Strategic') {
-    lines.push(`Supplies ${supplyPerDeposit(faction)} ${info.name} inside ${!watching ? 'your' : holder ? possessiveName(holder) : 'an empire’s'} borders, ${supplyPerDeposit(faction) + supplyPerMine(faction)} with ${aWorks(r)}`);
+    lines.push(t('ui.map.resource.supplies', {
+      n: supplyPerDeposit(faction), name: info.name, gen: resourceGen(r),
+      whose: !watching ? t('ui.map.resource.your') : holder ? possessiveName(holder) : t('ui.map.resource.anEmpire'),
+      withMine: supplyPerDeposit(faction) + supplyPerMine(faction), works: aWorks(r),
+    }));
     // What the resource is for, so a first-time player can tell Niter from Coal by the card alone.
     const users = resourceUsers(r, faction);
-    if (users) lines.push(`Used by ${watching ? users.replace(/^your /, '') : users}`);
+    if (users) lines.push(t('ui.map.resource.usedBy', { users: watching ? users.replace(/^your /, '').replace(/^ваши /, '') : users }));
   }
   return lines;
 }
@@ -237,14 +266,14 @@ export function resourceBenefitLines(r: Resource, known: readonly TechId[], fact
 /** Why a resource gives this faction nothing to build: Egypt has no Production, the Inca use no Gold (core `improvements::gives_nothing`). */
 function emptyBonusLine(r: Resource, faction?: string, watching = false): string {
   // Steam Power gives every Mine +1 Production, so a Copper Mine is worth building for the Inca from then on.
-  if (faction === 'Inca') return r === 'Copper' ? `Nothing to build here until ${TECH_NAME.SteamPower}: the Inca use no Gold` : 'Nothing to build here: the Inca use no Gold';
-  return `Nothing to build here: ${watching ? 'Egypt has' : 'you have'} no Production`;
+  if (faction === 'Inca') return r === 'Copper' ? t('ui.map.resource.incaCopper', { tech: TECH_NAME.SteamPower }) : t('ui.map.resource.incaGold');
+  return t('ui.map.resource.egyptProd', { who: watching ? t('ui.map.resource.egyptHas') : t('ui.map.resource.youHave') });
 }
 
 /** "Coal: revealed by Machine Tools" for strategic resources the viewer can't see yet. */
 export const revealHint = (r: Resource): string => {
   const tech = RESOURCE_INFO[r].revealedBy;
-  return `${RESOURCE_INFO[r].name}: revealed by ${tech ? TECH_NAME[tech] : 'no technology'}`;
+  return t('ui.map.resource.reveal', { name: RESOURCE_INFO[r].name, tech: tech ? TECH_NAME[tech] : t('ui.map.resource.noTech') });
 };
 
 const ZERO: Yields = { food: 0, production: 0, gold: 0, science: 0 };
@@ -313,14 +342,14 @@ export function depositHolders(view: Pick<PlayerView, 'tiles' | 'players' | 'me'
   const holders = new Set<number>();
   let held = 0, unclaimed = 0;
   let nearest: Hex | null = null, nearestUnclaimed: Hex | null = null;
-  view.tiles.forEach((t, i) => {
-    if (t.resource !== resource || !t.explored) return;
+  view.tiles.forEach((tile, i) => {
+    if (tile.resource !== resource || !tile.explored) return;
     const hex = hexAt(i, view.width);
-    if (t.owner === null) {
+    if (tile.owner === null) {
       unclaimed++;
       if (!nearestUnclaimed || away(hex) < away(nearestUnclaimed)) nearestUnclaimed = hex;
-    } else if (t.owner !== view.me && view.players.find((p) => p.id === t.owner)?.team !== team) {
-      held++; holders.add(t.owner);
+    } else if (tile.owner !== view.me && view.players.find((p) => p.id === tile.owner)?.team !== team) {
+      held++; holders.add(tile.owner);
     } else return;
     if (!nearest || away(hex) < away(nearest)) nearest = hex;
   });
@@ -329,22 +358,28 @@ export function depositHolders(view: Pick<PlayerView, 'tiles' | 'players' | 'me'
 
 const PEOPLES = new Set(Object.values(PEOPLE_NAME));
 /** An empire named in a sentence: peoples take "the" (the Mongols, the Celts), countries and cities do not (Switzerland, Athens). */
-export const withThe = (name: string): string => (PEOPLES.has(name.split(' · ')[0]) ? `the ${name}` : name);
+export const withThe = (name: string): string => {
+  if (getLanguage() === 'ru') return peopleName(name);
+  return PEOPLES.has(name.split(' · ')[0]) ? t('ui.map.resource.thePeople', { name }) : name;
+};
 
 /** "Switzerland holds", "The Mongols hold", "Byzantium and the Celts hold": who holds something, in a sentence. */
 export function empireHolds(names: readonly string[]): string {
   const list = listEmpires(names);
-  const plural = names.length > 1 || PEOPLES.has(names[0].split(' · ')[0]);
-  return `${list.replace(/^./, (c) => c.toUpperCase())} ${plural ? 'hold' : 'holds'}`;
+  const plural = names.length > 1 || PEOPLES.has(names[0].split(' · ')[0]) || (getLanguage() === 'ru' && peopleIsPlural(names[0]));
+  const headed = `${list.replace(/^./, (c) => c.toUpperCase())}`;
+  return t(plural ? 'ui.map.resource.holdsMany' : 'ui.map.resource.holdsOne', { list: headed });
 }
 
 /** "the Mongols", "the Mongols and Switzerland", "the Mongols, the Celts and Sparta": empires in a sentence. */
 export function listEmpires(names: readonly string[]): string {
   const named = names.map(withThe);
-  return named.length < 2 ? named.join('') : `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`;
+  return named.length < 2 ? named.join('') : t('ui.map.resource.listAnd', { head: named.slice(0, -1).join(', '), last: named[named.length - 1] });
 }
 
 /** The strategic resources you lack: revealed to you and none supplied, or some of what needs it idle for want of it. */
 export function lackedResources(supply: readonly SupplyView[] | undefined): Set<Resource> {
   return new Set((supply ?? []).filter((s) => s.revealed && (s.supplied.total === 0 || (s.idle?.length ?? 0) > 0)).map((s) => s.resource));
 }
+
+export const tilesWord = (n: number): string => counted(n, t('ui.map.tiles.one'), t('ui.map.tiles.many'), t('ui.map.tiles.few'));

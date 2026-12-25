@@ -33,6 +33,8 @@ import { sameOrderContext, type TapOrder } from './tapOrders';
 import { clearTouch, setTapPreview, useMapTouch } from './mapTouch';
 import type { useMapLens } from './useMapLens';
 import type { useAirPicker, usePlacePicker } from './tilePickers';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 
 type State = ReturnType<typeof useGame.getState>;
 type Hover = { hex: Hex };
@@ -286,43 +288,45 @@ export function MapCards({ preview, view, orders, ownSel, seat, mode, hover, anc
   useEffect(() => () => useForecastAim.setState({ aim: null }), []);
 
   // A later-turn attack only confirms an order; a unit city fire destroys before anyone moves gets no Confirm button (#1632 item 19).
+  useLanguage();
   const confirmVerb = aim === 'ranged' ? 'attack' : pathAttack && activePreview ? ((reachTurnsAt(activePreview.target) ?? 1) > 1 ? 'order' : 'attack') : 'move';
+  const confirmWord = t(confirmVerb === 'attack' ? 'ui.map.cards.confirmAttack' : confirmVerb === 'order' ? 'ui.map.cards.confirmOrder' : 'ui.map.cards.confirmMove');
   const confirmButton = activePreview && !previewPeace && !previewDoomed && (
-    <div className="touch-card-foot"><button className="btn primary confirm-order" disabled={!!blockedShot} title={blockedShot ?? undefined} onClick={() => confirmOrder(activePreview)}>Confirm {confirmVerb}</button></div>
+    <div className="touch-card-foot"><button className="btn primary confirm-order" disabled={!!blockedShot} title={blockedShot ?? undefined} onClick={() => confirmOrder(activePreview)}>{t('ui.map.cards.confirm', { verb: confirmWord })}</button></div>
   );
 
   return (
     <>
     {touchInfo && view && !shellForecast && (
-      <section ref={inspectorRef} className={`map-touch-card at-${touchInfo.placement}`} data-settlement={!!inspectedSite} data-overlay-slot="map-preview" aria-label={touchInfo.context ? 'Tile actions' : 'Destination preview'}>
+      <section ref={inspectorRef} className={`map-touch-card at-${touchInfo.placement}`} data-settlement={!!inspectedSite} data-overlay-slot="map-preview" aria-label={touchInfo.context ? t('ui.map.cards.tileActions') : t('ui.map.cards.destPreview')}>
         <div className="touch-card-content">
         <div className="map-touch-head">
           {/* Attacks name their target ("Attack Sunken India"), never raw coordinates. */}
-          <b>{inspectedSite && !activePreview ? 'Place for a city' : (() => {
+          <b>{inspectedSite && !activePreview ? t('ui.map.cards.placeForCity') : (() => {
             // An order names where it goes: "Attack Sparta's Archer", "Move to Bern", "Move to 3 tiles E of Bern".
             const target = activePreview && (aim === 'ranged' || pathAttack || previewPeace) ? forecastTargetName(view, touchInfo.hex) : null;
             const place = placeName(view, touchInfo.hex);
-            if (!activePreview) return place ?? 'Tile';
-            if (aim === 'ranged') return `Ranged strike ${target ?? place ?? 'here'}`;
+            if (!activePreview) return place ?? t('ui.map.cards.tile');
+            if (aim === 'ranged') return t('ui.map.cards.rangedStrike', { target: target ?? place ?? t('ui.map.cards.here') });
             // No attack this turn (a later-turn attack, or a unit city fire destroys first): the title promises none (#1632).
-            if (pathAttack && !previewPeace && (previewDoomed || (reachTurnsAt(activePreview.target) ?? 1) > 1)) return `Move toward ${target ?? place ?? 'here'}`;
+            if (pathAttack && !previewPeace && (previewDoomed || (reachTurnsAt(activePreview.target) ?? 1) > 1)) return t('ui.map.cards.moveToward', { target: target ?? place ?? t('ui.map.cards.here') });
             // A War that starts next turn (on an ally) allows no attack now: the title names the unit, not an attack.
             if (previewPeace && warQueuedLater(view, orders ?? [], previewPeace.team)) {
               const d = defenderAt(view, touchInfo.hex);
               return d.unit && (!d.city || d.unit.military) ? `${possessiveName(empireTitle(view, previewPeace.team))} ${d.name}` : d.name;
             }
-            if (pathAttack || previewPeace) return `Attack ${target ?? place ?? 'here'}`;
-            return place ? `Move to ${place}` : 'Move here';
+            if (pathAttack || previewPeace) return t('ui.map.cards.attack', { target: target ?? place ?? t('ui.map.cards.here') });
+            return place ? t('ui.map.cards.moveTo', { place }) : t('ui.map.cards.moveHere');
           })()}</b>
-          <button className="btn quiet" aria-label="Close tile actions" onClick={clearTouch}>Close</button>
+          <button className="btn quiet" aria-label={t('ui.map.cards.closeTile')} onClick={clearTouch}>{t('ui.map.cards.close')}</button>
         </div>
-        {inspectedSite && <div className="settlement-details" aria-label="Settlement suitability"><SettlementDetails faction={view?.players.find((p) => p.id === view.me)?.faction} key={`${inspectedSite.pos.q},${inspectedSite.pos.r}`} site={inspectedSite} /></div>}
+        {inspectedSite && <div className="settlement-details" aria-label={t('ui.map.cards.suitability')}><SettlementDetails faction={view?.players.find((p) => p.id === view.me)?.faction} key={`${inspectedSite.pos.q},${inspectedSite.pos.r}`} site={inspectedSite} /></div>}
         {siteAt(touchInfo.hex) && ownSel && isReadyFounder(view, ownSel) && !activePreview && !hexEq(ownSel.pos, touchInfo.hex) && <div className="settle-preview"><button className="btn primary" onClick={() => {
           setTapPreview({ unit: ownSel.id, seat, turn: view.turn, mode, target: touchInfo.hex });
-        }}>Preview move to this site</button></div>}
+        }}>{t('ui.map.cards.previewSite')}</button></div>}
         {activePreview && previewPeace && <>
           <p className="peace-hint-text">{peaceHintText(nameIfMet(view, previewPeace.team), relationWith(view, previewPeace.team)?.state === 'Alliance', warQueuedLater(view, orders ?? [], previewPeace.team))}</p>
-          {!warQueuedLater(view, orders ?? [], previewPeace.team) && <div className="touch-card-foot"><button className="btn primary confirm-order" onClick={() => confirmOrder(activePreview)}>Declare War…</button></div>}
+          {!warQueuedLater(view, orders ?? [], previewPeace.team) && <div className="touch-card-foot"><button className="btn primary confirm-order" onClick={() => confirmOrder(activePreview)}>{t('ui.map.cards.declareWar')}</button></div>}
         </>}
         {activePreview && !previewPeace && <>
           {/* The forecast's headline sits where you confirm; its full breakdown follows below. */}
@@ -330,13 +334,13 @@ export function MapCards({ preview, view, orders, ownSel, seat, mode, hover, anc
           {aim !== 'ranged' && routeWarningAt(activePreview.target) && <p className={isCalmRouteNote(routeWarningAt(activePreview.target)) ? 'route-note' : 'route-warning'} role={isCalmRouteNote(routeWarningAt(activePreview.target)) ? undefined : 'alert'} data-testid="route-warning">{routeWarningAt(activePreview.target)}</p>}
           {settlePreviewBlocker && <p className="route-warning" role="status" data-testid="settle-preview-blocker">{settlePreviewBlocker}</p>}
           {/* A unit the city fire destroys before anyone moves gets no path promise (the warning above says why). */}
-          {(blockedShot || !previewDoomed) && <p>{blockedShot ?? (aim === 'ranged' ? `Range ${ownSel?.range}` : pathInfo?.unreachable ? 'No known path to this tile.' : `${pathInfo?.steps && ownSel && previewTarget ? [routeTurnsText(pathInfo.steps, ownSel.pos, previewTarget), roadBonusNote(view, pathInfo.steps, ownSel.pos, ownSel.max_moves, ownSel)].filter(Boolean).join(' ') : '1 turn path.'} Orders resolve when everyone is ready.`)}</p>}
+          {(blockedShot || !previewDoomed) && <p>{blockedShot ?? (aim === 'ranged' ? t('ui.map.cards.range', { n: ownSel?.range ?? 0 }) : pathInfo?.unreachable ? t('ui.map.cards.noPath') : `${pathInfo?.steps && ownSel && previewTarget ? [routeTurnsText(pathInfo.steps, ownSel.pos, previewTarget), roadBonusNote(view, pathInfo.steps, ownSel.pos, ownSel.max_moves, ownSel)].filter(Boolean).join(' ') : t('ui.map.cards.oneTurn')} ${t('ui.map.cards.ordersReady')}`)}</p>}
           {/* The reinforcement note decides the move, so it sits above Confirm, not in the folded tile details below (#1651). */}
           {previewReinforcement && (previewReinforcement.late
             ? <p className="route-warning" role="status" data-testid="reinforcement-note"><Icon name="ui-alert" size={13} className="ui-mark" /> <Amounts text={previewReinforcement.text} /></p>
             : <p className="reinforce-good" role="status" data-testid="reinforcement-note"><Amounts text={previewReinforcement.text} /></p>)}
           {confirmButton}
-          {!blockedShot && !previewDoomed && <p className="muted">{mouse ? (confirmVerb === 'order' ? 'Or right-click to give this order here.' : `Or right-click to ${confirmVerb} here.`) : 'Or tap this tile again to confirm.'}</p>}
+          {!blockedShot && !previewDoomed && <p className="muted">{mouse ? (confirmVerb === 'order' ? t('ui.map.cards.rightClickOrder') : t('ui.map.cards.rightClickVerb', { verb: confirmWord })) : t('ui.map.cards.tapConfirm')}</p>}
         </>}
         {forecast && activePreview && ownSel && <ForecastCard forecast={forecast} ranged={forecast.ranged} view={attackView ?? view} unit={ownSel} target={activePreview.target} bowNote={shotWhy ?? undefined} shot={shotForecast ?? undefined} touch={!mouse} assault={assault} combined={combined} partners={partners} reachTurns={reachTurnsAt(activePreview.target)} doomed={previewDoomed} />}
         {!activePreview && combined && <CombinedForecastCard combined={combined} view={view} />}
@@ -346,17 +350,17 @@ export function MapCards({ preview, view, orders, ownSel, seat, mode, hover, anc
               ? settleTileNote(view, touchInfo.hex) : undefined} />;
           // In an order preview the tile's details are reference, not the decision: folded, the card fits at 1000x600
           // instead of cutting the nested tile card off mid-row (#1651 item 3, #1632 item 5).
-          return activePreview ? <details className="touch-tile-details" data-testid="touch-tile-details"><summary>Tile details</summary>{tile}</details> : tile;
+          return activePreview ? <details className="touch-tile-details" data-testid="touch-tile-details"><summary>{t('ui.map.cards.tileDetails')}</summary>{tile}</details> : tile;
         })()}
-        {canPing && <button className="btn" data-testid="touch-ping" onClick={() => { useGame.getState().sendPing(touchInfo.hex); clearTouch(); }}>Ping this tile</button>}
+        {canPing && <button className="btn" data-testid="touch-ping" onClick={() => { useGame.getState().sendPing(touchInfo.hex); clearTouch(); }}>{t('ui.map.cards.ping')}</button>}
         {(touchInfo.context || view.units.some((u) => hexEq(u.pos, touchInfo.hex)) || view.cities.some((c) => hexEq(c.pos, touchInfo.hex))) && <div className="map-context-actions">
-          <button className="btn" onClick={() => { useGame.getState().setMode('normal'); clickHex(touchInfo.hex); clearTouch(); }}>Select here</button>
+          <button className="btn" onClick={() => { useGame.getState().setMode('normal'); clickHex(touchInfo.hex); clearTouch(); }}>{t('ui.map.cards.selectHere')}</button>
           {ownSel && hexEq(ownSel.pos, touchInfo.hex) && <>
-      {isFounderCandidate(view, ownSel) && <button className="btn" disabled={!!foundCityUnitBlocker(view, ownSel)} aria-describedby={foundCityUnitBlocker(view, ownSel) ? 'map-found-why' : undefined} title={foundCityUnitBlocker(view, ownSel) ?? (ownSel.kind !== 'Settler' ? 'Consumes this veteran; combat can wound it before founding' : undefined)} onClick={() => { foundCitySelected(); clearTouch(); }}>Found City</button>}
-            <button className="btn" onClick={() => { sleepSelected(); clearTouch(); }}>{ownSel.military && ownSel.kind !== 'Scout' && view.tiles[tileIndex(ownSel.pos, view.width, view.height)]?.terrain !== 'Coast' ? 'Fortify' : 'Sleep'}</button>
-            <button className="btn" onClick={() => { skipSelected(); clearTouch(); }}>Skip this turn</button>
-            {ownSel.ranged > 0 && <button className="btn" onClick={() => { toggleRangedMode(); clearTouch(); }}>Ranged Attack</button>}
-            <button className="btn" onClick={() => { cancelSelected(); clearTouch(); }}>Cancel order</button>
+      {isFounderCandidate(view, ownSel) && <button className="btn" disabled={!!foundCityUnitBlocker(view, ownSel)} aria-describedby={foundCityUnitBlocker(view, ownSel) ? 'map-found-why' : undefined} title={foundCityUnitBlocker(view, ownSel) ?? (ownSel.kind !== 'Settler' ? t('ui.map.cards.veteranFound') : undefined)} onClick={() => { foundCitySelected(); clearTouch(); }}>{t('ui.map.cards.foundCity')}</button>}
+            <button className="btn" onClick={() => { sleepSelected(); clearTouch(); }}>{ownSel.military && ownSel.kind !== 'Scout' && view.tiles[tileIndex(ownSel.pos, view.width, view.height)]?.terrain !== 'Coast' ? t('ui.unit.panel.fortify') : t('ui.unit.panel.sleep')}</button>
+            <button className="btn" onClick={() => { skipSelected(); clearTouch(); }}>{t('ui.unit.common.skipTurn')}</button>
+            {ownSel.ranged > 0 && <button className="btn" onClick={() => { toggleRangedMode(); clearTouch(); }}>{t('ui.unit.panel.rangedAttack')}</button>}
+            <button className="btn" onClick={() => { cancelSelected(); clearTouch(); }}>{t('ui.unit.common.cancelOrder')}</button>
             {isFounderCandidate(view, ownSel) && foundCityUnitBlocker(view, ownSel) && <p className="act-reason map-context-why" id="map-found-why">{foundCityUnitBlocker(view, ownSel)}</p>}
           </>}
         </div>}

@@ -8,6 +8,8 @@ import { pingsFor } from '../teamPing';
 import './minimap.css';
 import { useCityAlarms } from '../ui/useCityAlarms';
 import { cityNear, drawMinimapBase, drawMinimapOverlay, minimapLayout, miniToWorld, type MinimapInk } from './minimapView';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 
 // Civ-style minimap: the whole map at small scale, from the viewer's knowledge only. Desktop and
 // tablet get a corner panel under the turn dock (or beside it where the bottom row is free); the
@@ -223,18 +225,19 @@ export function MinimapCanvas({ view, maxW, maxH, onPick, label }: CanvasProps) 
 
 /** The key to the minimap's marks, the alarm rings only while one is drawn. `label` names it for a screen reader (the phone's world map sheet: World map key). */
 export function MinimapLegend({ label }: { label: string }) {
+  useLanguage();
   const alarms = useCityAlarms();
   return (
     <ul className="minimap-legend" aria-label={label}>
-      <li><i className="mk city" aria-hidden="true" />City</li>
-      <li><i className="mk capital" aria-hidden="true" />Capital</li>
-      <li><i className="mk scout" aria-hidden="true" />Your scout</li>
-      <li><i className="mk unit" aria-hidden="true" />Unit</li>
-      <li><i className="mk view" aria-hidden="true" />Your view</li>
-      {alarms.some((a) => a.kind === 'attack') && <li><i className="mk attack" aria-hidden="true" />Under attack</li>}
+      <li><i className="mk city" aria-hidden="true" />{t('ui.map.mini.city')}</li>
+      <li><i className="mk capital" aria-hidden="true" />{t('ui.map.mini.capital')}</li>
+      <li><i className="mk scout" aria-hidden="true" />{t('ui.map.mini.scout')}</li>
+      <li><i className="mk unit" aria-hidden="true" />{t('ui.map.mini.unit')}</li>
+      <li><i className="mk view" aria-hidden="true" />{t('ui.map.mini.view')}</li>
+      {alarms.some((a) => a.kind === 'attack') && <li><i className="mk attack" aria-hidden="true" />{t('ui.map.mini.attack')}</li>}
       {alarms.some((a) => a.kind === 'approach') && <li>
         {/* Seven whole dashes round the ring, as an SVG: a dashed CSS border leaves uneven ones at this size. */}
-        <svg className="mk approach" viewBox="0 0 14 14" aria-hidden="true"><circle className="line" cx="7" cy="7" r="6.5" /><circle cx="7" cy="7" r="4.8" pathLength={35} strokeDasharray="3 2" /></svg>Army closing</li>}
+        <svg className="mk approach" viewBox="0 0 14 14" aria-hidden="true"><circle className="line" cx="7" cy="7" r="6.5" /><circle cx="7" cy="7" r="4.8" pathLength={35} strokeDasharray="3 2" /></svg>{t('ui.map.mini.closing')}</li>}
     </ul>
   );
 }
@@ -259,6 +262,7 @@ function useBudget(el: React.RefObject<HTMLElement | null>, fallback: { w: numbe
 }
 
 export function Minimap({ lenses }: { lenses?: React.ReactNode } = {}) {
+  useLanguage();
   const view = useGame((s) => s.views?.[s.seat] ?? null);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const panel = useRef<HTMLElement>(null);
@@ -285,14 +289,14 @@ export function Minimap({ lenses }: { lenses?: React.ReactNode } = {}) {
 
 
   if (!view) return null;
-  const label = 'Minimap of the known world. Click to move the map there; drag to pan.';
+  const label = t('ui.map.mini.canvas');
 
   const toggle = () => { const next = !collapsed; setCollapsed(next); writeCollapsed(next); };
   return (
-    <section ref={panel} className="panel minimap" data-overlay-slot="minimap" data-collapsed={collapsed} aria-label="Minimap">
+    <section ref={panel} className="panel minimap" data-overlay-slot="minimap" data-collapsed={collapsed} aria-label={t('ui.map.mini.aria')}>
       <div className="minimap-head">
         {lenses}
-        <button type="button" className="minimap-toggle" aria-expanded={!collapsed} aria-label={collapsed ? 'Show minimap' : 'Hide minimap'} title={collapsed ? 'Show minimap' : 'Hide minimap'} onClick={toggle}>
+        <button type="button" className="minimap-toggle" aria-expanded={!collapsed} aria-label={collapsed ? t('ui.map.mini.show') : t('ui.map.mini.hide')} title={collapsed ? t('ui.map.mini.show') : t('ui.map.mini.hide')} onClick={toggle}>
           {collapsed
             ? <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
             : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}

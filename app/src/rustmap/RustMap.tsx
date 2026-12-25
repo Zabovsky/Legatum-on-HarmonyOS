@@ -7,6 +7,7 @@
 // lens bar (map/MapLensBar.tsx), the compass rose and the Settle lens's site card; the worker draws the lens's sites
 // and the Yields icons. If it cannot run, `onFail` puts the ordinary map back.
 import { useEffect, useRef, useState } from 'react';
+import { useLanguage } from '../l10n/useLanguage';
 import { fromOffset, hexEq, hexToPixel, pixelToHex, tileIndex } from '../hex';
 import { isReadOnlyObserver, useGame } from '../store';
 import type { Hex } from '../types';
@@ -21,7 +22,7 @@ import { MapLensBar, useSettleCard } from '../map/MapLensBar';
 import { useSettleInspector } from '../map/settleInspector';
 import { deskShellOn } from '../desktop/flag';
 import { observeHudLayout } from '../map/hudObserver';
-import { MAP_ARIA_LABEL } from '../map/mapLabel';
+import { mapAriaLabel } from '../map/mapLabel';
 import { setMapProjector } from '../map/screenPos';
 import { retapsPreview, sameOrderContext, tapOrder, type PreviewTap, type TapOrder } from '../map/tapOrders';
 import { pointerIntent } from '../map/intent';
@@ -64,6 +65,7 @@ function hudObstacles(box: HTMLElement, game: Element, phone: boolean): Box[] {
 
 /** `shell`: drawn under the phone-native shell, as MapCanvas's. */
 export default function RustMap({ webgl, onFail, shell = false }: { webgl: boolean; onFail: () => void; shell?: boolean }) {
+  useLanguage();
   const phone = shell;
   const wrap = useRef<HTMLDivElement>(null);
   const canvasEl = useRef<HTMLCanvasElement | null>(null);
@@ -727,7 +729,7 @@ export default function RustMap({ webgl, onFail, shell = false }: { webgl: boole
   }) : null;
 
   return (
-    <div ref={wrap} className="map-wrap" data-rust-map data-game-map tabIndex={0} role="application" aria-label={MAP_ARIA_LABEL}
+    <div ref={wrap} className="map-wrap" data-rust-map data-game-map tabIndex={0} role="application" aria-label={mapAriaLabel()}
       onPointerDownCapture={(e) => { pointerKind.current = e.pointerType || 'mouse'; }}>
       <CompassRose ref={compassRef} />
       <MapLensBar view={view} ownSel={ownSel} lens={mapLens} phone={phone} desk={desk} onInspect={() => setHover(null)} />

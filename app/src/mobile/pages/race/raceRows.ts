@@ -5,12 +5,12 @@ import { ledgerLines, type LedgerLine } from '../../../raceView';
 import type { TradeRow } from '../../../quickTrade';
 import type { TreatyKind } from '../../../types';
 import { unmetFolds, type VpEmpire, type VpModel, type VpRow } from '../../../vpModel';
+import { t } from '../../../l10n';
 
-const ORDINAL = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 /** "3rd", or nothing while the VP it ranks are tied at 0 (a rank means nothing then). */
 export function rankWord(model: VpModel, row: VpRow): string | null {
   if (row.vp === 0 && model.rows.filter((r) => r.vp === 0).length > 1) return null;
-  return ORDINAL[row.rank - 1] ?? `#${row.rank}`;
+  return row.rank >= 1 && row.rank <= 8 ? t(`ui.race.page.rank${row.rank}`) : t('ui.race.page.rankN', { n: row.rank });
 }
 
 export type RaceItem =
@@ -80,11 +80,11 @@ export function quickDealSections(rows: ReadonlyMap<TreatyKind, readonly TradeRo
 export function priceTag(row: TradeRow): { text: string; tone: 'gain' | 'cost' | 'free' | 'muted'; gold?: number; perTurn?: boolean } {
   if ((row.status === 'willing' || row.status === 'unaffordable') && row.gold !== null) {
     if (row.gold < 0) return { text: `+${-row.gold}`, tone: 'gain', gold: -row.gold };
-    if (row.gold === 0 && row.upkeep) return { text: `−${row.upkeep} a turn`, tone: 'cost', gold: -row.upkeep, perTurn: true };
-    if (row.gold === 0) return { text: 'Free', tone: 'free' };
+    if (row.gold === 0 && row.upkeep) return { text: t('ui.race.page.perTurn', { n: row.upkeep }), tone: 'cost', gold: -row.upkeep, perTurn: true };
+    if (row.gold === 0) return { text: t('ui.race.page.free'), tone: 'free' };
     return row.status === 'willing' ? { text: `−${row.gold}`, tone: 'cost', gold: -row.gold } : { text: `−${row.gold}`, tone: 'muted' };
   }
-  if (row.status === 'queued') return { text: 'Offered', tone: 'muted' };
-  if (row.status === 'human') return { text: 'Ask', tone: 'muted' };
-  return { text: 'No', tone: 'muted' };
+  if (row.status === 'queued') return { text: t('ui.race.page.offered'), tone: 'muted' };
+  if (row.status === 'human') return { text: t('ui.race.page.ask'), tone: 'muted' };
+  return { text: t('ui.race.page.no'), tone: 'muted' };
 }

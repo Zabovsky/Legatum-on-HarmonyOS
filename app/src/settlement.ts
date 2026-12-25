@@ -1,7 +1,10 @@
 /** Map advice from the Rust core's fogged view and anonymous city-spacing mask. */
 import { Game } from './engineGame';
 import { minCityGap, terrainYieldsFor, unitClass } from './data';
-import { empireIfMet } from './empires';
+import { empireIfMet, UNKNOWN_EMPIRE } from './empires';
+import { getLanguage, t } from './l10n';
+import { peopleCase } from './l10n/people';
+import { counted } from './plural';
 import { engineWork } from './frameTelemetry';
 import { tileIndex } from './hex';
 import { UNIT_ACTIONS, orderUnit } from './orders';
@@ -65,21 +68,27 @@ export const knownLegalSite = (view: PlayerView, pos: Hex): boolean => siteBlock
 export function foundCityBlocker(view: PlayerView, pos: Hex, brief = false): string | null {
   const blocker = siteBlocker(view, pos);
   if (blocker === null || blocker === 'FailedBefore') return null;
-  if (blocker === 'CityTooClose') return 'Too close to another city to found one here';
+  if (blocker === 'CityTooClose') return t('ui.refuse.foundTooCloseUnknown');
   if (blocker === 'Unexplored' || (typeof blocker === 'object' && ('Water' in blocker || 'Impassable' in blocker)))
-    return 'Cities can only be founded on passable land.';
-  if (typeof blocker === 'object' && 'Wonder' in blocker) return 'A natural wonder occupies this tile.';
-  if (typeof blocker === 'object' && 'Foreign' in blocker)
-    return `This tile belongs to ${empireIfMet(view, blocker.Foreign)}${brief ? '' : ': found cities on land you or nobody owns.'}`;
+    return t('ui.refuse.foundLand');
+  if (typeof blocker === 'object' && 'Wonder' in blocker) return t('ui.refuse.foundWonder');
+  if (typeof blocker === 'object' && 'Foreign' in blocker) {
+    const who = empireIfMet(view, blocker.Foreign);
+    const empire = who === UNKNOWN_EMPIRE
+      ? t('ui.refuse.unknownEmpireDat')
+      : getLanguage() === 'ru' ? peopleCase(who, 'dat') : who;
+    return brief ? t('ui.refuse.foundForeignBrief', { empire }) : t('ui.refuse.foundForeign', { empire });
+  }
   if (typeof blocker === 'object' && 'TooClose' in blocker) {
     const gap = minCityGap(view.players.find((p) => p.id === view.me)?.faction ?? 'Athens');
     const near = blocker.TooClose;
     // The first Settler is trained in its capital: the refusal also says what to do next (UX review, 2026-11-21).
-    const reason = near.distance === 0 ? `${near.city} already stands here` : `Too close to ${near.city}`;
+    const reason = near.distance === 0 ? t('ui.refuse.foundAlreadyHere', { city: near.city }) : t('ui.refuse.foundTooClose', { city: near.city });
     if (brief) return reason;
+    const tiles = counted(gap + 1, t('ui.city.counted.tile.one'), t('ui.city.counted.tile.many'), t('ui.city.counted.tile.few'));
     return near.distance === 0
-      ? `${reason}. Move it to a tile at least ${gap + 1} tiles away. The Best spot is a good choice.`
-      : `${reason}: cities must be at least ${gap + 1} tiles apart.`;
+      ? t('ui.refuse.foundMoveAway', { reason, tiles })
+      : t('ui.refuse.foundGap', { reason, n: gap + 1 });
   }
   return null;
 }
@@ -93,10 +102,10 @@ export const isReadyFounder = (view: PlayerView, unit: UnitView): boolean => uni
   || (isFounderCandidate(view, unit) && (unit.level ?? 0) >= 1 && unit.hp >= 100);
 
 export function foundCityUnitBlocker(view: PlayerView, unit: UnitView, brief = false): string | null {
-  if (!isFounderCandidate(view, unit)) return 'Only Settlers or Roman melee veterans found cities.';
+  if (!isFounderCandidate(view, unit)) return t('ui.refuse.foundWho');
   if (unit.kind !== 'Settler') {
-    if ((unit.level ?? 0) < 1) return brief ? 'Needs promotion' : 'Fight until this melee unit earns its first promotion.';
-    if (unit.hp < 100) return brief ? 'Needs full health' : `Needs full health: ${unit.hp}/100. Heal before founding.`;
+    if ((unit.level ?? 0) < 1) return brief ? t('ui.refuse.foundNeedPromotion') : t('ui.refuse.foundFightPromotion');
+    if (unit.hp < 100) return brief ? t('ui.refuse.foundNeedHealth') : t('ui.refuse.foundHealFirst', { hp: unit.hp });
   }
   return foundCityBlocker(view, unit.pos, brief);
 }

@@ -19,6 +19,7 @@ import { empireTitle, headNameIfMet } from './empires';
 import { occupationRangedRefusal, occupationRefusal } from './ui/forecastWarnings';
 import { upgradeCheck } from './ui/UnitImprovements';
 import { pendingSpend } from './ui/productionPurchases';
+import { paintRefusal } from './orderRefuse';
 
 const st = () => useGame.getState();
 
@@ -382,8 +383,8 @@ export function sleepSelected() {
  * `units::check_heal` so the button and the H key say why before an order is queued.
  */
 export function healBlocker(u: UnitView): string | null {
-  if (u.hp >= 100) return 'Already at full health: nothing to heal.';
-  if (u.resting_heal && u.resting_heal.total <= 0) return 'Closed foreign territory: nothing heals here. Leave it first.';
+  if (u.hp >= 100) return paintRefusal('Already at full health: nothing to heal.');
+  if (u.resting_heal && u.resting_heal.total <= 0) return paintRefusal('Closed foreign territory: nothing heals here. Leave it first.');
   return null;
 }
 
