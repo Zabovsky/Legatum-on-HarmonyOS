@@ -2,7 +2,7 @@
 
 Сохранённый план работ. Чеклист: [../plan.md](../plan.md). Решения и факты: [RUSSIAN-LOCALIZATION.md](RUSSIAN-LOCALIZATION.md).
 
-Статус на 2026-12-25: этап в работе. Каркас, шрифты, числа, склонения, падежи, display-имена, переключатель языка, проход «меню, титул, настройки, отказы сейвов» и части 6.1–6.12 (аккаунт, лобби, настройка партии; оболочка партии; город; юнит; исследование; отказы приказов; дипломатия и гонка VP; карта и ресурсы; карточки; весь Guide) лежат в дереве. Оставшиеся тексты идут частями 6.13–6.24 в [../plan.md](../plan.md). Игра на HarmonyOS не запускалась.
+Статус на 2026-12-25: этап в работе. Каркас, шрифты, числа, склонения, падежи, display-имена, переключатель языка, проход «меню, титул, настройки, отказы сейвов» и части 6.1–6.13 (аккаунт, лобби, настройка партии; оболочка партии; город; юнит; исследование; отказы приказов; дипломатия и гонка VP; карта и ресурсы; карточки; весь Guide; advisor первого хода) лежат в дереве. Оставшиеся тексты идут частями 6.14–6.24 в [../plan.md](../plan.md). Игра на HarmonyOS не запускалась.
 
 Каждую часть делает отдельный чат; чаты запускает только пользователь, выбирая модель и режим.
 
@@ -26,7 +26,7 @@
 - каталоги `l10n/en` и `l10n/ru` по областям `ui`, `report`, `guide`, `advisor`, `factions`, `names`;
 - runtime `app/src/l10n/`: `t()`, `?lang=`, `localStorage` ключ `legatum.lang.v1`, `html lang`;
 - Vitest setup `app/src/test/setupL10n.ts` ставит английский;
-- `tools/l10n/check-missing.mjs`: 6540 ключей совпали (2026-12-25, после части 6.12);
+- `tools/l10n/check-missing.mjs`: 6864 ключа совпали (2026-12-25, после части 6.13);
 - шрифты `app/src/brand/fonts.css` (latin, latin-ext, cyrillic, cyrillic-ext) и `document.fonts.load` с образцом;
 - `plural.ts` с `Intl.PluralRules('ru')`;
 - числа и даты через `app/src/l10n/numbers.ts`;
@@ -38,13 +38,15 @@
 
 Сделано 2026-12-25 (коммит `91802aca7`): 6.1 аккаунт, лобби, настройка партии (`ui.account`, `ui.host`, `ui.lobby`, `ui.setup`; тест `app/src/lobby.l10n.test.ts`); 6.2 оболочка партии (`ui.game`; `app/src/gameShell.l10n.test.ts`); 6.3 город (`ui.city`; `app/src/city.l10n.test.ts`). Три теста частей зелёные, сборка `app` прошла.
 
-Ещё не сделано: части 6.13–6.24 в [../plan.md](../plan.md). Каталоги `report` / `advisor` / `factions` почти пустые; в `guide` закрыты все разделы. Advisor, faction sheets, отчёт хода и моменты ещё английские.
+Ещё не сделано: части 6.14–6.24 в [../plan.md](../plan.md). Каталоги `report` / `factions` почти пустые; в `guide` закрыты все разделы, в `advisor` закрыт контур первого хода (модель, discovery, хром). Советы 6.14–6.15, faction sheets, отчёт хода и моменты ещё английские.
 
 Часть **6.4** юнит, плитка, прогноз боя, промоушен, авиация — сделано 2026-12-25: все 13 файлов части (`UnitPanel`, `UnitPage`, `UnitTray`, `UnitAction`, `TileCard`, `TileAim`, `ForecastCard`, `ForecastStrip`, `PromotionModal`, `UnitImprovements`, `AirWing`, `AirTray`, `forecastWarnings`) читаются через `t('ui.unit.…')`, каталог `ui.unit` — 602 ключей (шаг 6.4-a — `902070a06`, остальные 12 файлов — коммит `Localization: part 6.4 unit, tile, forecast, promotion, air`). `node tools/l10n/check-missing.mjs` дал `3187 keys match`, тест `app/src/unit.l10n.test.ts` зелёный, сборка `app` прошла. Английский хвост этих экранов вне файлов части — `forecastModel.ts`, `forecastWhy.ts`, `unitCardModel.ts`, `unitOrbs.ts`, `unitFacts.ts`, `unitNotes.ts`, `moveWords.ts`, `airWing.ts`, `promotion.ts`, `promotionChoices.ts`, `tileAimText.ts`, `orders.ts`, `path.ts`, `resources.ts`, `wonders.ts`, `goalCities.ts`, `empires.ts`, `barbarians.ts`: их нужно отнести к частям.
 
-Следующий шаг: **6.13** Advisor: шаги первого хода, model, discovery, хром.
+Следующий шаг: **6.14** Advisor: советы войны и обороны.
 
 Сделано 2026-12-25 после 6.4: 6.5 исследование (`9283a7351`, `ui.tech`, `tech.l10n.test.ts`); 6.6 отказы приказов, 6.7a дипломатия, 6.7b гонка VP, 6.8 карта и ресурсы (`ae404920a`: `ui.refuse`, `ui.diplo`, `ui.race`, `ui.map`; `refuse`, `diplomacy`, `race`, `map` l10n-тесты); 6.9 карточки (`c2fee5af4`, `cc50e18e8`, `ui.card`, `card.l10n.test.ts`); 6.10–6.11 Guide `start`, `turns`, `cities`, `combat` (`cc50e18e8`, `6ca2f26b1`, каталог `guide`, `guide.l10n.test.ts`); 6.12 Guide `victory`, `factions`, `controls`, `credits` и оболочка `GuideDialog` / `GuidePage` (`65faf8ce6` шаг 6.12-a, `9f59a750b` шаг 6.12-b). Английская выкладка этих разделов побайтно сверена с исходником до и после перевода. Английский хвост Guide вне файлов части: строки блица `blitzRuleLines()` в `app/src/score.ts`, листы народов (`FACTION_SHEETS`, девизы и цели в `factionSheets.ts` / `data.ts` — часть 6.16) и `WonderHistory`. `node tools/l10n/check-missing.mjs` дал `6540 keys match` (2026-12-25).
+
+Сделано 2026-12-25, часть **6.13** Advisor первого хода (`4912761dd` шаг 6.13-a, `f41a70bde` шаг 6.13-b): `advisorModel.ts`, `advisorDiscovery.ts` и хром `Advisor.tsx` читаются через каталог `advisor` (+324 ключа). Шаги-инструкции строятся через `advisorText` (каталог + реестр шаблонов); хром оболочки переприцеливает их по шаблону, а не разбором текста. Названия кнопок в подсказках — готовые ключи `ui.unit` / `ui.city` / `ui.game` / `ui.map` / `ui.race` / `ui.diplo`. Тест `app/src/advisor.l10n.test.ts`; тесты advisor зелёные (6 файлов, 139 тестов), сборка `app` прошла. Английский хвост: `advisorTips.ts` (6.14–6.15), `advisorAim.ts`, ярлыки коалиции в `rivalWin.ts`, орбы `unitOrbs.ts` и «Choose» в `PromotionTray.tsx`. `check-missing` — `6864 keys match`.
 
 ## 1. Каркас каталогов и runtime
 
