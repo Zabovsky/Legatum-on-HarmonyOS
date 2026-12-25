@@ -3,22 +3,25 @@
 // effects with a real icon (an upgrade shows both miniatures). Numbers come from the rules data and the view's
 // unlock forecast, never from prose here; the flavour lines live in unlockLore.ts.
 import {
-  BUILDING_STATS, CLASS_BONUS_PERCENT, MOUNTED_CITY_PENALTY_PERCENT, RULES, WALLS_FIRE_RULE, CLASS_NAME, KESHIG_SHOT_LIMIT, MOUNTED_MOVES, NO_CLASS_BONUS, hasUnlimitedAirRange, UNIT_STATS, attacksInMelee, buildingBlurb, buildingCardStats,
+  BUILDING_STATS, CLASS_BONUS_PERCENT, MOUNTED_CITY_PENALTY_PERCENT, RULES, MOUNTED_MOVES, hasUnlimitedAirRange, UNIT_STATS, attacksInMelee, buildingBlurb, buildingCardStats,
   effectiveUnitCost, familyNames, itemName, pluralUnit, unitClass, unitEraTier, unitStatsFor, ENGINE_UNIT_NAME, enginePluralUnit,
 } from '../data';
 import { pieceComparison, type PieceComparison } from '../pieceCompare';
 import type { BuildingKind, Faction, UnitClass, UnitKind } from '../types';
+import { t } from '../l10n';
 import { eraName } from './eraResearch';
-import { BUILDING_LORE, BUILDING_WHY, PIECE_LORE, UNIT_LORE } from './unlockLore';
+import { BUILDING_LORE, PIECE_LORE, UNIT_LORE } from './unlockLore';
 import { YIELD_KEYS, type YieldKey } from './yieldKeys';
-import type { TechCardUnlock } from './techCardUnlocks';
+import { effectText, lockedText, type TechCardUnlock } from './techCardUnlocks';
+
+const catalogEffect = (entry: TechCardUnlock, faction: Faction) => effectText(entry.label, faction);
 
 /** One compared number: "26" against "20", with the change in plain terms. */
 export interface HoverStat {
   id: 'strength' | 'ranged' | 'moves' | 'range';
   label: string;
   /** "Map": an aircraft that strikes anywhere has no range in tiles. */
-  value: number | 'Map';
+  value: number | string;
   /** The same stat on the unit this one replaces; absent when there is nothing to compare. */
   from?: number;
   /** "+30%" for a stronger unit; null when unchanged or not comparable. */
@@ -93,19 +96,19 @@ const MATCHUP: Record<UnitClass, { beats: UnitClass[]; weakTo: UnitClass[] }> = 
   Mounted: { beats: ['Ranged'], weakTo: ['Melee'] },
   Air: { beats: [], weakTo: [] },
 };
-const WORDS: Record<UnitClass, string> = { Melee: 'the melee line', Ranged: 'ranged units', Mounted: 'mounted units', Air: 'aircraft' };
+const WORDS: Record<UnitClass, string> = { Melee: 'ui.tech.hover.matchMelee', Ranged: 'ui.tech.hover.matchRanged', Mounted: 'ui.tech.hover.matchMounted', Air: 'ui.tech.hover.matchAir' };
+const CLASS_LABEL: Record<UnitClass, string> = { Melee: 'ui.tech.hover.classMelee', Ranged: 'ui.tech.hover.classRanged', Mounted: 'ui.tech.hover.classMounted', Air: 'ui.tech.hover.classAir' };
 
 /** `bow`: a mounted unit that also shoots (the Keshig). Its shot fights as ranged, so the melee line gets no bonus against its arrows. */
 export function unitMatchup(cls: UnitClass | null, bow = false, modern = false): UnitMatchup | null {
   if (!cls || cls === 'Air') return null;
   // The triangle ends at the World War era (core `combat::TRIANGLE_END_ERA_TIER`): such a unit has no class bonus, and no class beats it or is beaten by it.
-  if (modern) return { line: NO_CLASS_BONUS, beats: [], weakTo: [] };
+  if (modern) return { line: t('ui.tech.hover.noClass'), beats: [], weakTo: [] };
   const { beats, weakTo } = MATCHUP[cls];
-  const b = `+${CLASS_BONUS_PERCENT}% strength`;
-  const line = cls === 'Melee' ? `Holds off mounted units (${b} against them). Ranged units shoot it down.`
-    : cls === 'Ranged' ? `Shoots the melee line from range with no reply. Mounted units ride it down in a charge (${b} against it), but get no bonus under its fire.`
-    : `Rides down ranged units in a charge (${b} against them, none under their fire), ${MOUNTED_MOVES} moves; −${MOUNTED_CITY_PENALTY_PERCENT}% charging a city. The melee line holds it off${bow ? ', but gets no bonus against its arrows' : ''}.`;
-  return { line, beats: beats.map((c) => WORDS[c]), weakTo: weakTo.map((c) => WORDS[c]) };
+  const line = cls === 'Melee' ? t('ui.tech.hover.matchupMelee', { pct: CLASS_BONUS_PERCENT })
+    : cls === 'Ranged' ? t('ui.tech.hover.matchupRanged', { pct: CLASS_BONUS_PERCENT })
+    : t('ui.tech.hover.matchupMounted', { pct: CLASS_BONUS_PERCENT, moves: MOUNTED_MOVES, city: MOUNTED_CITY_PENALTY_PERCENT, bow: bow ? t('ui.tech.hover.matchupBow') : '' });
+  return { line, beats: beats.map((c) => t(WORDS[c])), weakTo: weakTo.map((c) => t(WORDS[c])) };
 }
 
 /** The unit `kind` upgrades from (the one whose upgrade goes to it), if any. */
@@ -121,7 +124,7 @@ const deltaPercent = (now: number, was: number): HoverStat['delta'] => {
 
 function unitHover(entry: TechCardUnlock, unit: UnitKind, faction: Faction): UnitHover {
   const u = entry.unlock;
-  const name = entry.label;
+  const name = itemName({ kind: 'Unit', unit }, faction);
   const now = unitStatsFor(faction, unit);
   const prevKind = upgradesFromUnit(unit);
   const prev = prevKind ? unitStatsFor(faction, prevKind) : null;
@@ -131,33 +134,33 @@ function unitHover(entry: TechCardUnlock, unit: UnitKind, faction: Faction): Uni
   const stats: HoverStat[] = [];
   // A shooter that also charges (the Keshig) shows its melee strength as well as its bow.
   const bow = ranged && attacksInMelee(unit);
-  if (bow) stats.push({ id: 'strength', label: 'Melee strength', value: now.strength, from: undefined, delta: null });
+  if (bow) stats.push({ id: 'strength', label: t('ui.tech.hover.meleeStrength'), value: now.strength, from: undefined, delta: null });
   if (now.military && (ranged || now.strength)) {
     const value = ranged ? now.ranged : now.strength;
     const from = sameBasis ? (ranged ? prev!.ranged : prev!.strength) : undefined;
-    stats.push({ id: ranged ? 'ranged' : 'strength', label: ranged ? 'Ranged strength' : 'Strength', value, from, delta: from === undefined ? null : deltaPercent(value, from) });
+    stats.push({ id: ranged ? 'ranged' : 'strength', label: ranged ? t('ui.tech.hover.rangedStrength') : t('ui.tech.hover.strength'), value, from, delta: from === undefined ? null : deltaPercent(value, from) });
   }
-  if (ranged && now.range) stats.push({ id: 'range', label: 'Range', value: hasUnlimitedAirRange(unit) ? 'Map' : now.range, from: prev?.range ? prev.range : undefined, delta: null });
+  if (ranged && now.range) stats.push({ id: 'range', label: t('ui.tech.hover.range'), value: hasUnlimitedAirRange(unit) ? t('ui.tech.hover.map') : now.range, from: prev?.range ? prev.range : undefined, delta: null });
   // An aircraft flies from its hangar and never moves on the map: its reach is its range.
   if (cls !== 'Air' && (now.military || now.moves)) {
     const from = prev?.moves;
     const moves = u?.unit_moves ?? now.moves;
-    stats.push({ id: 'moves', label: 'Moves', value: moves, from, delta: from === undefined || from === moves ? null : { text: `${moves > from ? '+' : '−'}${Math.abs(moves - from)}`, tone: moves > from ? 'good' : 'bad' } });
+    stats.push({ id: 'moves', label: t('ui.tech.hover.moves'), value: moves, from, delta: from === undefined || from === moves ? null : { text: `${moves > from ? '+' : '−'}${Math.abs(moves - from)}`, tone: moves > from ? 'good' : 'bad' } });
   }
   const triangle = cls === 'Melee' || cls === 'Ranged' || cls === 'Mounted';
   return {
     type: 'unit', kind: unit, name,
-    classLabel: cls ? CLASS_NAME[cls] : null,
+    classLabel: cls ? t(CLASS_LABEL[cls]) : null,
     era: eraName(unitEraTier(unit)),
-    flavour: PIECE_LORE[name] ?? UNIT_LORE[unit],
+    flavour: PIECE_LORE[entry.label] ?? UNIT_LORE[unit],
     matchup: unitMatchup(cls, bow, unitEraTier(unit) >= RULES.triangleEndsAtEraTier),
-    rule: bow ? KESHIG_SHOT_LIMIT : !cls || !triangle ? UNIT_STATS[unit].blurb : null,
+    rule: bow ? t('ui.tech.hover.keshigShot') : !cls || !triangle ? UNIT_STATS[unit].blurb : null,
     stats,
     replaces: prevKind ? { kind: prevKind, name: itemName({ kind: 'Unit', unit: prevKind }, faction) } : null,
     upgradeCost: u?.upgrade_cost ?? null,
     buyCost: u?.buy_cost ?? null,
     cost: u?.cost ?? effectiveUnitCost(faction, unit),
-    locked: entry.locked,
+    locked: entry.locked ? lockedText(entry) : null,
     piece: pieceComparison(faction, { kind: 'Unit', unit }),
   };
 }
@@ -168,19 +171,19 @@ function buildingHover(entry: TechCardUnlock, building: BuildingKind, faction: F
   const yields = YIELD_KEYS.filter((k) => stats.yields[k]).map((k): [YieldKey, number] => [k, stats.yields[k] as number]);
   const family = BUILDING_STATS[building].predecessor ?? null;
   return {
-    type: 'building', kind: building, name: entry.label,
-    tag: stats.warBuilding ? 'War building' : 'Building',
+    type: 'building', kind: building, name: itemName({ kind: 'Building', building }, faction),
+    tag: stats.warBuilding ? t('ui.tech.hover.warBuilding') : t('ui.tech.hover.building'),
     flavour: PIECE_LORE[entry.label] ?? BUILDING_LORE[building],
-    why: BUILDING_WHY[building],
+    why: t(`ui.tech.whyBuilding.${building}`),
     yields,
     cityStrength: stats.cityStrength,
     upgradesFrom: family ? itemName({ kind: 'Building', building: family }, faction) : null,
     minPopulation: u?.min_population ?? stats.minPopulation ?? null,
     cost: u?.cost ?? stats.cost,
     buyCost: u?.buy_cost ?? null,
-    locked: entry.locked,
+    locked: entry.locked ? lockedText(entry) : null,
     // Walls and the piece that replaces them differ in strength: the line carries the faction's own number.
-    rule: building === 'Walls' ? `+${stats.cityStrength} city strength; ${WALLS_FIRE_RULE}` : buildingBlurb(faction, building),
+    rule: building === 'Walls' ? t('ui.tech.hover.wallsRule', { n: stats.cityStrength }) : buildingBlurb(faction, building),
     piece: pieceComparison(faction, { kind: 'Building', building }),
   };
 }
@@ -215,44 +218,47 @@ export function parseUpgradeDetail(text: string): { from: string; to: string; fr
   return fromWord && toWord && rest !== undefined && fromUnit && unit ? { from: fromWord, to: toWord, fromUnit, unit, clauses: rest.split('; ') } : null;
 }
 
-const EFFECT_WHY: [RegExp, string][] = [
-  [/^\+(\d+) (Food|Production|Gold|Science) in every city/, 'Every city you own gets it at once, however many you have: it rewards a wide empire.'],
-  [/claims its best (?:available ring-2 tile|tile 2 tiles out)/, 'Existing cities gain a tile now; later cities gain one when founded.'],
-  [/^(?:Siege|Units can equip Siege): full damage to Walls/, 'Without Siege, attacks do half damage to Walls. Units equip Siege in your territory, using 1 Iron.'],
-  [/Upgrade Gold costs/, 'Every unit upgrade costs less Gold, so an old army modernises cheaply.'],
-  [/Units that start a turn on a road get/, 'Armies on roads cover much more ground each turn.'],
-  [/Each (.+) gains \+(\d+)/, 'A bigger yield from a building you already have: no new construction.'],
-  [/(?:per Library family|for each Library, University)/, 'Every {Library} you own adds more Science.'],
-  [/Wheat Farms and Pastures upgrade/, 'Your Wheat Farms and Pastures improve by themselves: more Food, no orders.'],
-  [/Mines upgrade|Quarries upgrade/, 'Your existing improved tiles gain Production by themselves: no orders.'],
-  [/(?:per Market family|for each Market and Bank)/, 'Every {Market} you own adds more Gold.'],
-  [/(?:per Granary family|for each Granary and Mill)/, 'Every {Granary} you own adds more Food.'],
-  [/(?:per Workshop family|for each Workshop, )/, 'Every {Workshop} you own adds more Production.'],
-  [/^Factories \+2 Production$/, 'Each supplied Factory adds 2 Production.'],
-  [/^Factories, Stock Exchanges and Research Labs no longer need Coal or Oil$/, 'Fusion replaces fossil fuels for these buildings: Factories no longer use Coal, and Stock Exchanges and Research Labs no longer use Oil, freeing that supply for units and aircraft. Earlier building tiers still keep their Iron and Niter.'],
-  [/^Pastures \+1 Production$/, 'Every Pasture and Ranch you work adds 1 Production: no orders.'],
-  [/free of upkeep$/, 'City upkeep starts one city later, so a growing empire keeps more Gold.'],
-  [/^Technologies others know cost/, 'Where tech diffusion applies, takes another 5% of the listed Science cost off (up to 55% combined with diffusion).'],
-  [/^Production Gold purchases cost/, 'Units, buildings and Walls upgrades cost a tenth less Gold to buy; tiles and buying a city are unchanged.'],
-  [/^Ranged land units earn 1 more experience/, 'Each shot at a unit gives 1 more experience, so ranged land units reach their next level sooner (excludes aircraft).'],
-  [/^Units heal 5 more outside/, 'When a unit can rest outside your territory, it heals an extra 5 health each turn.'],
-  [/^Units heal 10 more in your/, 'When a unit can rest in your territory, it heals an extra 10 health each turn.'],
-  [/^Cities see 1 tile farther$/, 'Your cities see one tile farther, so you can spot an approaching army earlier.'],
-  [/(?:per University family|for each University and Research Lab)/, 'Each {University} adds 1 Science.'],
-  [/Oil Wells/, 'Your Oil Wells add Gold without being rebuilt.'],
-  [/Roadworks link/, 'Your existing Roadworks reach more cities each turn.'],
+const EFFECT_WHY: [RegExp, string, string?][] = [
+  [/^\+(\d+) (Food|Production|Gold|Science) in every city/, 'ui.tech.why.everyCity'],
+  [/claims its best (?:available ring-2 tile|tile 2 tiles out)/, 'ui.tech.why.claimsTile'],
+  [/^(?:Siege|Units can equip Siege): full damage to Walls/, 'ui.tech.why.siege'],
+  [/Upgrade Gold costs/, 'ui.tech.why.upgradeGold'],
+  [/Units that start a turn on a road get/, 'ui.tech.why.roads'],
+  [/Each (.+) gains \+(\d+)/, 'ui.tech.why.biggerYield'],
+  [/(?:per Library family|for each Library, University)/, 'ui.tech.why.library', 'Library'],
+  [/Wheat Farms and Pastures upgrade/, 'ui.tech.why.farms'],
+  [/Mines upgrade|Quarries upgrade/, 'ui.tech.why.mines'],
+  [/(?:per Market family|for each Market and Bank)/, 'ui.tech.why.market', 'Market'],
+  [/(?:per Granary family|for each Granary and Mill)/, 'ui.tech.why.granary', 'Granary'],
+  [/(?:per Workshop family|for each Workshop, )/, 'ui.tech.why.workshop', 'Workshop'],
+  [/^Factories \+2 Production$/, 'ui.tech.why.factories'],
+  [/^Factories, Stock Exchanges and Research Labs no longer need Coal or Oil$/, 'ui.tech.why.fusion'],
+  [/^Pastures \+1 Production$/, 'ui.tech.why.pastures'],
+  [/free of upkeep$/, 'ui.tech.why.upkeep'],
+  [/^Technologies others know cost/, 'ui.tech.why.diffusion'],
+  [/^Production Gold purchases cost/, 'ui.tech.why.purchases'],
+  [/^Ranged land units earn 1 more experience/, 'ui.tech.why.experience'],
+  [/^Units heal 5 more outside/, 'ui.tech.why.healOut'],
+  [/^Units heal 10 more in your/, 'ui.tech.why.healIn'],
+  [/^Cities see 1 tile farther$/, 'ui.tech.why.sight'],
+  [/(?:per University family|for each University and Research Lab)/, 'ui.tech.why.university', 'University'],
+  [/Oil Wells/, 'ui.tech.why.oil'],
+  [/Roadworks link/, 'ui.tech.why.roadworks'],
 ];
 
 function effectHover(entry: TechCardUnlock, faction: Faction): EffectHover {
-  const text = entry.label;
-  const up = parseUpgradeEffect(text);
-  const revealed = /^Reveals (\w+) on the map/.exec(text);
-  const upgradeWhere = faction === 'Inca' ? 'in your own cities for free' : 'in your territory for Gold';
-  const why = revealed ? `Once learned, ${revealed[1]} deposits show on your map.` : up
-    ? `Your ${pluralUnit(itemName({ kind: 'Unit', unit: up.from }, faction))} can be upgraded ${upgradeWhere}, keeping their experience.${/ and lose the bow$/.test(text) ? ' An upgraded Keshig loses its bow.' : ''}`
+  const label = entry.label;
+  const text = catalogEffect(entry, faction);
+  const up = parseUpgradeEffect(label);
+  const revealed = /^Reveals (\w+) on the map/.exec(label);
+  const upgradeWhere = faction === 'Inca' ? t('ui.tech.why.upgradeWhereFree') : t('ui.tech.why.upgradeWhereGold');
+  const found = EFFECT_WHY.find(([re]) => re.test(label));
+  const why = revealed ? t('ui.tech.why.reveal', { resource: revealed[1] }) : up
+    ? t('ui.tech.why.upgrade', { units: pluralUnit(itemName({ kind: 'Unit', unit: up.from }, faction)), where: upgradeWhere, bow: / and lose the bow$/.test(label) ? t('ui.tech.why.keshigBow') : '' })
     : entry.upgrades.length
-      ? `Your ${entry.upgrades.map((u) => pluralUnit(itemName({ kind: 'Unit', unit: u.from }, faction))).join(' and ')} can be upgraded ${upgradeWhere}, keeping their experience.`
-      : (EFFECT_WHY.find(([re]) => re.test(text))?.[1] ?? 'A permanent bonus that applies from the turn after the research.').replace(/\{(\w+)\}/, (_, family: string) => familyNames(faction, family));
+      ? t('ui.tech.why.upgrade', { units: entry.upgrades.map((u) => pluralUnit(itemName({ kind: 'Unit', unit: u.from }, faction))).join(t('ui.tech.why.and')), where: upgradeWhere, bow: '' })
+      : found ? t(found[1], found[2] ? { family: familyNames(faction, found[2]) } : undefined)
+      : t('ui.tech.why.permanent');
   return {
     type: 'effect', text, icon: entry.icon, why,
     upgrade: up ? {

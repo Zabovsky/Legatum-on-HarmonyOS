@@ -4,6 +4,7 @@
 import { addsText, deltaText, diffText, inGoodFirstOrder, onlyAddsRules, ruleClause, sameText, the, type PieceComparison, type Tone } from '../pieceCompare';
 import { Amounts } from './Amounts';
 import { ToneIcon } from './bits';
+import { t } from '../l10n';
 
 /** "vs Walls: ▲ +5 city strength ▼ +20 Production": only the changes, for a build card. */
 export function PieceVsLine({ comparison: c }: { comparison: PieceComparison }) {
@@ -34,8 +35,8 @@ export function PieceVsBlock({ comparison: c }: { comparison: PieceComparison })
   ];
   return (
     <div className="uc-piece" data-testid="uc-piece">
-      <div className="uc-vs">{c.mode === 'adds' ? 'Stands beside' : 'Replaces'} <b>{c.against}</b></div>
-      {c.mode === 'adds' ? <p className="uc-piece-note">{`A city can have both it and ${the(c.against)}.`}</p>
+      <div className="uc-vs">{c.mode === 'adds' ? t('ui.tech.piece.standsBeside') : t('ui.tech.piece.replaces')} <b>{c.against}</b></div>
+      {c.mode === 'adds' ? <p className="uc-piece-note">{t('ui.tech.piece.both', { name: the(c.against) })}</p>
         : c.same ? <p className="uc-piece-note">{sameText(c)}</p>
           : <ul className="uc-piece-list">{rows.map((r) => <li key={r.key} className={r.tone}><ToneIcon tone={r.tone} size={11} /><Amounts text={r.text} /></li>)}</ul>}
     </div>

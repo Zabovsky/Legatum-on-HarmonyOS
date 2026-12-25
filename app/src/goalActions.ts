@@ -4,6 +4,8 @@
 // pending order, the preview rows and the picker's selection rules.
 import { TECH_ERA } from './data';
 import { distance as hexDistance } from './hex';
+import { t } from './l10n';
+import { counted } from './plural';
 import type { CityView, FreeTechsView, GameAction, Hex, Order, PlayerView, ResearchView, RetireVeteranView, TechId, UnitId, UnitView } from './types';
 
 type Kind = GameAction['action'];
@@ -181,4 +183,4 @@ export function chooseFreeTechs(orders: readonly Order[], techs: readonly TechId
 }
 
 /** "1 technology", "3 technologies". */
-export const techCount = (n: number): string => `${n} ${n === 1 ? 'technology' : 'technologies'}`;
+export const techCount = (n: number): string => counted(n, t('ui.tech.counted.one'), t('ui.tech.counted.many'), t('ui.tech.counted.few'));

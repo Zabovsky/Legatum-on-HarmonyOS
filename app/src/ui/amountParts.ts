@@ -27,7 +27,12 @@ export type AmountSegment = { text: string } | { amount: AmountPart };
  * before it), so "T10 Gold" is not an amount, and the unit must be the whole word.
  * A unit with no number ("Science victory", "Gold project") never matches.
  */
-const AMOUNT = /(?<![\w/.,\-–−+])([+−-]?)(\d[\d,]*(?:[–-]\d+|\/\d[\d,]*| → [+−-]?\d[\d,]*)?)[  ](Food|Production|Gold|Science|VP|Iron|Niter|Coal|Oil|Silicon)\b(?!-)/g;
+const UNIT_OF: Record<string, AmountUnit> = {
+  Food: 'Food', Production: 'Production', Gold: 'Gold', Science: 'Science', VP: 'VP',
+  Iron: 'Iron', Niter: 'Niter', Coal: 'Coal', Oil: 'Oil', Silicon: 'Silicon',
+  Еда: 'Food', Производство: 'Production', Золото: 'Gold', Наука: 'Science',
+};
+const AMOUNT = /(?<![\w/.,\-–−+])([+−-]?)(\d[\d,]*(?:[–-]\d+|\/\d[\d,]*| → [+−-]?\d[\d,]*)?)[  ](Food|Production|Gold|Science|Еда|Производство|Золото|Наука|VP|Iron|Niter|Coal|Oil|Silicon)\b(?!-)/g;
 
 /** Splits prose into plain text and amounts, in order. */
 export function splitAmounts(text: string | null | undefined): AmountSegment[] {
@@ -38,7 +43,7 @@ export function splitAmounts(text: string | null | undefined): AmountSegment[] {
     const at = m.index ?? 0;
     if (at > last) out.push({ text: text.slice(last, at) });
     const sign = m[1] === '-' || m[1] === '−' ? '−' : m[1] === '+' ? '+' : '';
-    out.push({ amount: { sign, n: m[2] ?? '', unit: m[3] as AmountUnit } });
+    out.push({ amount: { sign, n: m[2] ?? '', unit: UNIT_OF[m[3] ?? ''] ?? (m[3] as AmountUnit) } });
     last = at + m[0].length;
   }
   if (last < text.length) out.push({ text: text.slice(last) });

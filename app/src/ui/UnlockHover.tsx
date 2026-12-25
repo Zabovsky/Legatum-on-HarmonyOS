@@ -11,6 +11,7 @@ import { PieceVsBlock } from './PieceVs';
 import { unlockHover, type BuildingHover, type EffectHover, type HoverStat, type UnitHover } from './unlockCardModel';
 import { unlockEntryArt } from '../unlockArt';
 import { WhereToBuildLine } from './WhereToBuild';
+import { t } from '../l10n';
 import './unlockCard.css';
 
 /** The hovercard waits this long on the first hover so a sweep across the cards shows nothing. */
@@ -140,10 +141,10 @@ function UnlockCard({ id, anchor, mode, entry, faction, onClose }: { id: string;
     setPos(placeUnlockCard(card.getBoundingClientRect(), row.getBoundingClientRect(), el.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }));
   }, [anchor, entry, mode]);
   const pinned = mode === 'pinned';
-  return <div ref={ref} id={id} role={pinned ? 'dialog' : 'tooltip'} aria-label={pinned ? `${entry.label}: details` : undefined}
+  return <div ref={ref} id={id} role={pinned ? 'dialog' : 'tooltip'} aria-label={pinned ? t('ui.tech.hover.details', { name: hover.type === 'effect' ? hover.text : hover.name }) : undefined}
     className={`unlock-card ${pinned ? 'pinned' : 'hovering'}`} data-testid="unlock-card" data-side={pos?.side} data-type={hover.type}
     style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, opacity: pos ? 1 : 0 }}>
-    {pinned && <button type="button" className="unlock-card-close" aria-label="Close details" onClick={(e) => { e.stopPropagation(); onClose(); }}><Icon name="ui-cross" size={11} /></button>}
+    {pinned && <button type="button" className="unlock-card-close" aria-label={t('ui.tech.hover.close')} onClick={(e) => { e.stopPropagation(); onClose(); }}><Icon name="ui-cross" size={11} /></button>}
     {hover.type === 'unit' && <UnitBody h={hover} faction={faction} />}
     {hover.type === 'building' && <BuildingBody h={hover} faction={faction} icon={entry.icon} art={unlockEntryArt(entry.unlock?.item, entry.label, entry.tech, faction, 256)} item={entry.unlock?.item} />}
     {hover.type === 'effect' && <EffectBody h={hover} faction={faction} art={unlockEntryArt(null, entry.label, entry.tech, faction, 256)} />}
@@ -178,7 +179,7 @@ function UnitBody({ h, faction }: { h: UnitHover; faction: Faction }) {
       <Art><UnitFigure kind={h.kind} faction={faction} size={150} /></Art>
       <div className="uc-head">
         <h5 className="uc-name">{h.name}</h5>
-        <div className="uc-tags">{h.classLabel && <span className="uc-class" data-testid="uc-class">{h.classLabel}</span>}<span className="uc-era">{h.era} era</span></div>
+        <div className="uc-tags">{h.classLabel && <span className="uc-class" data-testid="uc-class">{h.classLabel}</span>}<span className="uc-era">{t('ui.tech.hover.era', { era: h.era })}</span></div>
         <p className="uc-flavour" data-testid="uc-flavour">{h.flavour}</p>
       </div>
     </div>
@@ -186,26 +187,26 @@ function UnitBody({ h, faction }: { h: UnitHover; faction: Faction }) {
     {h.matchup && <div className="uc-matchup" data-testid="uc-matchup">
       <p>{h.matchup.line}</p>
       <div className="uc-chips">
-        {h.matchup.beats.length > 0 && <span className="uc-chip good"><b>Beats</b> {h.matchup.beats.join(', ')}</span>}
-        {h.matchup.weakTo.length > 0 && <span className="uc-chip bad"><b>Weak to</b> {h.matchup.weakTo.join(', ')}</span>}
+        {h.matchup.beats.length > 0 && <span className="uc-chip good"><b>{t('ui.tech.hover.beats')}</b> {h.matchup.beats.join(', ')}</span>}
+        {h.matchup.weakTo.length > 0 && <span className="uc-chip bad"><b>{t('ui.tech.hover.weakTo')}</b> {h.matchup.weakTo.join(', ')}</span>}
       </div>
     </div>}
     {h.rule && <p className="uc-rule"><Amounts text={h.rule} /></p>}
     <div className="uc-compare">
-      {h.replaces && <div className="uc-vs">Compared with <b>{h.replaces.name}</b></div>}
+      {h.replaces && <div className="uc-vs">{t('ui.tech.hover.compared')}<b>{h.replaces.name}</b></div>}
       <dl className="uc-stats">{h.stats.map((s) => <StatRow key={s.id} s={s} />)}</dl>
     </div>
     {h.replaces && <div className="uc-upgrade" data-testid="uc-upgrade">
       <span className="uc-pair" aria-hidden="true"><UnitFigure kind={h.replaces.kind} faction={faction} size={40} /><span className="uc-arrow">→</span><UnitFigure kind={h.kind} faction={faction} size={40} /></span>
       <span className="uc-upgrade-text">{h.upgradeCost !== null
         ? faction === 'Inca' && h.upgradeCost === 0
-          ? <>Upgrade from {h.replaces.name}: free in your own cities</>
-          : <>Upgrade from {h.replaces.name}: <Amount n={h.upgradeCost} unit="Gold" /> in your territory</>
-        : <>Upgrades from {h.replaces.name}</>}</span>
+          ? <>{t('ui.tech.hover.upgradeFromFree', { name: h.replaces.name })}</>
+          : <>{t('ui.tech.hover.upgradeFromGold', { name: h.replaces.name })}<Amount n={h.upgradeCost} unit="Gold" />{t('ui.tech.hover.inTerritory')}</>
+        : <>{t('ui.tech.hover.upgradesFrom', { name: h.replaces.name })}</>}</span>
     </div>}
     {h.locked ? <div className="uc-foot"><span className="uc-locked" data-testid="uc-locked">{h.locked}</span></div> : <div className="uc-foot">
-      <span><span className="uc-foot-label">Build</span> <Amount n={costInFactionYield(faction, h.cost)} unit={costYield(faction)} /></span>
-      {h.buyCost !== null && <span><span className="uc-foot-label">Buy</span> <Amount n={h.buyCost} unit="Gold" /></span>}
+      <span><span className="uc-foot-label">{t('ui.tech.hover.build')}</span> <Amount n={costInFactionYield(faction, h.cost)} unit={costYield(faction)} /></span>
+      {h.buyCost !== null && <span><span className="uc-foot-label">{t('ui.tech.hover.buy')}</span> <Amount n={h.buyCost} unit="Gold" /></span>}
     </div>}
   </>;
 }
@@ -216,21 +217,21 @@ function BuildingBody({ h, faction, icon, art, item }: { h: BuildingHover; facti
       <Art>{art ? <img className="uc-figure uc-hero" src={art} alt="" /> : <span className="uc-glyph"><Icon name={icon} size={84} /></span>}</Art>
       <div className="uc-head">
         <h5 className="uc-name">{h.name}</h5>
-        <div className="uc-tags"><span className="uc-class">{h.tag}</span>{h.upgradesFrom && <span className="uc-era">Upgrades {h.upgradesFrom}</span>}</div>
+        <div className="uc-tags"><span className="uc-class">{h.tag}</span>{h.upgradesFrom && <span className="uc-era">{t('ui.tech.hover.upgradesNamed', { name: h.upgradesFrom })}</span>}</div>
         <p className="uc-flavour" data-testid="uc-flavour">{h.flavour}</p>
       </div>
     </div>
     {h.piece && <PieceVsBlock comparison={h.piece} />}
     <div className="uc-gives" data-testid="uc-gives">
-      <div className="uc-vs">What it gives</div>
-      <p className="uc-gives-line">{h.yields.length > 0 ? <YieldAmounts yields={Object.fromEntries(h.yields)} /> : <Amounts text={h.rule} />}{h.yields.length > 0 && h.cityStrength > 0 ? `, +${h.cityStrength} city strength` : ''}</p>
-      <p className="uc-why" data-testid="uc-why"><b>Why build it:</b> {h.why}</p>
+      <div className="uc-vs">{t('ui.tech.hover.whatGives')}</div>
+      <p className="uc-gives-line">{h.yields.length > 0 ? <YieldAmounts yields={Object.fromEntries(h.yields)} /> : <Amounts text={h.rule} />}{h.yields.length > 0 && h.cityStrength > 0 ? t('ui.tech.hover.cityStrength', { n: h.cityStrength }) : ''}</p>
+      <p className="uc-why" data-testid="uc-why"><b>{t('ui.tech.hover.whyBuild')}</b> {h.why}</p>
     </div>
     {item && !h.locked && <WhereToBuildLine item={item} />}
     {h.locked ? <div className="uc-foot"><span className="uc-locked" data-testid="uc-locked">{h.locked}</span></div> : <div className="uc-foot">
-      <span><span className="uc-foot-label">Build</span> <Amount n={costInFactionYield(faction, h.cost)} unit={costYield(faction)} /></span>
-      {h.buyCost !== null ? <span><span className="uc-foot-label">Buy</span> <Amount n={h.buyCost} unit="Gold" /></span> : <span><span className="uc-foot-label">Buy</span> not for sale</span>}
-      {h.minPopulation ? <span><span className="uc-foot-label">Needs</span> population {h.minPopulation}</span> : null}
+      <span><span className="uc-foot-label">{t('ui.tech.hover.build')}</span> <Amount n={costInFactionYield(faction, h.cost)} unit={costYield(faction)} /></span>
+      {h.buyCost !== null ? <span><span className="uc-foot-label">{t('ui.tech.hover.buy')}</span> <Amount n={h.buyCost} unit="Gold" /></span> : <span><span className="uc-foot-label">{t('ui.tech.hover.buy')}</span> {t('ui.tech.hover.notForSale')}</span>}
+      {h.minPopulation ? <span><span className="uc-foot-label">{t('ui.tech.hover.needs')}</span> {t('ui.tech.hover.population', { n: h.minPopulation })}</span> : null}
     </div>}
   </>;
 }
@@ -243,7 +244,7 @@ function EffectBody({ h, faction, art }: { h: EffectHover; faction: Faction; art
         : <Art>{art ? <img className="uc-figure uc-hero" src={art} alt="" /> : <span className="uc-glyph"><Icon name={h.icon} size={72} /></span>}</Art>}
       <div className="uc-head">
         <h5 className="uc-name effect-text"><Amounts text={h.text} /></h5>
-        <div className="uc-tags"><span className="uc-class">Effect</span></div>
+        <div className="uc-tags"><span className="uc-class">{t('ui.tech.hover.effect')}</span></div>
         <p className="uc-why" data-testid="uc-why">{h.why}</p>
       </div>
     </div>

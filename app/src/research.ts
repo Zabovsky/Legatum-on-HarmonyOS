@@ -1,4 +1,6 @@
 import { BUILDING_STATS, hasBuilding } from './data';
+import { t } from './l10n';
+import { counted } from './plural';
 import type { PlayerView, TechUnlock } from './types';
 
 /** Conditional construction estimate: start after research, from zero stored Production. */
@@ -25,17 +27,15 @@ export function firstBuildForecast(view: PlayerView, unlock: TechUnlock, researc
  */
 export function firstScienceForecast(view: PlayerView): string | null {
   if (view.economy.science_per_turn.total > 0) return null;
-  const rule = 'Your capital makes +2 Science a turn from the day it is founded. Every city adds 1 Science for every 2 population, and Libraries and their upgrades add more.';
+  const rule = t('ui.tech.noScience.rule');
   const mine = view.cities.filter((c) => c.owner === view.me && c.detail);
-  if (!mine.length) return `No Science income. ${rule}`;
-  const recovery = mine.some((c) => c.detail!.resistance > 0)
-    ? ' Cities in resistance produce nothing until resistance ends.' : '';
-  const capital = mine.some((c) => c.is_capital)
-    ? '' : ' You have no capital: the next city you found becomes your capital.';
+  if (!mine.length) return t('ui.tech.noScience.none', { rule, capital: '', recovery: '' });
+  const recovery = mine.some((c) => c.detail!.resistance > 0) ? t('ui.tech.noScience.resistance') : '';
+  const capital = mine.some((c) => c.is_capital) ? '' : t('ui.tech.noScience.capital');
   const growing = mine
     .filter((c) => c.detail!.resistance === 0 && c.population < 2 && c.detail!.turns_to_grow !== null)
     .sort((a, b) => a.detail!.turns_to_grow! - b.detail!.turns_to_grow!)[0];
-  if (!growing) return `No Science income. ${rule}${capital}${recovery}`;
+  if (!growing) return t('ui.tech.noScience.none', { rule, capital, recovery });
   const n = growing.detail!.turns_to_grow!;
-  return `No Science income. ${rule}${capital}${recovery} ${growing.name} is forecast to reach population 2 in about ${n} turn${n === 1 ? '' : 's'}, adding 1 Science per turn afterward.`;
+  return t('ui.tech.noScience.growing', { rule, capital, recovery, city: growing.name, turns: counted(n, t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few')) });
 }

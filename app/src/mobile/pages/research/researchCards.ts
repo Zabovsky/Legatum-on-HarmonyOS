@@ -2,6 +2,7 @@
 // lists of technology cards, each card's state and one line, and what Research and + Queue would do to the queue.
 // The queue rules are the research screens' own (`ui/eraResearch.ts`), so every screen queues the same way.
 import { TECH_NAME } from '../../../data';
+import { t } from '../../../l10n';
 import type { ResearchView, TechId } from '../../../types';
 import { arrivalText, eraName, eraNumeral, legalQueue, queueSchedule, queueThrough, researchCatalog, type QueueSlot } from '../../../ui/eraResearch';
 
@@ -76,14 +77,15 @@ export function arrivalIfStarted(r: ResearchView, tech: TechId, science: number,
 
 /** The dock's lines: `2 queued` and the names in order; one line when nothing is (the now card says what to do). */
 export function dockLines(queue: readonly TechId[], schedule: readonly QueueSlot[], lastTurn: number, complete = false, goal: TechId | null = null): { head: string; names: string } {
-  if (!queue.length) return { head: complete ? 'Every technology is known' : goal ? `Heading for ${TECH_NAME[goal]}` : 'Nothing queued', names: '' };
+  if (!queue.length) return { head: complete ? t('ui.tech.dock.known') : goal ? t('ui.tech.dock.heading', { name: TECH_NAME[goal] }) : t('ui.tech.dock.nothing'), names: '' };
   const last = schedule[queue.length - 1]?.arrivalTurn;
   // A turn after the last one is never named (legatum-ui, issue 2133).
-  return { head: `${queue.length} queued${!last ? '' : ` · ${arrivalText(last, lastTurn)}`}`, names: queue.map((t) => TECH_NAME[t]).join(', ') };
+  return { head: `${t('ui.tech.dock.queued', { n: queue.length })}${!last ? '' : ` · ${arrivalText(last, lastTurn)}`}`, names: queue.map((tech) => TECH_NAME[tech]).join(', ') };
 }
 
 /** The ordinal a queued card's open view says (`Queued second`). */
 export function queuedWords(order: number): string {
-  const words = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
-  return order === 1 ? 'Researching now' : `Queued ${words[order - 1] ?? `${order}th`}`;
+  const words = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'] as const;
+  const word = order <= 10 ? t(`ui.tech.dock.${words[order - 1]}`) : t('ui.tech.dock.nth', { n: order });
+  return order === 1 ? t('ui.tech.dock.researching') : t('ui.tech.dock.queuedWord', { word });
 }

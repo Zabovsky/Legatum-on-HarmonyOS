@@ -119,7 +119,7 @@ export function treatiseNotice(view: ForecastView): string | null {
   if (!pause) return null;
   const n = pause.turns;
   if (n === null) return t('ui.tech.treatise.stuck');
-  return t('ui.tech.treatise.pause', { when: n === 1 ? t('ui.tech.treatise.thisTurn') : t('ui.tech.treatise.forTurns', { n: counted(n, t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few')) }), turn: pause.resumes });
+  return t('ui.tech.treatise.pause', { when: n === 1 ? t('ui.tech.treatise.thisTurn') : t('ui.tech.treatise.forTurns', { n, turns: counted(n, t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few')) }), turn: pause.resumes });
 }
 
 export const turnsText = (n: number) => counted(n, t('names.counted.turn.one'), t('names.counted.turn.many'), t('names.counted.turn.few'));

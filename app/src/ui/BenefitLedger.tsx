@@ -6,13 +6,14 @@ import { Icon } from './bits';
 import { UnlockItem } from './UnlockHover';
 import { parseUpgradeEffect } from './unlockCardModel';
 import { unitCardUrl } from '../unitArt';
-import { benefitLine, type TechCardUnlock } from './techCardUnlocks';
+import { noteText, strengthText, unlockCardLine, upgradeFromText, type TechCardUnlock } from './techCardUnlocks';
 import { YIELD_LABEL } from './yieldKeys';
+import { t } from '../l10n';
 
 function heading(entry: TechCardUnlock): string {
-  if (entry.wonder) return 'World wonder';
-  if (entry.kind !== 'Effect') return entry.kind;
-  return parseUpgradeEffect(entry.label) ? 'Upgrade' : 'Rule';
+  if (entry.wonder) return t('ui.tech.ledger.wonder');
+  if (entry.kind !== 'Effect') return t(`ui.tech.ledger.${entry.kind.toLowerCase()}`);
+  return parseUpgradeEffect(entry.label) ? t('ui.tech.ledger.upgrade') : t('ui.tech.ledger.rule');
 }
 
 function LedgerArt({ entry, faction }: { entry: TechCardUnlock; faction: Faction }) {
@@ -36,19 +37,19 @@ function LedgerArt({ entry, faction }: { entry: TechCardUnlock; faction: Faction
 export function BenefitLedger({ entries, faction }: { entries: TechCardUnlock[]; faction: Faction }) {
   const items = entries.filter((entry) => entry.kind !== 'Effect');
   const soleItem = items.length === 1 && entries.every((entry) => entry === items[0] || entry.icon.startsWith('resource-'));
-  return <ul className="era-unlocks benefit-ledger" data-benefits={entries.length} data-hero={soleItem ? 'true' : undefined} aria-label="Everything this technology unlocks">
+  return <ul className="era-unlocks benefit-ledger" data-benefits={entries.length} data-hero={soleItem ? 'true' : undefined} aria-label={t('ui.tech.ledger.aria')}>
     {entries.map((entry, index) => <UnlockItem key={`${entry.kind}-${entry.label}-${index}`} entry={entry} faction={faction}
       className={`era-unlock ${entry.kind.toLowerCase()}${entry.locked ? ' locked' : ''}${entry.notes.length ? ' has-notes' : ''}${entry.upgrades.length ? ' upgrade-rule' : ''}`}>
       <span className="ledger-heading">{heading(entry)}</span>
       <LedgerArt entry={entry} faction={faction} />
       <span className="era-unlock-text">
-        <span className="era-unlock-label" title={entry.locked ?? entry.label}><Amounts text={benefitLine(entry)} /></span>
+        <span className="era-unlock-label" title={entry.locked ?? entry.label}><Amounts text={unlockCardLine(entry, faction)} /></span>
         {!entry.locked && (entry.yields.length > 0 || entry.strength) && <span className={`era-unlock-gain${entry.kind === 'Unit' ? ' unit-line' : ''}`}>
           {entry.yields.map(([k, v]) => <Amount key={k} sign={signedAmount(v)} n={Math.abs(v)} unit={YIELD_LABEL[k] as AmountUnit} />)}
-          {entry.strength && <span>{[entry.strength, ...entry.notes].join(' · ')}</span>}
+          {entry.strength && <span>{[strengthText(entry), ...entry.notes.map((note) => noteText(note, faction))].join(' · ')}</span>}
         </span>}
       </span>
-      {entry.upgradeFrom && <span className="ledger-upgrade" title={`upgrades from ${entry.upgradeFrom}`}>From {entry.upgradeFrom}</span>}
+      {entry.upgradeFrom && <span className="ledger-upgrade" title={t('ui.tech.ledger.upgradesFrom', { name: upgradeFromText(entry) })}>{t('ui.tech.ledger.from', { name: upgradeFromText(entry) })}</span>}
     </UnlockItem>)}
   </ul>;
 }

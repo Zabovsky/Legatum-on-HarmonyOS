@@ -13,7 +13,8 @@ import { unlockEntryArt } from '../../../unlockArt';
 import { Amount, Amounts } from '../../../ui/Amounts';
 import { arrivalText, eraName, eraNumeral, queueSchedule, removeFromQueue, researchCatalog, researchFirst, researchProgress, treatiseNotice, treatisePause, turnsText, unpaidTreatise, withOrderedTreatise } from '../../../ui/eraResearch';
 import { BreakdownTable, Icon, Tip, YieldIcon } from '../../../ui/index';
-import { techCardLine, techCardUnlocks, type TechCardUnlock } from '../../../ui/techCardUnlocks';
+import { noteText, strengthText, techCardUnlocks, unlockCardLine, unlockLabel, type TechCardUnlock } from '../../../ui/techCardUnlocks';
+import { t as tr } from '../../../l10n';
 import { arrivalIfStarted, dockLines, eraSections, queueLast, queuedWords, researchNow, type TechCard } from './researchCards';
 import './research.css';
 
@@ -35,13 +36,13 @@ export const BACK = <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden=
 /** One benefit of an open card: its painting and line. A tap opens its slip only when the slip says more than the row
  *  (a strength, notes, or the full rule), and the slip opens above the row, clear of the card's buttons. */
 export function Benefit({ entry, faction }: { entry: TechCardUnlock; faction: Faction }) {
-  const line = techCardLine(entry), full = entry.locked ?? entry.label;
+  const line = unlockCardLine(entry, faction), full = unlockLabel(entry, faction);
   const row = <>
     <Art entry={entry} faction={faction} size={32} />
     <span className="m-rp-ben-t"><Amounts text={line} />{entry.yields.map(([k, v]) => <span key={k} className="m-rp-yield"> <YieldIcon k={k} size={13} />{v > 0 ? `+${v}` : v}</span>)}</span>
   </>;
   if (!entry.strength && entry.notes.length === 0 && full === line) return <div className="m-rp-ben">{row}</div>;
-  return <Tip as="div" placement="top" className="m-rp-ben slip" content={<><b>{full}</b>{entry.strength && <div>Strength {entry.strength}</div>}{entry.notes.length > 0 && <div>{entry.notes.join(' · ')}</div>}</>}>{row}</Tip>;
+  return <Tip as="div" placement="top" className="m-rp-ben slip" content={<><b>{full}</b>{entry.strength && <div>{tr('ui.tech.page.strength', { text: strengthText(entry) })}</div>}{entry.notes.length > 0 && <div>{entry.notes.map((note) => noteText(note, faction)).join(' · ')}</div>}</>}>{row}</Tip>;
 }
 
 export function ResearchPage() {
@@ -134,12 +135,12 @@ function Page({ view }: { view: PlayerView }) {
     const isOpen = openTech === c.tech;
     const known = c.state === 'known';
     // The headline unlock: a unit, building or wonder by name; a rule in its card wording.
-    const head = entries[0] ? (entries[0].kind === 'Effect' ? techCardLine(entries[0]) : `unlocks ${entries[0].label}`) : null;
-    const line = c.order !== null ? (c.arrival ? arrivalText(c.arrival, lastTurn) : 'No Science yet') : head ?? '';
+    const head = entries[0] ? (entries[0].kind === 'Effect' ? unlockCardLine(entries[0], faction) : tr('ui.tech.page.unlocks', { name: unlockLabel(entries[0], faction) })) : null;
+    const line = c.order !== null ? (c.arrival ? arrivalText(c.arrival, lastTurn) : tr('ui.tech.page.noScience')) : head ?? '';
     const needs = c.needs.length ? c.needs : [];
     return <div key={c.tech} className={`m-tc ${c.state}${isOpen ? ' open' : ''}`} data-tech={c.tech} data-state={c.state}>
       <button type="button" className="m-tc-hd" data-enter-activates aria-expanded={isOpen}
-        aria-label={`${c.name}. ${known ? 'Researched' : c.order !== null ? `${queuedWords(c.order)}${c.arrival ? `, ${arrivalText(c.arrival, lastTurn)}` : ''}` : c.state === 'available' ? 'Available' : 'Not yet available'}.`}
+        aria-label={`${c.name}. ${known ? tr('ui.tech.researched') : c.order !== null ? `${queuedWords(c.order)}${c.arrival ? `, ${arrivalText(c.arrival, lastTurn)}` : ''}` : c.state === 'available' ? tr('ui.tech.page.available') : tr('ui.tech.page.notYet')}.`}
         onClick={() => toggle(c.tech)}>
         <Art entry={lead(entries, faction)} faction={faction} size={known ? 28 : 44} />
         {/* Researched is one line; an open card's benefits and forecast say the rest, so its header is the name. */}
@@ -151,9 +152,9 @@ function Page({ view }: { view: PlayerView }) {
           : known ? <span className="m-tc-mark m-pos"><Icon name="ui-check" size={16} /></span>
           : c.state === 'available' && !locked && !isOpen ? <span className="m-tc-mark">{PLUS}</span> : null}
       </button>
-      {c.state === 'locked' && !isOpen && (needs.length > 0 || c.older.length > 0) && <p className="m-tc-needs">Needs {needs.length
+      {c.state === 'locked' && !isOpen && (needs.length > 0 || c.older.length > 0) && <p className="m-tc-needs">{tr('ui.tech.page.needs')}{needs.length
         ? needs.map((p, i) => <Fragment key={p}>{i > 0 && ', '}<button type="button" className="m-tc-link" onClick={() => { show(p); }}>{nameOf(p)}</button></Fragment>)
-        : `${c.older.length} older ${c.older.length === 1 ? 'technology' : 'technologies'}`}</p>}
+        : tr(c.older.length === 1 ? 'ui.tech.page.olderOne' : 'ui.tech.page.olderMany', { n: c.older.length })}</p>}
       {isOpen && openCard(c, entries)}
     </div>;
   };
@@ -171,79 +172,79 @@ function Page({ view }: { view: PlayerView }) {
     const facts = c.state === 'known' ? null : <p className="m-tc-facts">
       {c.order !== null && <><b>{queuedWords(c.order)}</b> · </>}
       <YieldIcon k="science" size={13} /> <b className="m-num">{c.cost}</b>
-      {' · '}{turns === null || arrival === null ? 'No Science yet'
+      {' · '}{turns === null || arrival === null ? tr('ui.tech.page.noScience')
         : arrival > lastTurn ? arrivalText(arrival, lastTurn)
         : c.order === 1 ? `${turnsText(turns)} · ${arrivalText(arrival, lastTurn)}`
         : c.order !== null ? arrivalText(arrival, lastTurn)
-        : extra > 0 ? `${arrivalText(arrival, lastTurn)}, counting the ${extra} it needs`
-        : `${turnsText(turns)} · ${arrivalText(arrival, lastTurn)} if started now`}
+        : extra > 0 ? tr('ui.tech.page.counting', { when: arrivalText(arrival, lastTurn), n: extra })
+        : tr('ui.tech.page.ifStarted', { turns: turnsText(turns), when: arrivalText(arrival, lastTurn) })}
     </p>;
     return <div className="m-tc-body">
-      {entries.length ? entries.map((e, i) => <Benefit key={i} entry={e} faction={faction} />) : <p className="m-tc-facts">No new unlocks</p>}
-      {c.state === 'locked' && (c.needs.length > 0 || c.older.length > 0) && <p className="m-tc-facts">Needs {[...c.needs.map(nameOf), ...(c.older.length ? [`${c.older.length} older ${c.older.length === 1 ? 'technology' : 'technologies'}`] : [])].join(', ')}</p>}
+      {entries.length ? entries.map((e, i) => <Benefit key={i} entry={e} faction={faction} />) : <p className="m-tc-facts">{tr('ui.tech.noUnlocks')}</p>}
+      {c.state === 'locked' && (c.needs.length > 0 || c.older.length > 0) && <p className="m-tc-facts">{tr('ui.tech.page.needs')}{[...c.needs.map(nameOf), ...(c.older.length ? [tr(c.older.length === 1 ? 'ui.tech.page.olderOne' : 'ui.tech.page.olderMany', { n: c.older.length })] : [])].join(', ')}</p>}
       {facts}
       {!locked && c.state !== 'known' && <div className="m-tc-acts">
         {c.order === null ? <>
-          <button type="button" className="m-btn pri grow" data-research-now={c.tech} onClick={() => { editQueue(researchNow(r, queue, c.tech)); }}>Research</button>
-          {queue.length > 0 && <button type="button" className="m-btn grow" data-queue-tech={c.tech} onClick={() => { editQueue(queueLast(r, queue, c.tech)); }}>+ Queue</button>}
+          <button type="button" className="m-btn pri grow" data-research-now={c.tech} onClick={() => { editQueue(researchNow(r, queue, c.tech)); }}>{tr('ui.tech.page.research')}</button>
+          {queue.length > 0 && <button type="button" className="m-btn grow" data-queue-tech={c.tech} onClick={() => { editQueue(queueLast(r, queue, c.tech)); }}>{tr('ui.tech.page.queue')}</button>}
         </> : <>
-          <button type="button" className="m-btn grow" aria-label={`Remove ${c.name} from the queue`} onClick={() => { editQueue(removeFromQueue(r, queue, c.tech)); }}>Remove</button>
-          {c.order > 1 && c.state !== 'locked' && researchCatalog(r).find((t) => t.tech === c.tech)?.researchable
-            && <button type="button" className="m-btn grow" data-research-first={c.tech} onClick={() => editQueue(researchFirst(queue, c.tech))}>Research first</button>}
+          <button type="button" className="m-btn grow" aria-label={tr('ui.tech.removeNamed', { name: c.name })} onClick={() => { editQueue(removeFromQueue(r, queue, c.tech)); }}>{tr('ui.tech.page.remove')}</button>
+          {c.order > 1 && c.state !== 'locked' && researchCatalog(r).find((opt) => opt.tech === c.tech)?.researchable
+            && <button type="button" className="m-btn grow" data-research-first={c.tech} onClick={() => editQueue(researchFirst(queue, c.tech))}>{tr('ui.tech.page.researchFirst')}</button>}
         </>}
       </div>}
     </div>;
   }
 
   const nowBlock = <div className="m-rp-now" data-now="" data-era-at={nowEra}>
-    {now && nowCard ? <button type="button" className="m-rp-now-card" onClick={() => show(now)} aria-label={`Researching now: ${nowCard.name}`}>
+    {now && nowCard ? <button type="button" className="m-rp-now-card" onClick={() => show(now)} aria-label={tr('ui.tech.page.researchingNow', { name: nowCard.name })}>
       <Art entry={lead(nowEntries, faction)} faction={faction} size={56} />
       <span className="m-tc-text">
-        <small>{pause ? 'Paused' : 'Researching now'}</small>
+        <small>{pause ? tr('ui.tech.page.paused') : tr('ui.tech.page.researching')}</small>
         <b>{nowCard.name}</b>
-        <span className="m-rp-meter" role="progressbar" aria-label={`${nowCard.name} research progress`} aria-valuemin={0} aria-valuemax={nowCost} aria-valuenow={banked}><i style={{ width: `${nowCost ? (banked / nowCost) * 100 : 0}%` }} /></span>
-        <small>{pause ? (pause.resumes ? `Resumes turn ${pause.resumes}` : 'Waits for your Treatise')
-          : schedule[0]?.turns == null || schedule[0].arrivalTurn == null ? 'No Science yet' : schedule[0].arrivalTurn > lastTurn ? <b>{arrivalText(schedule[0].arrivalTurn, lastTurn, { capital: true })}</b>
+        <span className="m-rp-meter" role="progressbar" aria-label={tr('ui.tech.progressAria', { name: nowCard.name })} aria-valuemin={0} aria-valuemax={nowCost} aria-valuenow={banked}><i style={{ width: `${nowCost ? (banked / nowCost) * 100 : 0}%` }} /></span>
+        <small>{pause ? (pause.resumes ? tr('ui.tech.page.resumes', { turn: pause.resumes }) : tr('ui.tech.page.waitsTreatise'))
+          : schedule[0]?.turns == null || schedule[0].arrivalTurn == null ? tr('ui.tech.page.noScience') : schedule[0].arrivalTurn > lastTurn ? <b>{arrivalText(schedule[0].arrivalTurn, lastTurn, { capital: true })}</b>
           : <><b>{turnsText(schedule[0].turns)}</b> · {arrivalText(schedule[0].arrivalTurn, lastTurn)}</>}</small>
       </span>
     </button> : <div className="m-rp-now-card empty">
       <span className="m-rp-art m-rp-art-none" style={{ width: 56, height: 56 }}><YieldIcon k="science" size={26} /></span>
-      <span className="m-tc-text"><small>{goal ? 'Heading for' : 'Researching now'}</small><b>{goal ? TECH_NAME[goal] : 'Nothing'}</b><small>{goal ? pause ? 'Waits for your Treatise' : 'Starts when the turn ends' : 'Tap a technology to choose'}</small></span>
+      <span className="m-tc-text"><small>{goal ? tr('ui.tech.page.headingFor') : tr('ui.tech.page.researching')}</small><b>{goal ? TECH_NAME[goal] : tr('ui.tech.page.nothing')}</b><small>{goal ? pause ? tr('ui.tech.page.waitsTreatise') : tr('ui.tech.page.startsEnd') : tr('ui.tech.page.tapChoose')}</small></span>
       {goal && !locked && <button type="button" className="m-btn m-rp-clear" data-testid="clear-goal" onClick={() => {
         editOrders((o) => setResearchGoal(o, null, r), 'queue');
         page.current?.focus({ preventScroll: true });
-      }}>Clear goal</button>}
+      }}>{tr('ui.tech.clearGoal')}</button>}
     </div>}
     {pause && <p className="m-rp-note">{treatiseNotice(forecastView)}</p>}
     {noScience && <p className="m-rp-note"><Amounts text={noScience} /></p>}
   </div>;
 
   return (
-    <section ref={page} tabIndex={-1} data-keys-pass="" className="m-rp" role="dialog" aria-modal="true" aria-label="Research" data-testid="research-page" data-game-overlay="" data-dismissible="research">
+    <section ref={page} tabIndex={-1} data-keys-pass="" className="m-rp" role="dialog" aria-modal="true" aria-label={tr('ui.tech.panel.title')} data-testid="research-page" data-game-overlay="" data-dismissible="research">
       <header className="m-rp-nav">
-        <button type="button" className="m-rp-back" aria-label="Close research" onClick={close}>{BACK}</button>
-        <h1>Research</h1>
-        <Tip className="m-rp-side" content={<BreakdownTable b={view.economy.science_per_turn} title="Science per turn" />} summary={`Science ${science} a turn; ${knownCount} of ${catalog.length} technologies known`}>
-          <YieldIcon k="science" size={14} /><b className={pause ? 'm-rp-struck' : undefined}>{science}</b><span className="m-rp-wide"> a turn</span> · {knownCount} of {catalog.length}
+        <button type="button" className="m-rp-back" aria-label={tr('ui.tech.page.closeAria')} onClick={close}>{BACK}</button>
+        <h1>{tr('ui.tech.panel.title')}</h1>
+        <Tip className="m-rp-side" content={<BreakdownTable b={view.economy.science_per_turn} title={tr('ui.tech.page.sciencePerTurn')} />} summary={tr('ui.tech.page.scienceSummary', { n: science, known: knownCount, total: catalog.length })}>
+          <YieldIcon k="science" size={14} /><b className={pause ? 'm-rp-struck' : undefined}>{science}</b><span className="m-rp-wide">{tr('ui.tech.page.aTurn')}</span> · {tr('ui.tech.page.ofKnown', { known: knownCount, total: catalog.length })}
         </Tip>
       </header>
-      <nav className="m-rp-eras" aria-label="Eras">
+      <nav className="m-rp-eras" aria-label={tr('ui.tech.page.eras')}>
         {sections.map((s) => <button key={s.era} type="button" className={`${s.known > 0 ? 'k' : ''}${s.era === r.era ? ' on' : ''}${s.era === inView ? ' seen' : ''}`}
-          aria-label={`${eraName(s.era)}${s.era === r.era ? ', your era' : ''}`} aria-current={s.era === r.era ? 'true' : undefined} onClick={() => jump(s.era)}>{eraNumeral(s.era)}</button>)}
+          aria-label={`${eraName(s.era)}${s.era === r.era ? tr('ui.tech.page.yourEra') : ''}`} aria-current={s.era === r.era ? 'true' : undefined} onClick={() => jump(s.era)}>{eraNumeral(s.era)}</button>)}
       </nav>
       <div className="m-rp-body" ref={body} onScroll={onScroll}>
         {complete && <Conversion view={view} locked={locked} />}
         {sections.map((s) => <Fragment key={s.era}>
           {s.era === nowEra && !complete && nowBlock}
-          <section className="m-rp-era" data-era-section={s.era} data-era-at={s.era} aria-label={`${eraName(s.era)} technologies`}>
-            <h2>{s.title} <small>{s.known} of {s.total} known</small></h2>
+          <section className="m-rp-era" data-era-section={s.era} data-era-at={s.era} aria-label={tr('ui.tech.page.eraTechs', { era: eraName(s.era) })}>
+            <h2>{s.title} <small>{tr('ui.tech.page.knownOf', { known: s.known, total: s.total })}</small></h2>
             {s.cards.map(card)}
           </section>
         </Fragment>)}
       </div>
       <footer className="m-rp-dock">
         <span className="m-rp-q"><b>{dock.head}</b><small>{dock.names}</small></span>
-        <button type="button" className={`m-btn${doneFilled ? ' pri' : ''}`} data-testid="research-done" onClick={close}>Done</button>
+        <button type="button" className={`m-btn${doneFilled ? ' pri' : ''}`} data-testid="research-done" onClick={close}>{tr('ui.tech.page.done')}</button>
       </footer>
     </section>
   );
@@ -261,10 +262,10 @@ function Conversion({ view, locked }: { view: PlayerView; locked: boolean }) {
   const choose = (to: 'Gold' | 'Food' | 'Production') => {
     editOrders((current) => [...current.filter((o) => o.type !== 'SetScienceConversion'), { type: 'SetScienceConversion', to }], 'queue');
   };
-  return <section className="m-rp-era" aria-label="After the last technology">
-    <h2>Every technology is known</h2>
-    <p className="m-rp-note">Half your Science now becomes Gold, Food or Production. You can change it every turn.</p>
-    <div className="m-seg" role="group" aria-label="What half your Science becomes">
+  return <section className="m-rp-era" aria-label={tr('ui.tech.page.afterLast')}>
+    <h2>{tr('ui.tech.page.everyKnown')}</h2>
+    <p className="m-rp-note">{tr('ui.tech.page.conversionLead')}</p>
+    <div className="m-seg" role="group" aria-label={tr('ui.tech.page.conversionGroup')}>
       {(['Gold', 'Food', 'Production'] as const).map((to) => <button key={to} type="button" className={conversion === to ? 'on' : ''} aria-pressed={conversion === to} disabled={locked} onClick={() => choose(to)}>
         <Amount sign="+" n={to === 'Gold' ? Math.floor(science / 2) : local} unit={to} />
       </button>)}

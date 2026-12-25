@@ -3,7 +3,7 @@ import type { BuildingKind, Faction, ResearchView, TechId, TechUnlock, UnitKind 
 import { YIELD_KEYS, YIELD_LABEL, type YieldKey } from './yieldKeys';
 import { revealedByTech, unitNeed } from '../resources';
 import { catalogText, getLanguage, t } from '../l10n';
-import { peopleIsPlural } from '../l10n/people';
+import { peopleIsPlural, peopleName } from '../l10n/people';
 import { parseUpgradeDetail, parseUpgradeEffect } from './unlockCardModel';
 
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -35,18 +35,22 @@ const unitWord = (word: string, faction: Faction) => {
 /** An effect line in the player's language: "Spearmen can upgrade to Phalangites", "Mines +1 Production". */
 export function effectText(label: string, faction: Faction): string {
   const upgrade = UPGRADE.exec(label);
-  if (upgrade?.[1] && upgrade[2]) return t(`ui.tech.fx.upgrade${upgrade[3] ? 'LosesBow' : ''}`, { from: unitWord(upgrade[1], faction), to: unitWord(upgrade[2], faction) });
+  if (upgrade?.[1] && upgrade[2] && UNIT_BY_WORD.has(upgrade[1]) && UNIT_BY_WORD.has(upgrade[2])) {
+    return t(`ui.tech.fx.upgrade${upgrade[3] ? 'LosesBow' : ''}`, { from: unitWord(upgrade[1], faction), to: unitWord(upgrade[2], faction) });
+  }
   const reveals = REVEALS.exec(label);
   if (reveals?.[1]) return t(`ui.tech.fx.reveals${reveals[2] ? 'Twice' : ''}`, { resource: reveals[1] });
-  return catalogText(effectKey(label)) ?? label;
+  return catalogText(effectKey(label)) ?? catalogText(`${effectKey(label)}.text`) ?? label;
 }
 
 /** Why a world wonder is closed to this empire (core `great_work_closed`): "{Pyramids} was completed by {Rome}; only one can stand in the world." */
 export function lockedText(entry: TechCardUnlock): string {
-  const m = /^(.+) was completed by (.+?); only one can stand in the world.?$/.exec(entry.locked ?? '');
-  if (!m?.[2]) return entry.locked ?? '';
-  const rival = m[2] === 'an unknown empire' ? t('ui.tech.unknownEmpire') : m[2];
-  return t(`ui.tech.lockedWonder${peopleIsPlural(rival) ? 'Many' : ''}`, { wonder: entry.unlock ? itemName(entry.unlock.item) : m[1], rival });
+  const locked = entry.locked ?? '';
+  if (/already completed its world wonder/.test(locked)) return t('ui.city.where.worldWonderDone');
+  const m = /^(.+) was completed by (.+?); only one can stand in the world.?$/.exec(locked);
+  if (!m?.[2]) return locked;
+  const rival = m[2] === 'an unknown empire' ? t('ui.tech.unknownEmpire') : peopleName(m[2]);
+  return t(`ui.tech.lockedWonder${peopleIsPlural(m[2]) ? 'Many' : ''}`, { wonder: entry.unlock ? itemName(entry.unlock.item) : m[1], rival });
 }
 
 /** The entry's name in the player's language: a building's or unit's display name, or its effect line. A closed wonder says why. */
@@ -58,14 +62,14 @@ export const unlockLabel = (entry: TechCardUnlock, faction: Faction): string => 
 
 /** The unit an entry upgrades from ("From Spearman"), in the player's language. */
 export const upgradeFromText = (entry: TechCardUnlock): string =>
-  (entry.upgradeFrom ?? '').replace(/ (loses the bow)$/, ` ${t('ui.tech.losesBow')}`);
+  (entry.upgradeFrom ?? '').replace(/ \(loses the bow\)$/, ` (${t('ui.tech.losesBow')})`);
 
 /** The card's wording of an entry (`techCardLine`), in the player's language; an effect card's own shorter line when the catalog has one. */
 export function unlockCardLine(entry: TechCardUnlock, faction: Faction): string {
   if (getLanguage() === 'en') return techCardLine(entry);
   if (entry.kind !== 'Effect') return unlockLabel(entry, faction);
   const label = entry.locked ?? entry.label;
-  return catalogText(`${effectKey(label)}.card`) ?? effectText(label, faction);
+  return catalogText(`ui.tech.fxCard.${slug(label)}`) ?? effectText(label, faction);
 }
 
 /** What an unlock gives beside its name, in the player's language: "3 ranged", "10 strength", "+2 city strength". */
