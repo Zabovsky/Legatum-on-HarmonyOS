@@ -1,5 +1,4 @@
 import type { AssaultShare, BattleForecast, BombardForecast, CityAssaultForecast, CityDetail, CityView, Faction, Hex, Order, PlayerId, PlayerView, ProductionItem, UnitKind, UnitView } from '../types';
-import { verbFor } from '../plural';
 import { isAircraft } from '../airText';
 import { damage } from '../combat';
 import { attacksInMelee, isGreatWork, itemName, pluralUnit, sameItem, wallLevelLabel } from '../data';
@@ -10,14 +9,14 @@ import { atWar, barbariansSpareMe, isThreat } from '../diplomacy';
 import { distance, hexEq, hexToPixel } from '../hex';
 import { formatBreakdown } from '../format';
 import { isBarbarian } from '../barbarians';
-import { UNKNOWN_EMPIRE, empireOfPlayer, unmetPlayer } from '../empires';
+import { empireOfPlayer, unmetPlayer } from '../empires';
 import { productionStallText } from '../cityProgress';
 import { cityAutomationFocus, cityAutomationPreview } from '../automation';
 import { tombOnAfterOrders } from '../goalCities';
 import { isRazingFinalTurn } from '../razeLosses';
-import { t } from '../l10n';
+import { getLanguage, t } from '../l10n';
 import { liveNames } from '../l10n/display';
-import { peopleName, peopleWith } from '../l10n/people';
+import { peopleCase, peopleWith } from '../l10n/people';
 import { counted, verbFor } from '../plural';
 
 const W = 'ui.unit.warn.';
@@ -25,15 +24,16 @@ const W = 'ui.unit.warn.';
 /** An owner's name in the player's language: "You", the people's display name, or "Barbarians". */
 export function holderName(view: PlayerView, id: PlayerId): string {
   if (isBarbarian(id)) return t(`${W}barbarians`);
-  return id === view.me ? t('ui.game.common.you') : peopleName(empireOfPlayer(view, id));
+  return id === view.me ? t('ui.game.common.you') : peopleCase(empireOfPlayer(view, id), 'acc');
 }
 
 /** Who a lock is held against, as the words after "with": "Rome" in English, "с Римом" in Russian. */
 function peaceWith(view: PlayerView, id: PlayerId): string {
   if (id === view.me) return t(`${W}withYou`);
   if (isBarbarian(id)) return t(`${W}withBarbarians`);
-  if (unmetPlayer(view, id)) return UNKNOWN_EMPIRE;
-  return peopleWith(empireOfPlayer(view, id));
+  // English already says "Peace with"; Russian needs the paired case ("с Римом").
+  const name = empireOfPlayer(view, id);
+  return getLanguage() === 'ru' ? peopleWith(name) : name;
 }
 
 /** The English owner name a verb agrees with, whatever the language. */
@@ -58,9 +58,7 @@ export function civilianCaptureRace(view: PlayerView, mover: UnitView, target: H
   if (!rivals.length) return null;
   const factionOf = (id: number) => view.players.find((p) => p.id === id)?.faction;
   const labels = rivals.map((u) => u.owner === 255 ? t(`${W}barbarianUnit`, { unit: itemName({ kind: 'Unit', unit: u.kind }, factionOf(u.owner)) }) : itemName({ kind: 'Unit', unit: u.kind }, factionOf(u.owner)));
-  // Two names are joined by "and"; a longer list puts it before the last.
-  const names = labels.length === 2 ? t('ui.game.common.namesList', { list: labels[0], last: labels[1] })
-    : labels.length > 2 ? t('ui.game.common.namesList', { list: labels.slice(0, -1).join(', '), last: labels[labels.length - 1] }) : labels.join(', ');
+  const names = labels.join(t(`${W}and`));
   return t(`${W}${rivals.length === 1 ? 'raceOne' : 'raceMany'}`, {
     unit: itemName({ kind: 'Unit', unit: civilian.kind }, factionOf(civilian.owner)),
     steps: counted(steps, t(`${W}stepOne`), t(`${W}stepMany`), t(`${W}stepFew`)),
@@ -76,7 +74,7 @@ export function civilianCaptureRace(view: PlayerView, mover: UnitView, target: H
 export function occupationLockWarning(view: PlayerView, mover: UnitView | undefined, city: CityView | undefined, entering = false): string | null {
   if (!mover?.military || !city || city.occupation_lock == null || hexEq(mover.pos, city.pos)) return null;
   const name = itemName({ kind: 'Unit', unit: mover.kind }, view.players.find((p) => p.id === mover.owner)?.faction);
-  return t(`${W}${entering ? 'lockEnter' : 'lockStay'}`, { unit: name, city: city.name, who: peaceWith(view, city.occupation_lock!) });
+  return t(`${W}${entering ? 'lockEnter' : 'lockStay'}`, { unit: name, city: city.name });
 }
 
 /** The occupation lock in one line, for the phone's forecast strip (its full rule is behind Why?). */
@@ -97,7 +95,7 @@ export function lastCityWarning(view: PlayerView, city: CityView | undefined): s
 /** Occupation lock: an own city frozen until Peace, in the words core refuses its purchases with (`occupation::city_refusal`). Null when the city builds and buys. */
 export function cityOccupiedLine(view: PlayerView, city: CityView): string | null {
   if (city.owner !== view.me || city.occupation_lock == null) return null;
-  return t('ui.city.panel.occupiedLine', { city: city.name, who: ownerName(view, city.occupation_lock) });
+  return t('ui.city.panel.occupiedLine', { city: city.name, who: holderName(view, city.occupation_lock) });
 }
 
 /** Occupation lock: the name of the city a locked unit holds. */
@@ -136,7 +134,8 @@ export function occupationLead(view: PlayerView, unit: UnitView): string | null 
 export function occupationNote(view: PlayerView, unit: UnitView): string | null {
   if (unit.occupation_lock == null) return null;
   const by = englishOwner(view, unit.occupation_lock);
-  return t(`${W}note`, { city: occupiedCityName(view, unit), who: by, verb: verbFor(by, 'fight'), who: peaceWith(view, unit.occupation_lock) });
+  // English names the holder and its verb; Russian needs the "with" form instead.
+  return t(`${W}note`, { city: occupiedCityName(view, unit), holder: by, verb: verbFor(by, 'fight'), who: peaceWith(view, unit.occupation_lock) });
 }
 
 /** The tile card's line for a held unit, yours or a rival's (the lock follows from public facts, #2104). */
@@ -144,7 +143,7 @@ export function occupationTileLine(view: PlayerView, unit: UnitView): string | n
   if (unit.occupation_lock == null) return null;
   // The city may be taken from an empire you haven't met.
   const who = peaceWith(view, unit.occupation_lock);
-  return t(`${W}tileLine`, { city: occupiedCityName(view, unit), people: who === 'You' ? 'you' : who });
+  return t(`${W}tileLine`, { city: occupiedCityName(view, unit), people: who === 'You' ? 'you' : unmetPlayer(view, unit.occupation_lock) ? t(`${W}withUnknown`) : who });
 }
 
 /**
@@ -259,6 +258,8 @@ export function assaultSummary(a: CityAssaultForecast, cityName: string, garriso
   const rows: AssaultRow[] = a.city_hp > 0 && !cityShown ? [{ key: 'city', label: cityName, hp: a.city_hp, after: a.city_hp_after }] : [];
   // One name for the garrison on the card: the row, this sentence and the note above all say "Spearman garrison" (#2180).
   const garrison = garrisonName ? t(`${W}garrisonOf`, { unit: garrisonName }) : t(`${W}garrison`);
+    // The row's label is capitalised, the sentences are not.
+    const named = garrisonName ? garrison : t(`${W}garrisonLower`);
   if (g) {
     // The part of the hit that emptied the city and reached the garrison (core `AssaultGarrison::carried`); later hits are not in it.
     // A number beside "before → after" reads as the whole loss, so a part of it says it is one.
@@ -272,9 +273,9 @@ export function assaultSummary(a: CityAssaultForecast, cityName: string, garriso
   // A Celtic capture burns the city: the block says "sacked", as the headline above it does (#2180).
   const taken = t(sacked ? `${W}takenSacked` : `${W}takenCaptured`);
   // "Survives with 100 health" read as if something had hit it (#2696).
-  const untouched = !!g && g.hp_after > 0 && g.hp_after === g ? t(`${W}takesNoDamage`, { garrison }) : null;
-  const left = untouched ? t(`${W}itsTakesNoDamage`, { garrison }) : g && g.hp_after > 0
-    ? t(`${W}itsSurvives`, { garrison, hp: g.hp_after })
+  const untouched = !!g && g.hp_after > 0 && g.hp_after === g.hp ? t(`${W}takesNoDamage`, { garrison: named }) : null;
+  const left = untouched ? t(`${W}itsTakesNoDamage`, { garrison: named }) : g && g.hp_after > 0
+    ? t(`${W}itsSurvives`, { garrison: named, hp: g.hp_after })
     : a.city_hp_after > 0 ? t(`${W}keepsHealth`, { city: cityName, hp: a.city_hp_after }) : '';
   let capture: string;
   let captureTone: 'good' | 'bad' | 'plain';
