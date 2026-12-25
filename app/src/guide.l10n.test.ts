@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLanguage, t } from './l10n';
 import { GUIDE_SECTIONS, GuideContent } from './ui/GuideContent';
+import { GuideDialog } from './ui/GuideDialog';
 import { treatyDefinition } from './treaties';
 import { treatyLabel } from './diplomacy';
 import { giftArrivesText } from './deals';
@@ -159,6 +160,63 @@ describe('Russian Guide victory and factions (6.12-a)', () => {
     expect(rest('victory')).toContain('Press G to open an available goal action.');
     expect(rest('factions')).toContain('<b>Strength:</b>');
     expect(GUIDE_SECTIONS.find((s) => s.id === 'victory')!.label).toBe('The victory race');
+  });
+});
+
+describe('Russian Guide controls, credits and shell (6.12-b)', () => {
+  const part = (section: 'controls' | 'credits', extra: { phone?: boolean; native?: boolean } = {}) =>
+    renderToStaticMarkup(createElement(GuideContent, { section, ...extra }));
+
+  it('speaks the controls and credits chapters in Russian', () => {
+    setLanguage('ru', { persist: false });
+    expect(GUIDE_SECTIONS.map((s) => s.label)).toEqual(['Начните поход', 'Первые ходы', 'Города и исследования', 'Одновременный бой', 'Гонка победы', 'Народы', 'Управление и сохранения', 'Титры']);
+    for (const native of [false, true]) {
+      const controls = part('controls', { phone: native, native });
+      expect(controls).not.toContain('guide.');
+      expect(controls).toContain('<dt>Escape</dt>');
+      expect(controls).toContain('Закрывает панель, отменяет выбор цели или снимает выделение.');
+      expect(controls).toContain('«Меню → Сохранить в файл»');
+      expect(controls).toContain('<h3>Помощь, когда она нужна</h3>');
+    }
+    expect(part('controls')).toContain('<dt>Коснитесь, затем ещё раз</dt>');
+    expect(part('controls', { phone: true, native: true })).toContain('<dt>Карта мира</dt>');
+    const credits = part('credits');
+    expect(credits).not.toContain('guide.');
+    expect(credits).toContain('<h3>Графика</h3>');
+    expect(credits).toContain('<h3>Музыка</h3>');
+    expect(credits).toContain('переработано для Legatum');
+    expect(credits).toContain('>Источник</a>');
+    expect(credits).toContain('<summary>Полные титры звуков</summary>');
+  });
+
+  it('speaks the Guide dialog shell in Russian', () => {
+    setLanguage('ru', { persist: false });
+    const dialog = renderToStaticMarkup(createElement(GuideDialog, {})).replace(/<!-- -->/g, '');
+    expect(dialog).toContain('<h1 id="guide-title">Как играть</h1>');
+    expect(dialog).toContain('aria-label="Закрыть «Как играть»"');
+    expect(dialog).toContain('Содержание');
+    expect(dialog).toContain('Титры');
+    expect(dialog).not.toContain('How to Play');
+    expect(dialog).not.toContain('Contents');
+  });
+
+  it('keeps English controls, credits and shell text for the existing Guide tests', () => {
+    for (const native of [false, true]) {
+      const controls = part('controls', { phone: native, native });
+      expect(controls).toContain('Online games cannot go back.');
+    }
+    expect(part('controls')).toContain('The advisor stays off because spectators give no orders.');
+    expect(part('controls')).toContain('<dt>Tap, then tap again</dt>');
+    expect(part('controls', { phone: true, native: true })).toContain('<dt>World map</dt>');
+    expect(part('controls')).toContain('<kbd>[</kbd> and <kbd>]</kbd>');
+    expect(part('credits')).toContain('<h3>Artwork</h3>');
+    expect(part('credits')).toContain('>Source</a>');
+    const dialog = renderToStaticMarkup(createElement(GuideDialog, {})).replace(/<!-- -->/g, '');
+    expect(dialog).toContain('<h1 id="guide-title">How to Play</h1>');
+    expect(dialog).toContain('aria-label="How to Play chapters"');
+    expect(dialog).toContain('<div class="guide-label">Contents</div>');
+    expect(dialog).toMatch(/How to Play\s+<kbd>Esc<\/kbd>\s+Return/);
+    expect(GUIDE_SECTIONS.find((s) => s.id === 'controls')!.label).toBe('Controls & saves');
   });
 });
 

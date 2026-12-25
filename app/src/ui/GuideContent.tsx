@@ -63,8 +63,8 @@ export const GUIDE_SECTIONS: { id: GuideSection; label: string }[] = [
   { id: 'combat', get label() { return t('guide.combat.label'); } },
   { id: 'victory', get label() { return t('guide.victory.label'); } },
   { id: 'factions', get label() { return t('guide.factions.label'); } },
-  { id: 'controls', label: 'Controls & saves' },
-  { id: 'credits', label: 'Credits' },
+  { id: 'controls', get label() { return t('guide.controls.label'); } },
+  { id: 'credits', get label() { return t('guide.credits.label'); } },
 ];
 
 /** The era table: each era, its resource and what uses it (the era's new units and its key building). */
@@ -95,7 +95,6 @@ export function GuideContent({ section, phone = false, native = false }: { secti
   // A phone's turn bar and Research differ from a tablet's (one walking primary; a Research page by era): its own lines where they do.
   const shell = phone;
   const key = (k: string) => touch ? null : <> (<kbd>{k}</kbd>)</>;
-  const tapLower = touch ? 'tap' : 'click';
   const tapLowerG = t(touch ? 'guide.tapLower' : 'guide.clickLower');
   switch (section) {
     case 'start': return <>
@@ -512,64 +511,63 @@ export function GuideContent({ section, phone = false, native = false }: { secti
     </>;
     case 'controls': return <>
       <dl className="guide-definitions guide-controls">
-        {!native && <div className="touch-only"><dt>Tap, then tap again</dt><dd>Select a unit, tap a destination for the path and forecast, then tap it again or Confirm to order.</dd></div>}
-        {!native && <div className="touch-only"><dt>Drag / pinch / double-tap</dt><dd>Pan with one finger. Pinch to zoom around both fingers. Double-tap a selected unit or an inspection tile to zoom in; a second destination tap confirms its order.</dd></div>}
-        {!native && <div className="touch-only"><dt>Hold a tile</dt><dd>Open its context actions. Use Select here to change selection.</dd></div>}
-        {!native && <div className="touch-only"><dt>Tap a number / ⓘ</dt><dd>Read a breakdown without issuing an action. Close or tap outside to dismiss.</dd></div>}
+        {!native && <div className="touch-only"><dt>{t('guide.controls.tapDt')}</dt><dd>{t('guide.controls.tapDd')}</dd></div>}
+        {!native && <div className="touch-only"><dt>{t('guide.controls.gestureDt')}</dt><dd>{t('guide.controls.gestureDd')}</dd></div>}
+        {!native && <div className="touch-only"><dt>{t('guide.controls.holdDt')}</dt><dd>{t('guide.controls.holdDd')}</dd></div>}
+        {!native && <div className="touch-only"><dt>{t('guide.controls.readDt')}</dt><dd>{t('guide.controls.readDd')}</dd></div>}
         {touch && <>
-          <div><dt>Research</dt><dd>{native ? 'Tap the round research button at the top: its ring fills as Science comes in, and its number is the turns left. Tap a technology to open it. Research makes it your next research, with anything it needs queued ahead of it; + Queue adds it to the end. Done, or Back to the map, closes Research.' : shell ? 'Tap a technology to open it. Research makes it your next research, with anything it needs queued ahead of it; + Queue adds it to the end. Done closes Research.' : 'Tap a technology to switch your research path to it, with anything it needs queued ahead of it. Tap + to add it to your queue. Tap the bar at the foot for its details.'}</dd></div>
-          <div><dt>Cities</dt><dd>{native ? 'Tap one of your cities on the map to open its page: its yields, growth, what it builds and the tiles it can buy. Cities and Army, in the Menu, list your cities and your units, those that need you first; tap a row to go to it.' : shell ? 'Every city and unit of yours, from Cities in the menu. Tap the sort control for the next order; tap a row to go to it.' : 'Every city of yours with its population, Food, Production, Gold, Science, defence and what it is building. Choose Sort by to order them; tap a city to go to it. Check cities to automate them together.'}</dd></div>
-          <div><dt>{native ? 'The turn button' : 'Next and End turn'}</dt><dd>{native ? 'The button at the bottom right names the next decision left this turn and takes you to it. Once none are left it reads End turn. To end early, tap the turn number at the bottom left to open This turn. Tap End turn anyway, then tap it again. This turn also lists every order you gave; tap × to cancel one.' : phone ? 'Next steps through the decisions left this turn: units and aircraft, then idle cities, then research, nearest first. Once none are left it becomes End turn. To end early, open This turn, which lists what is still waiting, and tap End turn anyway.' : 'Next steps through the decisions left this turn: units and aircraft, then idle cities, then research, nearest first. End turn finishes the turn, or shows what is still waiting.'}</dd></div>
+          <div><dt>{t('guide.controls.research')}</dt><dd>{native ? t('guide.controls.researchNative') : shell ? t('guide.controls.researchShell') : t('guide.controls.researchWeb')}</dd></div>
+          <div><dt>{t('guide.controls.cities')}</dt><dd>{native ? t('guide.controls.citiesNative') : shell ? t('guide.controls.citiesShell') : t('guide.controls.citiesWeb')}</dd></div>
+          <div><dt>{native ? t('guide.controls.turnButton') : t('guide.controls.nextEnd')}</dt><dd>{native ? t('guide.controls.turnNative') : phone ? t('guide.controls.turnPhone') : t('guide.controls.turnTouchWeb')}</dd></div>
         </>}
-        {native && <div><dt>Lens</dt><dd>Tap Lens on the right edge and choose Default or Settle. Settle shades where to found cities and lists the top three; tap one to go there.</dd></div>}
-        {native && <div><dt>World map</dt><dd>Tap World map on the right edge to see the whole map; tap a place to go there. A red dot on it means a city of your team is under attack; an amber dot, that an army is closing on one. The World map’s key names each ring.</dd></div>}
-        {(touch || shell) && <div><dt>AI vs AI observer</dt><dd>{native ? 'Open More options on New game and set First empire to Watch. With the bar at the bottom you can step back or forward, change the speed, pick whose view you see (one empire’s, or God view), and play or pause. A watched game is not saved.' : shell ? 'Open More options on New game and set First empire to Watch. The playback bar at the foot steps back, plays or pauses, steps forward and sets the speed; its portrait chooses whose view you see, or God view. The advisor stays off because spectators give no orders.' : 'In setup, switch Seat 1 from You to AI to watch an AI-only match. The playback bar steps back, plays or pauses and steps forward. Switch between God view and any empire’s view from the bar. The advisor stays off because spectators give no orders.'}</dd></div>}
+        {native && <div><dt>{t('guide.controls.lens')}</dt><dd>{t('guide.controls.lensDd')}</dd></div>}
+        {native && <div><dt>{t('guide.controls.worldMap')}</dt><dd>{t('guide.controls.worldMapDd')}</dd></div>}
+        {(touch || shell) && <div><dt>{t('guide.controls.observer')}</dt><dd>{native ? t('guide.controls.obsNative') : shell ? t('guide.controls.obsShell') : t('guide.controls.obsTouchWeb')}</dd></div>}
         {/* Keys and the mouse: nothing here applies to a touch screen. */}
         {!touch && <>
-        <div><dt>Click</dt><dd>Select a unit or city. Click the same tile again to switch between the units and the city there. City banners do not intercept clicks; select the city on its tile.</dd></div>
-        <div><dt>Right-click / drag from unit</dt><dd>Give the selected unit a destination or melee target.</dd></div>
-        <div><dt>Shift+right-click</dt><dd>Add a stop to the selected unit's route. The unit keeps to exactly that route and waits if it is blocked. On a trackpad, hold Shift and click with two fingers.</dd></div>
-        <div><dt>Drag map / WASD / arrows</dt><dd>Pan the map. Scroll or pinch to zoom; a trackpad pinch never zooms the page.</dd></div>
-        <div><dt>Ctrl+plus / Ctrl+minus</dt><dd>Zoom the whole page for larger text (Cmd on a Mac).</dd></div>
-        <div><dt>Space</dt><dd>Skip the selected unit or aircraft for this turn. Aircraft return to the order cycle next turn; a Fighter still intercepts while on guard. In AI vs AI observer mode, Space plays or pauses.</dd></div>
-        {!shell && <div><dt>AI vs AI observer</dt><dd><>In setup, switch Seat 1 from You to AI to watch an AI-only match. Use the playback bar to step backward or forward, and press <kbd>Space</kbd> to play or pause. Press <kbd>F</kbd> to fit the whole map, <kbd>H</kbd> to hide the panels for a clean view, choose 8× to skip turn animations, or click Rec to save a map video. Switch between God view and any empire’s fogged view from the bar or the rivals list, and press <kbd>L</kbd> for the Turn report. The advisor stays off because spectators give no orders.</></dd></div>}
-        <div><dt>Tab / Shift+Tab</dt><dd>Move between controls. Use “Cities seen” in This Turn to select any known city, including foreign ones.</dd></div>
-        <div><dt>Research</dt><dd>Click a technology to switch your research path to it, with anything it needs queued ahead of it. Shift+click or click + to add it to your queue. Its details open beside the tree.</dd></div>
-        <div><dt>E</dt><dd>Toggle Auto-explore for a Scout or any land military unit. The A badge marks an exploring unit; manual orders take control.</dd></div>
-        <div><dt>I</dt><dd>Toggle Automate for the selected city. It chooses economic buildings and tile improvements, favoring Gold, then Science and Production. Growth comes first when it helps the city develop. Your queue goes first, and automation never spends Gold. Select several cities in Cities to automate them together.</dd></div>
-        <div><dt>H</dt><dd>Heal the selected damaged unit or aircraft: it rests until its health is full, then comes back to your orders. A ground unit also wakes early if closed borders stop healing or a new enemy arrives.</dd></div>
-        <div><dt>B / F / R / U</dt><dd>For units: Found city / Fortify or Sleep / Ranged attack / Upgrade. F keeps the unit in place until another order or until an enemy military unit comes within its movement range. With an aircraft selected, S opens Strike, A opens Recon, R opens Rebase and H rests a damaged aircraft until full health. F keeps a Fighter on guard or a Bomber waiting until a target appears. Space skips this turn.</dd></div>
-        <div><dt>G</dt><dd>Use your goal action when one is available for your empire.</dd></div>
-        <div><dt>V</dt><dd>Turn Auto-fire on or off for a ranged unit in your city.</dd></div>
-        <div><dt>T</dt><dd>Open Research.</dd></div>
-        <div><dt>Y</dt><dd>Turn the Yields overlay on or off. It stays on over either map lens, Default or Settle, and is remembered on this computer. City tiles are not marked.</dd></div>
-        <div><dt>C</dt><dd>Open the Cities overview: every city of yours with its population, Food, Production, Gold, Science, defence and what it is building. Click a heading to sort, click a city to go to it. World wonders and costly buildings say which city builds them fastest, wherever you choose them.</dd></div>
-        <div><dt>L</dt><dd>Open or close the Turn report (also Turn report in This Turn). While it is open, <kbd>[</kbd> and <kbd>]</kbd> (or its ◀ ▶) step through the last 20 turns. Lines are marked ▲ good or ▼ bad for you. Click a combat line to centre the map on it, with an arrow from the attacker when you saw where it came from.</dd></div>
-        <div><dt>Return</dt><dd>First closes whatever covers the map (Turn report, Diplomacy, Research, How to Play). Then cycles pending decisions: units and aircraft, then idle cities, then research. In each group it goes to the nearest one next. When none remain, end the turn or Ready. Choosing Build advances to the next decision, with mouse, touch or keyboard. To reopen the city, use the Cities overview (<kbd>C</kbd>). Shift+click (on a touch screen, + Queue) keeps the panel open. Escape from a focused control returns to the map.</dd></div>
-        <div><dt>Shift+Return</dt><dd>End turn or Ready. If decisions remain, review the list and confirm once or go to the first decision. The End Turn button and Ready anyway use the same review.</dd></div>
-        <div><dt>Backspace / Delete</dt><dd>Cancel the selected unit’s pending order.</dd></div>
-        <div><dt>P</dt><dd>Ping: mark a tile for your teammate. Press P, then click the tile. Escape cancels. Works only when you have a human teammate.</dd></div>
-        <div><dt>Shift+P</dt><dd>Pillage the enemy improvement under the selected military unit.</dd></div>
-        <div><dt>Shift + X</dt><dd>Disband the selected unit.</dd></div>
-        <div><dt>Escape</dt><dd>Close a panel, cancel targeting, or deselect.</dd></div>
-        <div><dt>A / D</dt><dd>With Diplomacy open: accept or decline the offer awaiting your reply. Diplomacy then moves to the next offer, or closes.</dd></div>
-        <div><dt>Z</dt><dd>Undo the answer you just gave, while its notice shows (Ctrl+Z or ⌘Z too). Afterwards, cancel it from its ready line on the offer card, or in This Turn, until you end the turn.</dd></div>
-        <div><dt>D (Declare War?)</dt><dd>Keep the Peace on the full-screen declaration, like Escape or Return. To declare, press its button.</dd></div>
-        <div><dt>?</dt><dd>Open How to Play. Escape or ? returns to play.</dd></div>
+        <div><dt>{t('guide.controls.click')}</dt><dd>{t('guide.controls.clickDd')}</dd></div>
+        <div><dt>{t('guide.controls.rightDrag')}</dt><dd>{t('guide.controls.rightDragDd')}</dd></div>
+        <div><dt>{t('guide.controls.shiftRight')}</dt><dd>{t('guide.controls.shiftRightDd')}</dd></div>
+        <div><dt>{t('guide.controls.panDt')}</dt><dd>{t('guide.controls.panDd')}</dd></div>
+        <div><dt>{t('guide.controls.zoomDt')}</dt><dd>{t('guide.controls.zoomDd')}</dd></div>
+        <div><dt>{t('guide.controls.space')}</dt><dd>{t('guide.controls.spaceDd')}</dd></div>
+        {!shell && <div><dt>{t('guide.controls.observer')}</dt><dd>{t('guide.controls.obsDesk1')}<kbd>Space</kbd>{t('guide.controls.obsDesk2')}<kbd>F</kbd>{t('guide.controls.obsDesk3')}<kbd>H</kbd>{t('guide.controls.obsDesk4')}<kbd>L</kbd>{t('guide.controls.obsDesk5')}</dd></div>}
+        <div><dt>{t('guide.controls.tabDt')}</dt><dd>{t('guide.controls.tabDd')}</dd></div>
+        <div><dt>{t('guide.controls.research')}</dt><dd>{t('guide.controls.researchDesk')}</dd></div>
+        <div><dt>E</dt><dd>{t('guide.controls.keyE')}</dd></div>
+        <div><dt>I</dt><dd>{t('guide.controls.keyI')}</dd></div>
+        <div><dt>H</dt><dd>{t('guide.controls.keyH')}</dd></div>
+        <div><dt>{t('guide.controls.bfru')}</dt><dd>{t('guide.controls.keysBfru')}</dd></div>
+        <div><dt>G</dt><dd>{t('guide.controls.keyG')}</dd></div>
+        <div><dt>V</dt><dd>{t('guide.controls.keyV')}</dd></div>
+        <div><dt>T</dt><dd>{t('guide.controls.keyT')}</dd></div>
+        <div><dt>Y</dt><dd>{t('guide.controls.keyY')}</dd></div>
+        <div><dt>C</dt><dd>{t('guide.controls.keyC')}</dd></div>
+        <div><dt>L</dt><dd>{t('guide.controls.report1')}<kbd>[</kbd>{t('guide.controls.report2')}<kbd>]</kbd>{t('guide.controls.report3')}</dd></div>
+        <div><dt>{t('guide.controls.return')}</dt><dd>{t('guide.controls.return1')}<kbd>C</kbd>{t('guide.controls.return2')}</dd></div>
+        <div><dt>{t('guide.controls.shiftReturn')}</dt><dd>{t('guide.controls.shiftReturnDd')}</dd></div>
+        <div><dt>{t('guide.controls.backspace')}</dt><dd>{t('guide.controls.backspaceDd')}</dd></div>
+        <div><dt>P</dt><dd>{t('guide.controls.keyP')}</dd></div>
+        <div><dt>{t('guide.controls.shiftP')}</dt><dd>{t('guide.controls.shiftPDd')}</dd></div>
+        <div><dt>{t('guide.controls.shiftX')}</dt><dd>{t('guide.controls.shiftXDd')}</dd></div>
+        <div><dt>{t('guide.controls.escape')}</dt><dd>{t('guide.controls.escapeDd')}</dd></div>
+        <div><dt>{t('guide.controls.adDt')}</dt><dd>{t('guide.controls.adDd')}</dd></div>
+        <div><dt>Z</dt><dd>{t('guide.controls.keyZ')}</dd></div>
+        <div><dt>{t('guide.controls.dDeclare')}</dt><dd>{t('guide.controls.dDeclareDd')}</dd></div>
+        <div><dt>?</dt><dd>{t('guide.controls.keyQuestion')}</dd></div>
         </>}
       </dl>
-      {!touch && <p>Gameplay shortcuts work from the map or page background. Enter and Space activate the control that has keyboard focus, and Escape returns focus to the map. Panning also works from plain buttons. Dialogs and menus pause gameplay shortcuts. The turn report does not, though the first Return or Escape closes it. Numbered roundels identify players 1–8 on units and cities. The separate city square or diamond shows population.</p>}
-      <h3>Save and resume</h3>
-      {native ? <p>Games autosave after every turn. Continue on the title carries on your last game, with the orders you gave this turn. If you are signed in and played a synced game on another device since you last played here, Continue offers that game. Menu → Save to file keeps a copy as a file; Open a saved file on the title opens one, and replaces your last game. A saved game with other players is hosted online, not opened. Tap Host online on the title, Open a saved file, or Host turn N on Account. Multiplayer opens with that game ready; then tap Host this save.</p> : <p>Local games autosave after every turn, and your browser keeps the last 10 turns. AI vs AI observer games do not autosave or overwrite your saved game. Continue on the main menu loads the newest one. If it will not open, Continue offers the turn before it. Orders you have entered this turn are kept too, and come back when you Continue. If you are signed in and played a synced game on another device since you last played here, Continue offers that game. While a game is open, Resume returns to it. Starting a new game, or opening a file with Load Game, asks first, and replaces the saved game. If the game keeps crashing on the same turn, the crash screen offers Reload on the previous turn, so Continue opens the turn before. If this browser cannot keep your saves, the game says so once. Use Menu → Save to file for a copy that lives on your computer, and Load Game to open one.</p>}
-      <p>To undo a mistake, choose Menu → Load an earlier turn and pick a turn. The game opens at the start of that turn, and you lose the turns after it. Online games cannot go back.</p>
-      {native && <p>In an online game, the host’s phone keeps the game, and it stops if the app closes. To carry on later, the host chooses Save to file in the menu, then Host a saved game on Multiplayer. Players join the newly hosted game from the game list and take their former seats.</p>}
-      {!native && <p>In an online game, the host’s tab keeps the game: a reload carries on, and closing the tab ends it unless the host saved it. To carry on later, the host chooses Save to file in the menu, then Host a saved game on the Multiplayer screen. Players join the newly hosted game from the game list and take their former seats. How to Play keeps your screen and pending plans in place, but other players can still finish the turn while you read.</p>}
-      <h3>Help when you need it</h3>
-      {native ? <p>Open How to Play from the title or Menu. The advisor is on by default. It is off in online games. It shows one step at a time in a line on the map and rings what to tap. It never gives orders for you: you make each move yourself. Its steps draw on a strong AI empire’s plan. × puts it away. Once you have done a routine step on 3 different turns, the advisor stops pointing at it. Settings turns it off and has Show every step again.</p> : <p>Open How to Play from the main menu{touch ? ' or Menu in a game' : <>, Menu in a game, or <kbd>?</kbd></>}. The advisor is on by default. It explains one recommended action at a time and shows where to {tapLower}. It never gives orders for you: you make each move yourself. Its routine recommendations draw on a strong AI empire’s plan; other tips react to what is happening on your map. Not now moves to the next decision; turn it off in Settings. Once you have done a routine step on 3 different turns, the advisor stops pointing at it. Routine steps are moving a unit, Fortify, Sleep, Skip, Auto-explore, End turn and Close Research. It still recommends builds, research, new cities and attacks. It teaches the research queue once. To see routine pointers again, use Show every step again in Settings.</p>}
-      {!native && <p>When you enter a new era, the advisor shows one choice to consider. The new-era advice shows once for each era. Now and then the advisor also gives advice with a reason. It may warn you about war, a wounded unit near enemies or a city losing Food. It may suggest more military units when a neighbour's army is stronger, a way to claim a resource you lack, or a use for saved Gold. It explains a conquered city's garrison and may suggest Peace when your units are stuck there. When enemies can attack a city of yours, it may ask a unit beside the city to support it, or suggest buying or building a second defender there. Support advice comes back every turn the city is in danger, because support lasts one turn. Switzerland never gets the Gold advice, because its Gold earns interest. If the problem is still there, the same advice can come back later, with a longer wait each time. Got it or Not now puts a piece of advice away.</p>}
-      {!native && <p>When an empire declares War on you in the first {EARLY_WAR_TURNS} turns, the advisor shows one card that turn. It names your city closest to the enemy army. It says how long that city would hold if all of that army within {EARLY_WAR_ENEMY_RANGE} tiles attacked it, the same forecast a city under attack shows. It counts your military units within {EARLY_WAR_OWN_RANGE} tiles, suggests where to move them, and suggests a defender or Walls to build there.</p>}
-      {!native && <h3>Fill the screen</h3>}
-      {!native && <p>Settings has Full screen. It also has Install Legatum, which gives the game its own window without browser tabs. Each shows only if your browser supports it.</p>}
+      {!touch && <p>{t('guide.controls.shortcuts')}</p>}
+      <h3>{t('guide.controls.saveTitle')}</h3>
+      {native ? <p>{t('guide.controls.saveNative')}</p> : <p>{t('guide.controls.saveWeb')}</p>}
+      <p>{t('guide.controls.undo')}</p>
+      <p>{t(native ? 'guide.controls.hostNative' : 'guide.controls.hostWeb')}</p>
+      <h3>{t('guide.controls.helpTitle')}</h3>
+      {native ? <p>{t('guide.controls.helpNative')}</p> : <p>{t('guide.controls.helpOpenTouchOr')}{touch ? t('guide.controls.helpOpenTouch') : <>{t('guide.controls.helpOpenDesk1')}<kbd>?</kbd></>}{t('guide.controls.helpRest', { tapLower: t(touch ? 'guide.tapLower' : 'guide.clickLower') })}</p>}
+      {!native && <p>{t('guide.controls.advice1')}</p>}
+      {!native && <p>{t('guide.controls.advice2', { turns: EARLY_WAR_TURNS, enemy: EARLY_WAR_ENEMY_RANGE, own: EARLY_WAR_OWN_RANGE })}</p>}
+      {!native && <h3>{t('guide.controls.fillTitle')}</h3>}
+      {!native && <p>{t('guide.controls.fill')}</p>}
     </>;
     case 'credits': return <Credits />;
   }
@@ -593,37 +591,39 @@ function Credits() {
   const others = SOUND_MANIFEST.filter((e) => !e.file.startsWith('music/') && e.license === 'CC0-1.0' && e.author !== 'Kenney')
     .filter((e, i, all) => all.findIndex((o) => o.attribution === e.attribution) === i);
   // CC BY-SA asks for the author's name, a link to the author and a link to the licence.
-  const wildfire = <>0 A.D. by <a href="https://www.wildfiregames.com/" target="_blank" rel="noreferrer">Wildfire Games</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a></>;
+  const wildfire = <>{t('guide.credits.zeroAd')} <a href="https://www.wildfiregames.com/" target="_blank" rel="noreferrer">Wildfire Games</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a></>;
+  const source = (href: string | undefined) => <a href={href} target="_blank" rel="noreferrer">{t('guide.credits.source')}</a>;
+  useLanguage();
   return <>
-    <h3>Artwork</h3>
-    <p>Legatum’s original artwork, cinematics, writing and branding are All Rights Reserved (to the extent rights exist; see LICENSE-ART). The Niter, Oil and Silicon resource medallions were generated with an OpenAI image model, selected and resized for the game. Their prompts and provenance are in the resource art README.</p>
-    <h3>Music</h3>
-    <p>{title.attribution}. The full piece plays on the title screen and during peaceful play; an intense excerpt plays during an empire war. <a href={title.source} target="_blank" rel="noreferrer">Source</a></p>
-    <p>The peoples’ music and the war drums are from {wildfire}, edited for Legatum.</p>
+    <h3>{t('guide.credits.artTitle')}</h3>
+    <p>{t('guide.credits.art')}</p>
+    <h3>{t('guide.credits.musicTitle')}</h3>
+    <p>{title.attribution}. {t('guide.credits.titleTrack')} {source(title.source)}</p>
+    <p>{t('guide.credits.peopleLead')} {wildfire}{t('guide.credits.edited')}</p>
     <ul className="guide-credit-tracks">{peopleMusic.map((e) => <li key={e.file}>{e.title}</li>)}</ul>
-    <p>From the Renaissance on, and for the Aztecs, much of the music is by Alexander Zhelanov and Stian Grenborgen, from <a href="https://www.freecol.org/" target="_blank" rel="noreferrer">FreeCol</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, edited for Legatum.</p>
+    <p>{t('guide.credits.freecolLead')} <a href="https://www.freecol.org/" target="_blank" rel="noreferrer">FreeCol</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>{t('guide.credits.edited')}</p>
     <ul className="guide-credit-tracks">{freecol.map((e) => <li key={e.file}>{e.title}</li>)}</ul>
-    <p>The Aztecs’ own music is by <a href="https://soundcloud.com/alexandr-zhelanov" target="_blank" rel="noreferrer">Alexandr Zhelanov</a>, edited for Legatum.</p>
-    <ul className="guide-credit-tracks">{aztec.map((e) => <li key={e.file}>{e.title}, <a href={ccBy(e.license)} target="_blank" rel="noreferrer">CC BY {e.license.slice(-3)}</a>. <a href={e.source.split(' ')[0]} target="_blank" rel="noreferrer">Source</a></li>)}</ul>
-    <p>More of the later music is by Tobias Escher and the <a href="https://unknown-horizons.org/" target="_blank" rel="noreferrer">Unknown Horizons</a> team, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>, edited for Legatum.</p>
+    <p>{t('guide.credits.aztecLead')} <a href="https://soundcloud.com/alexandr-zhelanov" target="_blank" rel="noreferrer">Alexandr Zhelanov</a>{t('guide.credits.edited')}</p>
+    <ul className="guide-credit-tracks">{aztec.map((e) => <li key={e.file}>{e.title}, <a href={ccBy(e.license)} target="_blank" rel="noreferrer">CC BY {e.license.slice(-3)}</a>. {source(e.source.split(' ')[0])}</li>)}</ul>
+    <p>{t('guide.credits.horizonsLead')} <a href="https://unknown-horizons.org/" target="_blank" rel="noreferrer">Unknown Horizons</a>{t('guide.credits.horizonsMid')} <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>{t('guide.credits.edited')}</p>
     <ul className="guide-credit-tracks">{horizons.map((e) => <li key={e.file}>{e.title}</li>)}</ul>
-    <p>Machine Age and World War music uses Public Domain and CC0 orchestral recordings from <a href="https://musopen.org/" target="_blank" rel="noreferrer">Musopen</a> and the Peabody Symphony Orchestra (<a href="https://commons.wikimedia.org/" target="_blank" rel="noreferrer">Wikimedia Commons</a>), edited for Legatum.</p>
-    <ul className="guide-credit-tracks">{orchestral.map((e) => <li key={e.file}>{e.title}, by {e.author}</li>)}</ul>
-    <p>The music of the Modern and Future eras is by LupusMechanicus, from the <a href="https://wz2100.net/" target="_blank" rel="noreferrer">Warzone 2100</a> soundtracks, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>, edited for Legatum.</p>
+    <p>{t('guide.credits.orchestralLead')} <a href="https://musopen.org/" target="_blank" rel="noreferrer">Musopen</a>{t('guide.credits.orchestralMid')} (<a href="https://commons.wikimedia.org/" target="_blank" rel="noreferrer">Wikimedia Commons</a>){t('guide.credits.edited')}</p>
+    <ul className="guide-credit-tracks">{orchestral.map((e) => <li key={e.file}>{e.title}{t('guide.credits.by')} {e.author}</li>)}</ul>
+    <p>{t('guide.credits.warzoneLead')} <a href="https://wz2100.net/" target="_blank" rel="noreferrer">Warzone 2100</a>{t('guide.credits.warzoneMid')} <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>{t('guide.credits.edited')}</p>
     <ul className="guide-credit-tracks">{warzone.map((e) => <li key={e.file}>{e.title}</li>)}</ul>
-    <h3>Sound effects</h3>
+    <h3>{t('guide.credits.soundTitle')}</h3>
     <ul>
-      <li>Kenney (kenney.nl), CC0: {packs.join(', ')}.</li>
+      <li>{t('guide.credits.kenney', { packs: packs.join(', ') })}</li>
       {others.map((e) => <li key={e.file}>{e.attribution}.</li>)}
-      {credited.map((e) => <li key={e.file}>“{e.title}” by {e.author} (freesound.org), <a href={ccBy(e.license)} target="_blank" rel="noreferrer">CC BY {e.license.slice(-3)}</a>, edited for Legatum. <a href={e.source.match(/https:\/\/freesound[^)]*/)?.[0]} target="_blank" rel="noreferrer">Source</a></li>)}
-      <li>Battle sounds and the sounds of birds, wind and snow are from {wildfire}, edited for Legatum.</li>
+      {credited.map((e) => <li key={e.file}>{t('guide.credits.credited', { title: e.title, author: e.author })}<a href={ccBy(e.license)} target="_blank" rel="noreferrer">CC BY {e.license.slice(-3)}</a>{t('guide.credits.creditedB')}{source(e.source.match(/https:\/\/freesound[^)]*/)?.[0])}</li>)}
+      <li>{t('guide.credits.battleLead')} {wildfire}{t('guide.credits.edited')}</li>
     </ul>
-    <p>Sounds were trimmed, loudness-matched and re-encoded. The edited 0 A.D., Unknown Horizons and Warzone 2100 music stays under CC BY-SA 3.0.</p>
-    <details><summary>Full sound credits</summary><ul>{SOUND_MANIFEST.map((e) => <li key={e.file}>
-      {e.title} — {e.attribution} ({e.license}). {/^https?:\/\//.test(e.source) ? <a href={e.source} target="_blank" rel="noreferrer">Source</a> : <span>{e.source}</span>}
+    <p>{t('guide.credits.editedNote')}</p>
+    <details><summary>{t('guide.credits.fullTitle')}</summary><ul>{SOUND_MANIFEST.map((e) => <li key={e.file}>
+      {e.title} — {e.attribution} ({e.license}). {/^https?:\/\//.test(e.source) ? <a href={e.source} target="_blank" rel="noreferrer">{t('guide.credits.source')}</a> : <span>{e.source}</span>}
     </li>)}</ul></details>
-    <h3>Software and licence</h3>
-    <p>Legatum’s code is source-available under the PolyForm Noncommercial License 1.0.0 (free for personal and non-commercial use; commercial use requires a licence). The game is built on open-source software and bundles the Cormorant and Libre Franklin typefaces under the SIL Open Font License.</p>
+    <h3>{t('guide.credits.softwareTitle')}</h3>
+    <p>{t('guide.credits.software')}</p>
     <OpenSourceLicences />
   </>;
 }
@@ -646,9 +646,9 @@ function OpenSourceLicences() {
     }
   };
   return <details className="guide-licences" onToggle={(e) => { if (e.currentTarget.open) void load(); }}>
-    <summary>Open-source licences</summary>
-    {text === null ? <p>Loading…</p>
+    <summary>{t('guide.credits.licencesTitle')}</summary>
+    {text === null ? <p>{t('guide.credits.loading')}</p>
       : text ? <pre tabIndex={0}>{text}</pre>
-      : <p>This build does not carry the licence notices. They ship with the release builds and are listed in THIRD_PARTY_NOTICES.md in the source code.</p>}
+      : <p>{t('guide.credits.noLicences')}</p>}
   </details>;
 }

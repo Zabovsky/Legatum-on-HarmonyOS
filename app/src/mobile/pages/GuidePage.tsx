@@ -4,6 +4,8 @@
 // was (it closes How to Play); a chapter opened from the contents goes back to the contents.
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { Icon } from '../../ui/index';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
 import { Page } from '../kit/Page';
 import './guide.css';
 
@@ -22,6 +24,7 @@ export function GuidePage<Id extends string>({ sections, Content, section, show,
   // Opened by a link from elsewhere (a slip, Full rules on the faction pager), not from these contents.
   const [linked, setLinked] = useState(() => section !== sections[0]?.id);
   const ownMove = useRef(false);
+  useLanguage();
   useEffect(() => {
     if (ownMove.current) { ownMove.current = false; return; }
     if (section !== sections[0]?.id) { setReading(section); setLinked(true); }
@@ -32,8 +35,8 @@ export function GuidePage<Id extends string>({ sections, Content, section, show,
 
   if (reading === null) {
     return (
-      <Page title="How to Play" onBack={close} backLabel="Close How to Play" modal className="m-guide" testid="guide-page">
-        <ul className="m-rows" aria-label="Chapters">
+      <Page title={t('ui.common.howToPlay')} onBack={close} backLabel={t('guide.shell.closeHowTo')} modal className="m-guide" testid="guide-page">
+        <ul className="m-rows" aria-label={t('guide.shell.chaptersAria')}>
           {sections.map((s, i) => (
             <li key={s.id}>
               <button type="button" className="m-row" onClick={() => open(s.id)} data-testid={`guide-${s.id}`}>
@@ -51,12 +54,12 @@ export function GuidePage<Id extends string>({ sections, Content, section, show,
   const chapter = sections[at]!;
   const next = sections[at + 1];
   return (
-    <Page key={chapter.id} title={chapter.label} onBack={linked ? close : () => setReading(null)} backLabel={linked ? 'Back' : 'Contents'} modal className="m-guide m-guide-chapter push" testid="guide-page">
+    <Page key={chapter.id} title={chapter.label} onBack={linked ? close : () => setReading(null)} backLabel={linked ? t('ui.common.back') : t('guide.shell.contents')} modal className="m-guide m-guide-chapter push" testid="guide-page">
       <div ref={body} className="guide-page m-guide-text" data-chapter={chapter.id}>
         <Content section={chapter.id} />
       </div>
       {next && <button type="button" className="m-row m-guide-next" onClick={() => open(next.id)} data-testid="guide-next">
-        <span className="m-row-text"><small>Next chapter</small><span className="m-row-line"><b>{next.label}</b></span></span>
+        <span className="m-row-text"><small>{t('guide.shell.nextChapter')}</small><span className="m-row-line"><b>{next.label}</b></span></span>
         <Icon name="ui-chevron-down" size={14} className="m-chev" />
       </button>}
     </Page>

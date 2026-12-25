@@ -1,4 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 import { Wordmark } from '../brand/ornaments';
 import { GUIDE_SECTIONS, GuideContent } from './GuideContent';
 import { isGuideShortcut, useGuide } from './guideState';
@@ -13,6 +15,7 @@ export function GuideDialog() {
   const page = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const touch = useCoarsePointer();
+  useLanguage();
 
   useEffect(() => {
     const el = dialog.current;
@@ -70,15 +73,15 @@ export function GuideDialog() {
       <header className="guide-head">
         <div>
           <div className="guide-imprint"><Wordmark height={18} /></div>
-          <h1 id="guide-title">How to Play</h1>
+          <h1 id="guide-title">{t('ui.common.howToPlay')}</h1>
         </div>
-        <button ref={closeButton} className="btn quiet guide-close" onClick={close} aria-label="Close How to Play">
-          Close {!touch && <kbd>Esc</kbd>}
+        <button ref={closeButton} className="btn quiet guide-close" onClick={close} aria-label={t('guide.shell.closeHowTo')}>
+          {t('ui.common.close')} {!touch && <kbd>Esc</kbd>}
         </button>
       </header>
       <div className="guide-body">
-        <nav ref={nav} className="guide-nav" aria-label="How to Play chapters">
-          <div className="guide-label">Contents</div>
+        <nav ref={nav} className="guide-nav" aria-label={t('guide.shell.chaptersAria')}>
+          <div className="guide-label">{t('guide.shell.contents')}</div>
           {GUIDE_SECTIONS.map((s, i) => (
             <button key={s.id} aria-current={section === s.id ? 'page' : undefined} onClick={() => show(s.id)}>
               <span className="guide-chapter-number">0{i + 1}</span>{s.label}
@@ -91,7 +94,7 @@ export function GuideDialog() {
         </div>
       </div>
       {/* Key hints only where there is a keyboard (playtest-6: the phone showed "? Guide · Esc Return"). */}
-      {!touch && <footer className="guide-foot"><span><kbd>?</kbd> How to Play &nbsp; <kbd>Esc</kbd> Return</span></footer>}
+      {!touch && <footer className="guide-foot"><span><kbd>?</kbd> {t('ui.common.howToPlay')} &nbsp; <kbd>Esc</kbd> {t('guide.shell.return')}</span></footer>}
     </dialog>
   );
 }
