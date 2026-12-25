@@ -19,7 +19,12 @@ export function inDesktopApp(): boolean {
   return desktopBridge() !== null;
 }
 
+/** A build that ships its files, films included, to a shell of its own (the Windows portable release, build-release.bat). */
+function offlineBuild(): boolean {
+  return import.meta.env.VITE_LEGATUM_PACKAGED === '1';
+}
+
 /** Running as an installed app (iPhone or desktop): the game's files, films included, are on the device. */
 export function inPackagedApp(): boolean {
-  return inNativeApp() || inDesktopApp();
+  return inNativeApp() || inDesktopApp() || offlineBuild();
 }

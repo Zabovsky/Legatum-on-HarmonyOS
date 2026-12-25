@@ -65,3 +65,6 @@ harmony/local.properties
 harmony/**/build/
 harmony/.idea/
 harmony/build-profile.local.json5
+
+# The Windows portable release build-release.bat makes (tools/release/windows/build.mjs).
+/release/

@@ -1,2 +1,6 @@
 docs/sim-results/perf/ledger.csv merge=union
 docs/sim-results/ai-quality/ledger.jsonl merge=union
+# Windows launchers need CRLF whatever the PC's core.autocrlf is.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.vbs text eol=crlf
