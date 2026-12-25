@@ -5,6 +5,8 @@ import { toggleMoveSelected, toggleRangedMode } from '../../commands';
 import { feel } from '../../feel';
 import { moveCount, movesSentence } from '../../moveWords';
 import { useGame } from '../../store';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
 import type { PlayerView, UnitKind, UnitView } from '../../types';
 import { unitCardUrl } from '../../unitArt';
 import { classRule } from '../../unitNotes';
@@ -27,6 +29,7 @@ export function OrbButton({ o, finished }: { o: Orb; finished: boolean }) {
 }
 
 export function UnitTray({ unit, view, onMore }: { unit: UnitView; view: PlayerView; onMore: () => void }) {
+  useLanguage();
   const m = useUnitCard(unit, view, true);
   const close = () => useGame.getState().select(null);
   const art = unitCardUrl(unit.kind as UnitKind, m.madeBy);
@@ -37,55 +40,55 @@ export function UnitTray({ unit, view, onMore }: { unit: UnitView; view: PlayerV
       <div className={`m-th${art ? ' art' : ''}`}>
         <h2>{unit.name ?? m.fromLabel}</h2>
         <span className="m-grow" />
-        <button type="button" className="m-x" aria-label={`Close ${m.fromLabel}`} onClick={close}><Icon name="ui-cross" size={16} /></button>
+        <button type="button" className="m-x" aria-label={t('ui.city.common.closeNamed', { name: m.fromLabel })} onClick={close}><Icon name="ui-cross" size={16} /></button>
       </div>
     </>
   );
   const stats = (
     <div className={`m-stats${art ? ' art' : ''}`}>
-      <Tip className="m-st" content={`Health ${unit.hp} of 100.`} summary={`Health ${unit.hp}`}>
-        <span className={`m-meter${unit.hp < 35 ? ' low' : unit.hp < 70 ? ' mid' : ''}`} role="img" aria-label={`Health ${unit.hp}`}><i style={{ width: `${unit.hp}%` }} /></span><b>{unit.hp}</b>
+      <Tip className="m-st" content={t('ui.unit.tray.healthOf', { hp: unit.hp })} summary={t('ui.unit.tray.health', { hp: unit.hp })}>
+        <span className={`m-meter${unit.hp < 35 ? ' low' : unit.hp < 70 ? ' mid' : ''}`} role="img" aria-label={t('ui.unit.tray.health', { hp: unit.hp })}><i style={{ width: `${unit.hp}%` }} /></span><b>{unit.hp}</b>
       </Tip>
       <Tip className="m-st" content={movesSentence(m.moves, unit.max_moves, m.moveBonus)} summary={moveCount(m.moves)}>
         {unit.max_moves <= 6 && m.moves <= MAX_MOVE_PIPS
           ? <MovePips moves={m.moves} max={unit.max_moves} bonus={m.moveBonus} />
           : <><Icon name="mark-move" size={14} /><b>{m.moves}</b></>}
       </Tip>
-      {unit.military && strength > 0 && <Tip className="m-st" content={`Strength ${strength} in attack and defence.${m.idleLoss ? ` No ${unit.unsupplied} supply, so it fights weaker (${m.fullStrength} with it).` : ''}`} summary={`Strength ${strength}`}>
+      {unit.military && strength > 0 && <Tip className="m-st" content={t('ui.unit.tray.strengthTip', { strength, tail: m.idleLoss ? t('ui.unit.tray.strengthNoSupply', { need: unit.unsupplied, full: m.fullStrength }) : '' })} summary={t('ui.unit.tray.strength', { strength })}>
         <Icon name="fortify" size={14} /><b className={m.idleLoss ? 'm-neg' : undefined}>{strength}</b>
       </Tip>}
-      {unit.ranged > 0 && <Tip className="m-st" content={`Ranged strength ${unit.ranged}, range ${unit.range}.`} summary={`Ranged ${unit.ranged}`}>
+      {unit.ranged > 0 && <Tip className="m-st" content={t('ui.unit.tray.rangedTip', { ranged: unit.ranged, range: unit.range })} summary={t('ui.unit.tray.ranged', { ranged: unit.ranged })}>
         <Icon name="unit-archer" size={14} /><b>{unit.ranged}</b>
       </Tip>}
     </div>
   );
   const shell = (body: ReactNode) => (
-    <section className="m-fl m-tray m-unit" data-testid="mobile-unit-tray" data-advisor-actions aria-label={`${m.fromLabel} actions`} data-lead={m.lead ?? undefined}>{body}</section>
+    <section className="m-fl m-tray m-unit" data-testid="mobile-unit-tray" data-advisor-actions aria-label={t('ui.unit.tray.actionsAria', { unit: m.fromLabel })} data-lead={m.lead ?? undefined}>{body}</section>
   );
 
   // Aiming: the tray steps back to one line so the map is the control.
   if (m.mine && m.mode !== 'normal') return shell(
     <div className="m-aim">
-      <p data-testid="phone-targeting">{m.mode === 'ranged' ? 'Tap a target in range' : 'Tap a tile on the map'}<small>{m.fromLabel}</small></p>
-      <button type="button" className="m-btn" onClick={m.mode === 'ranged' ? toggleRangedMode : toggleMoveSelected}>Cancel</button>
+      <p data-testid="phone-targeting">{m.mode === 'ranged' ? t('ui.unit.tray.tapTarget') : t('ui.unit.tray.tapTile')}<small>{m.fromLabel}</small></p>
+      <button type="button" className="m-btn" onClick={m.mode === 'ranged' ? toggleRangedMode : toggleMoveSelected}>{t('ui.common.cancel')}</button>
     </div>,
   );
   if (!m.mine) {
     const cls = !m.teammate && unit.military ? classRule(unit.kind as UnitKind) : null;
     return shell(<>{head}{stats}<p className="m-line">
       {cls && <><Tip content={<p><b>{cls.name}.</b> {cls.rule}</p>} summary={cls.name}><span className="m-look-why">{cls.name}</span></Tip>{' · '}</>}
-      {m.teammate ? `Commanded by ${m.owner?.name}` : m.stats.blurb}
+      {m.teammate ? t('ui.unit.tray.commandedBy', { name: m.owner?.name }) : m.stats.blurb}
     </p></>);
   }
 
   const pending = m.pending;
   const { shown } = splitOrbs(unitOrbs(m, unit, view));
-  shown.push({ key: 'more', label: 'More', icon: 'ui-chevron-up', onClick: () => { onMore(); feel.select(); } });
+  shown.push({ key: 'more', label: t('ui.menu.more'), icon: 'ui-chevron-up', onClick: () => { onMore(); feel.select(); } });
   const bankruptcy = view.economy.bankruptcy;
   const disbanding = pending?.type === 'DisbandUnit';
   const bankrupt = bankruptcyTarget(m, unit, view);
   const line = m.doomed ? <p className="m-line warn" role="alert" data-testid="phone-city-fire">{m.fireLine}</p>
-    : bankrupt || disbanding ? <p className="m-line warn" role="alert" data-testid="phone-bankruptcy"><Amounts text={disbanding ? 'Disbands at turn end.' : `Next turn −${Math.abs(bankruptcy!.gold.total)} Gold: this unit will be disbanded.`} /></p>
+    : bankrupt || disbanding ? <p className="m-line warn" role="alert" data-testid="phone-bankruptcy"><Amounts text={disbanding ? t('ui.unit.tray.disbandsAtEnd') : t('ui.unit.tray.bankruptcy', { gold: Math.abs(bankruptcy!.gold.total) })} /></p>
     : m.broken ? <p className="m-line warn" role="alert">{m.why}</p>
     : pending && m.status ? <p className="m-line" data-testid="phone-order-status">{m.status}</p>
     : m.locked ? <p className="m-line">{occupationLead(view, unit)}</p>

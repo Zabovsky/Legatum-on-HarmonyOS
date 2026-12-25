@@ -4,6 +4,8 @@
 // or focuses the promoted unit so the player can act with it immediately. Esc defers for this turn
 // (still accessible from the TurnBar decision or UnitPanel fallback).
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { t } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 import { itemName } from '../data';
 import { promoteUnit } from '../commands';
 import { perkName, perkSummary } from '../promotion';
@@ -76,6 +78,7 @@ export function PromotionModal() {
   const dismissed = useGame((s) => s.promotionModalDismissed[s.views?.[s.seat]?.me ?? -1]);
   const alarms = useGame(pendingAlarms);
   const set = useGame((s) => s.set);
+  useLanguage();
   const touch = useCoarsePointer();
   const titleId = useId();
   const modalRef = useRef<HTMLDivElement>(null);
@@ -238,15 +241,15 @@ export function PromotionModal() {
       <div ref={sheetRef} className="promo-sheet">
         <div className="promo-head">
           <div className="promo-eyebrow">
-            <span><Star size={11} /> {unit.air ? 'Air' : 'Veteran'} Promotion · Tier {tier}</span>
-            {unpicked.length > 1 && <span className="promo-queue">1 of {unpicked.length} ready</span>}
+            <span><Star size={11} /> {unit.air ? t('ui.city.cards.class.air') : t('ui.game.seatbar.veteran')} {t('ui.unit.common.promotion')} · {t('ui.unit.common.tier', { tier })}</span>
+            {unpicked.length > 1 && <span className="promo-queue">{t('ui.unit.promo.queue', { n: unpicked.length })}</span>}
           </div>
           <div className="promo-title-row">
             <UnitBadge unit={unit} size={44} faction={faction} />
             <div className="promo-title-copy">
               <h2 id={titleId}>{unitName}</h2>
               <div className="promo-meta">
-                <span className="promo-free-note">{unit.air ? 'Free action: this aircraft still flies this turn.' : 'Free action: this unit still acts this turn.'}</span>
+                <span className="promo-free-note">{unit.air ? t('ui.unit.common.freeAir') : t('ui.unit.common.freeUnit')}</span>
               </div>
             </div>
           </div>
@@ -254,7 +257,7 @@ export function PromotionModal() {
 
         {naming && (
           <p className="promo-name-teaser" data-testid="promo-modal-name">
-            <Star size={11} /> {unit.air ? 'This promotion gives the aircraft its name.' : 'This promotion names the unit after its battles.'}
+            <Star size={11} /> {unit.air ? t('ui.unit.promo.nameAir') : t('ui.unit.promo.nameUnit')}
           </p>
         )}
 
@@ -278,14 +281,14 @@ export function PromotionModal() {
         </div>
 
         <div className="promo-foot">
-          <span className="promo-persist">Kept when it upgrades.</span>
+          <span className="promo-persist">{t('ui.unit.common.keptOnUpgrade')}</span>
           <button
             type="button"
             className="btn quiet"
             data-testid="promo-modal-dismiss"
             onClick={dismiss}
           >
-            Later{!touch && <> <Kbd>Esc</Kbd></>}
+            {t('ui.unit.promo.later')}{!touch && <> <Kbd>Esc</Kbd></>}
           </button>
         </div>
       </div>

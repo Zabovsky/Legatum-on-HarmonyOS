@@ -81,11 +81,14 @@ function lookupKey(lang: Lang, key: string): string | undefined {
   return lookup(CATALOGS[lang][area], rest);
 }
 
-function applyVars(template: string, vars?: Record<string, string | number>): string {
+/** Values that fill a catalog string's `{name}` placeholders; an absent one leaves the placeholder, a null one leaves nothing. */
+export type CatalogVars = Record<string, string | number | null | undefined>;
+
+function applyVars(template: string, vars?: CatalogVars): string {
   if (!vars) return template;
   return template.replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (whole, name: string) => {
     const value = vars[name];
-    return value === undefined ? whole : String(value);
+    return value === undefined ? whole : String(value ?? '');
   });
 }
 
@@ -128,7 +131,7 @@ export function setLanguage(lang: Lang, opts?: { persist?: boolean }): void {
  * A missing key is the key itself in a dev build, so a hole is obvious. A production
  * build falls back to English, then to the key.
  */
-export function t(key: string, vars?: Record<string, string | number>): string {
+export function t(key: string, vars?: CatalogVars): string {
   const found = lookupKey(current, key);
   if (found !== undefined) return applyVars(found, vars);
   if (import.meta.env.DEV) return key;
@@ -143,9 +146,10 @@ export function catalogText(key: string): string | undefined {
   return current === 'en' ? undefined : lookupKey('en', key);
 }
 
-/** Read a catalog string in one language, independent of the current UI language. */
-export function catalogIn(lang: Lang, key: string): string | undefined {
-  return lookupKey(lang, key);
+/** Read a catalog string in one language, independent of the current UI language; `vars` fill its placeholders. */
+export function catalogIn(lang: Lang, key: string, vars?: CatalogVars): string | undefined {
+  const found = lookupKey(lang, key);
+  return found === undefined ? undefined : applyVars(found, vars);
 }
 
 initLanguage();

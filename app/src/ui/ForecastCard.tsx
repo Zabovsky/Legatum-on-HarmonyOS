@@ -1,4 +1,6 @@
 import { ownerName as ownerNameOf } from '../barbarians';
+import { t as tr } from '../l10n';
+import { useLanguage } from '../l10n/useLanguage';
 import type { BattleForecast, CityAssaultForecast, CombinedUnitForecast, Faction, Hex, PlayerView, UnitKind, UnitView } from '../types';
 import { attacksInMelee, itemName, unitClass } from '../data';
 import { hexEq } from '../hex';
@@ -58,12 +60,12 @@ function AssaultBlock({ m, view, unit, home }: { m: ReturnType<typeof forecastMo
       {t.rows.map((r) => (
         <div key={r.key} className={`forecast-assault-row ${r.key}`} data-testid={`forecast-assault-${r.key}`}>
           <span className="forecast-assault-name">{r.label}</span>
-          <span className="forecast-assault-hp"><span className="fside-hp-word">Health</span> {r.hp} → <b>{r.after}</b>{r.note ? <em className={r.after > 0 ? 'carry' : undefined} data-testid="forecast-assault-note"> {r.note}</em> : null}</span>
+          <span className="forecast-assault-hp"><span className="fside-hp-word">{tr('ui.city.common.health')}</span> {r.hp} → <b>{r.after}</b>{r.note ? <em className={r.after > 0 ? 'carry' : undefined} data-testid="forecast-assault-note"> {r.note}</em> : null}</span>
         </div>
       ))}
       {shares.length > 0 && <div className="forecast-assault-shares" data-testid="forecast-assault-shares">
-        <b className="forecast-assault-name">Each attack</b>
-        <ul>{shares.map((line, i) => <li key={i} className={line.startsWith('Not needed') ? 'idle' : undefined}>{line}</li>)}</ul>
+        <b className="forecast-assault-name">{tr('ui.unit.forecast.eachAttack')}</b>
+        <ul>{shares.map((line, i) => <li key={i} className={line.startsWith(tr('ui.unit.warn.notNeededLead')) ? 'idle' : undefined}>{line}</li>)}</ul>
       </div>}
       <div className={`forecast-assault-capture ${t.captureTone}${repeatsHead ? ' repeats-head' : ''}`} data-testid="forecast-assault-capture">{t.capture}</div>
     </div>
@@ -76,14 +78,14 @@ function AssaultBlock({ m, view, unit, home }: { m: ReturnType<typeof forecastMo
  */
 export function shareLabel(view: PlayerView, x: { unit: number; kind: UnitKind; air?: boolean }, selected: number, cityPos: Hex): string {
   const name = itemName({ kind: 'Unit', unit: x.kind }, view.players.find((p) => p.id === view.me)?.faction);
-  if (x.unit === selected) return `This ${name}`;
+  if (x.unit === selected) return tr('ui.unit.forecast.thisUnit', { unit: name });
   if (x.air) {
     const home = view.aircraft?.find((a) => a.id === x.unit)?.city;
     const city = home === undefined ? undefined : view.cities.find((c) => c.id === home);
-    return city ? `${name} from ${city.name}` : name;
+    return city ? tr('ui.unit.forecast.fromCity', { unit: name, city: city.name }) : name;
   }
   const u = view.units.find((v) => v.id === x.unit);
-  return u && !hexEq(u.pos, cityPos) ? `${name} from the ${compassFrom(cityPos, u.pos)}` : name;
+  return u && !hexEq(u.pos, cityPos) ? tr('ui.unit.forecast.fromDirection', { unit: name, dir: compassFrom(cityPos, u.pos) }) : name;
 }
 
 
@@ -93,7 +95,7 @@ function CombinedBlock({ combined, hideTitle }: { combined: CombinedUnitForecast
     <div className="forecast-assault forecast-combined" data-testid="forecast-combined" data-attacks={s.totalCount} data-killed={combined.killed ? '1' : '0'}>
       {!hideTitle && (
         <div className="forecast-assault-title">
-          {s.title} · <span className="fside-hp-word">Health</span> {combined.defender_hp} → <b>{combined.hp_after}</b>
+          {s.title} · <span className="fside-hp-word">{tr('ui.city.common.health')}</span> {combined.defender_hp} → <b>{combined.hp_after}</b>
         </div>
       )}
       {s.rows.map((r) => (
@@ -117,6 +119,7 @@ export function CombinedForecastCard({
   anchor?: CardAnchor;
   view: PlayerView;
 }) {
+  useLanguage();
   const placed = usePlacedCard<HTMLDivElement>(anchor);
   const s = combinedSummary(combined);
   const defFaction = view.players.find((p) => p.id === combined.defender_owner)?.faction;
@@ -126,13 +129,13 @@ export function CombinedForecastCard({
     <div className="forecast forecast-combined-card" ref={placed.ref} style={placed.style} data-testid="forecast-combined-card" data-verdict={combined.killed ? 'win' : 'even'}>
       <div className={`forecast-head ${s.tone}`}>
         <span className="forecast-kind">{s.title}</span>
-        <div className="forecast-verdict" data-testid="forecast-combined-headline">{combined.killed ? `${defName} destroyed` : `${defName} survives`}</div>
+        <div className="forecast-verdict" data-testid="forecast-combined-headline">{combined.killed ? tr('ui.unit.forecast.destroyed', { unit: defName }) : tr('ui.unit.forecast.survives', { unit: defName })}</div>
         <div className={`forecast-outcome ${s.tone}`} data-testid="forecast-combined-hp">
-          {ownerName} {defName}: health {combined.defender_hp} → {combined.hp_after}
+          {ownerName} {defName}: {tr('ui.unit.forecast.healthLower')} {combined.defender_hp} → {combined.hp_after}
         </div>
       </div>
       <CombinedBlock combined={combined} hideTitle />
-      <div className="forecast-foot forecast-note">Simultaneous turn: rival moves, fire, or healing can still change the result.</div>
+      <div className="forecast-foot forecast-note">{tr('ui.unit.forecast.simultaneousNote')}</div>
     </div>
   );
 }
@@ -188,6 +191,7 @@ export function ForecastCard({
   doomed?: boolean;
 }) {
   const orders = useGame((s) => s.orders[s.seat]) ?? [];
+  useLanguage();
   const placed = usePlacedCard<HTMLDivElement>(anchor, NARROW);
   // The hover card can't be clicked (`pointer-events: none`), so it leaves out the lines you open.
   const opens = !anchor;
@@ -205,20 +209,20 @@ export function ForecastCard({
   const rule = (key: WhyRule['key']) => lines.rules.find((r) => r.key === key)?.text;
   const shotAlt = shot && shotM && <div className="forecast-alt" data-testid="forecast-shot-alt">
     {/* The other order for the same target, in one line: one order a turn, so the player picks (pillar 5: nothing chosen silently). */}
-    <div className="forecast-alt-head"><b>Or shoot instead</b> <span className="forecast-key">{touch ? 'Ranged Attack, then tap' : 'R, then click'}</span></div>
+    <div className="forecast-alt-head"><b>{tr('ui.unit.forecast.orShoot')}</b> <span className="forecast-key">{touch ? tr('ui.unit.forecast.rangedThenTap') : tr('ui.unit.forecast.rThenClick')}</span></div>
     <div className="forecast-alt-line">
-      Strength <b className="num">{shot.attacker_strength.total}</b> vs <b className="num">{shot.defender_strength.total}</b> · <span className={`forecast-alt-title ${shotM.tone}`}>{shotM.headline.title}.</span>{' '}
+      {tr('ui.city.common.strength')} <b className="num">{shot.attacker_strength.total}</b> {tr('ui.unit.common.vs')} <b className="num">{shot.defender_strength.total}</b> · <span className={`forecast-alt-title ${shotM.tone}`}>{shotM.headline.title}.</span>{' '}
       <span className={`forecast-outcome ${shotM.headline.tradeTone}`}>{tradeMark(shotM.headline.tradeTone)}{shotM.headline.detail}</span>
     </div>
-    {city && <div className="forecast-alt-note">A shot can't take a city.</div>}
+    {city && <div className="forecast-alt-note">{tr('ui.unit.forecast.shotNoCity')}</div>}
   </div>;
   if (!ranged && reachTurns && reachTurns > 1) {
     return (
       <div className="forecast" ref={placed.ref} style={placed.style} data-verdict="later">
         <div className="forecast-head even">
-          <span className="forecast-kind">Attack</span>
+          <span className="forecast-kind">{tr('ui.unit.forecast.attack')}</span>
           <div className="forecast-verdict" data-testid="forecast-headline">{laterAttackTitle(!!shotAlt)}</div>
-          {!doomed && <div className="forecast-outcome" data-testid="forecast-outcome">{laterAttackText(m.unitLabel, m.city ? m.city.name : `the enemy ${m.defName}`, reachTurns)}</div>}
+          {!doomed && <div className="forecast-outcome" data-testid="forecast-outcome">{laterAttackText(m.unitLabel, m.city ? m.city.name : tr('ui.unit.forecast.theEnemy', { unit: m.defName }), reachTurns)}</div>}
         </div>
         {shotAlt}
         {n.route && <div className={n.route.tone === 'plain' ? 'forecast-shield route-note' : 'forecast-risk bad'} role={n.route.tone === 'plain' ? undefined : 'alert'} data-testid="route-warning">{n.route.text}</div>}
@@ -228,7 +232,7 @@ export function ForecastCard({
   return (
     <div className="forecast" ref={placed.ref} style={placed.style} data-verdict={m.verdict}>
       <div className={`forecast-head ${m.tone}`}>
-        <span className="forecast-kind">{ranged ? 'Ranged strike' : shot ? <>Charge <span className="forecast-key">{touch ? 'Tap twice' : 'Right-click'}</span></> : 'Attack'}</span>
+        <span className="forecast-kind">{ranged ? tr('ui.unit.forecast.rangedStrike') : shot ? <>{tr('ui.city.look.charge')} <span className="forecast-key">{touch ? tr('ui.unit.forecast.tapTwice') : tr('ui.unit.forecast.rightClick')}</span></> : tr('ui.unit.forecast.attack')}</span>
         <div className="forecast-verdict" data-testid="forecast-headline">{m.headline.title}</div>
         <div className={`forecast-outcome ${m.headline.tradeTone}`} data-testid="forecast-outcome">{tradeMark(m.headline.tradeTone)}{m.headline.detail}</div>
       </div>
@@ -252,7 +256,7 @@ export function ForecastCard({
           name={m.unitLabel}
           level={unit.level}
           faction={faction}
-          owner="You"
+          owner={tr('ui.game.common.you')}
           era={unit.military ? unitEra(unit.kind as UnitKind) : undefined}
           color={playerColor(unit.owner)}
           strength={m.strengths.you.total}
@@ -263,7 +267,7 @@ export function ForecastCard({
           attack={split?.attack}
           lost={m.headline.kind === 'loss'}
         />
-        <div className="forecast-vs">vs</div>
+        <div className="forecast-vs">{tr('ui.unit.common.vs')}</div>
         <Side
           name={m.defName}
           level={m.defUnit?.level}
@@ -272,7 +276,7 @@ export function ForecastCard({
           era={m.defUnit?.military ? unitEra(m.defUnit.kind as UnitKind) : undefined}
           color={playerColor(m.defOwner)}
           strength={m.strengths.them.total}
-          strengthLabel={m.intercepted ? 'Air Defence' : undefined}
+          strengthLabel={m.intercepted ? tr('ui.unit.forecast.airDefence') : undefined}
           hp={f.defender_hp}
           max={m.defMax}
           after={m.defAfter}
@@ -296,26 +300,26 @@ export function ForecastCard({
       {n.counter && <div className="forecast-foot forecast-counter" data-testid="forecast-counter-split">{n.counter.text}</div>}
       {/* The city's shot changes the outcome, so it is a red risk row up top, never a footnote. */}
       {n['city-fire'] && <div className="forecast-risk bad forecast-city-fire" data-testid="forecast-city-fire" role="alert">
-        {n['city-fire'].text} <span className="forecast-included">Included in your unit’s health loss above.</span>
+        {n['city-fire'].text} <span className="forecast-included">{tr('ui.unit.forecast.fireIncluded')}</span>
       </div>}
       {n.route && <div className={n.route.tone === 'plain' ? 'forecast-shield route-note' : 'forecast-risk bad'} role={n.route.tone === 'plain' ? undefined : 'alert'} data-testid="route-warning">{n.route.text}</div>}
       {n.bow && <div className="forecast-shield forecast-bow-note" data-testid="forecast-shot-why">{n.bow.text}</div>}
       {n.risk && <div className="forecast-risk bad" role="alert">{n.risk.text}</div>}
       <FortifyLine m={m} />
       <div className="forecast-bd">
-        <BreakdownTable b={m.strengths.you} title="Your strength" />
-        <BreakdownTable b={m.strengths.them} title={m.intercepted ? 'Air Defence strength' : 'Their strength'} />
+        <BreakdownTable b={m.strengths.you} title={tr('ui.unit.forecast.yourStrength')} />
+        <BreakdownTable b={m.strengths.them} title={m.intercepted ? tr('ui.unit.forecast.airDefenceStrength') : tr('ui.unit.forecast.theirStrength')} />
       </div>
       {n.sack && <div className="forecast-foot" data-testid="forecast-sack">{n.sack.text}</div>}
-      {opens && fire && strike && <details className="forecast-foot forecast-strike"><summary>How city fire works</summary><span className="forecast-strike-math">{rule('city-fire-how')}</span></details>}
+      {opens && fire && strike && <details className="forecast-foot forecast-strike"><summary>{tr('ui.unit.forecast.howCityFire')}</summary><span className="forecast-strike-math">{rule('city-fire-how')}</span></details>}
       {n['city-fire-elsewhere'] && <div className="forecast-foot forecast-strike" data-testid="forecast-city-fire-elsewhere">
-        {n['city-fire-elsewhere'].text} {opens && <details><summary>How city fire works</summary><span className="forecast-strike-math">{rule('city-fire-how')}</span></details>}
+        {n['city-fire-elsewhere'].text} {opens && <details><summary>{tr('ui.unit.forecast.howCityFire')}</summary><span className="forecast-strike-math">{rule('city-fire-how')}</span></details>}
       </div>}
       {n['no-city-fire'] && <div className="forecast-foot" data-testid="forecast-no-city-fire">{n['no-city-fire'].text}</div>}
       {rule('visible') && <div className="forecast-foot forecast-note">{rule('visible')}</div>}
       {/* With the whole-fight block the card already says whether the city is captured; the capture rules fold away (they scroll open when wanted). */}
       {city && !m.assault && rule('capture') && <div className={`forecast-foot${ranged || !attacksInMelee(unit.kind) ? '' : ' forecast-note'}`}>{rule('capture')}</div>}
-      {opens && city && m.assault && <details className="forecast-foot forecast-strike forecast-note" data-testid="forecast-capture-rules"><summary>How capture works</summary><span className="forecast-strike-math">{rule('capture')}</span></details>}
+      {opens && city && m.assault && <details className="forecast-foot forecast-strike forecast-note" data-testid="forecast-capture-rules"><summary>{tr('ui.unit.forecast.howCapture')}</summary><span className="forecast-strike-math">{rule('capture')}</span></details>}
       {rule('pursuit') && <div className="forecast-foot forecast-pursuit forecast-note">{rule('pursuit')}</div>}
     </div>
   );
@@ -327,6 +331,7 @@ export function ForecastCard({
  */
 export function ForecastSummary({ forecast: f, ranged, view, unit, target, assault, combined, partners, reachTurns, canShoot, doomed }: { forecast: BattleForecast; ranged: boolean; view: PlayerView; unit: UnitView; target: Hex; assault?: CityAssaultForecast | null; combined?: CombinedUnitForecast | null; partners?: readonly PartnerForecast[] | null; reachTurns?: number; canShoot?: boolean; doomed?: boolean }) {
   const orders = useGame((s) => s.orders[s.seat]) ?? [];
+  useLanguage();
   const bombard = bombardText(f, view.cities.find((c) => hexEq(c.pos, target))?.name ?? null, unitClass(unit.kind as UnitKind) === 'Air');
   if (bombard) {
     return (
@@ -341,7 +346,7 @@ export function ForecastSummary({ forecast: f, ranged, view, unit, target, assau
     return (
       <div className="forecast-summary" data-testid="forecast-summary" data-verdict="later">
         <div className="forecast-summary-line"><b className="forecast-summary-verdict even">{laterAttackTitle(!!canShoot)}</b></div>
-        {!doomed && <div className="forecast-summary-line forecast-outcome">{laterAttackText(m.unitLabel, m.city ? m.city.name : `the enemy ${m.defName}`, reachTurns)}</div>}
+        {!doomed && <div className="forecast-summary-line forecast-outcome">{laterAttackText(m.unitLabel, m.city ? m.city.name : tr('ui.unit.forecast.theEnemy', { unit: m.defName }), reachTurns)}</div>}
       </div>
     );
   }
@@ -352,17 +357,17 @@ export function ForecastSummary({ forecast: f, ranged, view, unit, target, assau
     <div className="forecast-summary" data-testid="forecast-summary" data-verdict={m.verdict}>
       <div className="forecast-summary-line">
         <b className={`forecast-summary-verdict ${m.tone}`}>{m.headline.title}</b>
-        <span>Your <RankMark level={unit.level ?? 0} faction={view.players.find((p) => p.id === unit.owner)?.faction} compact /> {m.unitLabel}: health <b>{m.headline.kind === 'loss' ? `${f.attacker_hp} → lost` : m.hpAfter === f.attacker_hp ? f.attacker_hp : `${f.attacker_hp} → ${m.hpAfter}`}</b></span>
+        <span>{tr('ui.unit.forecast.your')} <RankMark level={unit.level ?? 0} faction={view.players.find((p) => p.id === unit.owner)?.faction} compact /> {m.unitLabel}: {tr('ui.unit.forecast.healthLower')} <b>{m.headline.kind === 'loss' ? `${f.attacker_hp} → ${tr('ui.unit.forecast.lost')}` : m.hpAfter === f.attacker_hp ? f.attacker_hp : `${f.attacker_hp} → ${m.hpAfter}`}</b></span>
         {!m.interceptedWithCombined && (
-          <span><RankMark level={m.defUnit?.level ?? 0} faction={view.players.find((p) => p.id === m.defOwner)?.faction} compact />{m.defName}: health <b>{m.wallsTakeAll || m.defAfter === f.defender_hp ? f.defender_hp : `${f.defender_hp} → ${m.defAfter}`}</b></span>
+          <span><RankMark level={m.defUnit?.level ?? 0} faction={view.players.find((p) => p.id === m.defOwner)?.faction} compact />{m.defName}: {tr('ui.unit.forecast.healthLower')} <b>{m.wallsTakeAll || m.defAfter === f.defender_hp ? f.defender_hp : `${f.defender_hp} → ${m.defAfter}`}</b></span>
         )}
       </div>
       {/* This turn's cost to your unit, before the capture and occupation lines (UI review of #2114: it fell below the fold). */}
-      {m.fire && m.city && <div className="forecast-summary-fire bad">City fire: {m.city.name} {f.walls && f.walls.covered > 0 ? 'still ' : ''}fires first, −{m.fire.fire} health</div>}
+      {m.fire && m.city && <div className="forecast-summary-fire bad">{tr('ui.unit.forecast.cityFireSummary', { city: m.city.name, still: f.walls && f.walls.covered > 0 ? tr('ui.unit.forecast.still') : '', fire: m.fire.fire })}</div>}
       <div className={`forecast-summary-line forecast-outcome ${m.headline.tradeTone}`}>{tradeMark(m.headline.tradeTone)}{m.headline.detail}</div>
-      {combined && combinedText && <div className={`forecast-summary-shield forecast-assault-capture ${combinedText.tone}`} data-testid="forecast-combined-summary">{combinedText.title}: health {combined.defender_hp} → <b>{combined.hp_after}</b> · {combinedText.outcome}</div>}
+      {combined && combinedText && <div className={`forecast-summary-shield forecast-assault-capture ${combinedText.tone}`} data-testid="forecast-combined-summary">{combinedText.title}: {tr('ui.unit.forecast.healthLower')} {combined.defender_hp} → <b>{combined.hp_after}</b> · {combinedText.outcome}</div>}
       {m.aftermath && <div className={`forecast-summary-shield forecast-aftermath${m.aftermath.severe ? ' severe' : ''}`} data-testid="forecast-aftermath" data-risk={m.aftermath.risk}>{m.aftermath.line}</div>}
-      {m.fortify && <div className="forecast-summary-shield forecast-fortify" data-testid="forecast-fortify">This assumes the {m.defName} stays fortified (+{m.fortify.bonus} strength).</div>}
+      {m.fortify && <div className="forecast-summary-shield forecast-fortify" data-testid="forecast-fortify">{tr('ui.unit.forecast.assumesFortified', { unit: m.defName, bonus: m.fortify.bonus })}</div>}
       {m.city && m.assault && <div className={`forecast-summary-shield forecast-assault-capture ${assaultText(m, view, homecoming(m.city, unit, ranged))!.captureTone}`} data-testid="forecast-assault">{assaultText(m, view, homecoming(m.city, unit, ranged))!.capture}</div>}
       {m.city && !ranged && attacksInMelee(unit.kind) && <CaptureHold view={view} city={m.city} />}
       {m.city && homecomingLine(m.city, unit, ranged, capturedNow(m)) && <div className="forecast-vp" data-testid="forecast-homecoming">{homecomingLine(m.city, unit, ranged, capturedNow(m))}</div>}
@@ -387,7 +392,7 @@ function BombardCard({ f, view, unit, target, placed }: { f: BattleForecast; vie
   return (
     <div className="forecast forecast-bombard" ref={placed.ref} style={placed.style} data-verdict="bombard" data-testid="forecast-bombard">
       <div className="forecast-head good">
-        <span className="forecast-kind">Ranged strike</span>
+        <span className="forecast-kind">{tr('ui.unit.forecast.rangedStrike')}</span>
         <div className="forecast-verdict" data-testid="forecast-headline">{t.title}</div>
         <div className="forecast-outcome" data-testid="forecast-outcome">{t.detail}</div>
       </div>
@@ -403,7 +408,7 @@ function Side({
   owner,
   color,
   strength,
-  strengthLabel = 'Strength',
+  strengthLabel = tr('ui.city.common.strength'),
   hp,
   max,
   after,
@@ -468,11 +473,11 @@ function Side({
       </div>
       {/* Health in words, not colour alone (user, 2026-11-25: a new player read neither the bar colours nor "HP"). */}
       <div className="fside-hp" data-testid={right ? 'forecast-defender-hp' : 'forecast-attacker-hp'} data-after={omitEndingHealth ? undefined : after}>
-        <span className="fside-hp-word">Health</span> {omitEndingHealth || (!lost && after === hp) ? <b>{hp}</b> : <>{hp} → {lost ? <b className="fside-lost">lost</b> : <b>{after}</b>}</>}
+        <span className="fside-hp-word">{tr('ui.city.common.health')}</span> {omitEndingHealth || (!lost && after === hp) ? <b>{hp}</b> : <>{hp} → {lost ? <b className="fside-lost">{tr('ui.unit.forecast.lost')}</b> : <b>{after}</b>}</>}
       </div>
-      {!omitEndingHealth && !lost && hp > after && <div className="fside-lost fside-delta">{deltaText ?? `−${hp - after} health`}</div>}
+      {!omitEndingHealth && !lost && hp > after && <div className="fside-lost fside-delta">{deltaText ?? tr('ui.unit.forecast.minusHealth', { hp: hp - after })}</div>}
       {/* Only a real split: with no attack part the health line above already says it (UI review of #2114: "−27" three times). */}
-      {fire !== undefined && !!attack && <div className="fside-split">−{fire} city fire, −{attack} attack</div>}
+      {fire !== undefined && !!attack && <div className="fside-split">{tr('ui.unit.forecast.split', { fire, attack })}</div>}
     </div>
   );
 }

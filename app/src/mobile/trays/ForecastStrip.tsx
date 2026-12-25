@@ -6,6 +6,7 @@
 import { useCallback, useState } from 'react';
 import { forecastModel, forecastStrip, type ForecastStrip as Strip, type StripSide } from '../../forecastModel';
 import { hexEq } from '../../hex';
+import { itemName } from '../../data';
 import type { ForecastAim } from '../../map/forecastAim';
 import { isCalmRouteNote } from '../../path';
 import { useGame } from '../../store';
@@ -13,6 +14,8 @@ import type { PlayerView } from '../../types';
 import { forecastWhy } from '../../forecastWhy';
 import { bombardText, occupationLockShort } from '../../ui/forecastWarnings';
 import { Icon } from '../../ui/index';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
 import { WhySheet } from './WhySheet';
 import './combat.css';
 
@@ -20,25 +23,26 @@ import './combat.css';
  * name alone, never "Your Spartan Hoplite" (it was cut at 320): yours is on the left, theirs carries its War badge. */
 function Side({ side, mine, war }: { side: StripSide; mine: boolean; war?: boolean }) {
   // Health that does not change is one figure, as on the desktop card (#2696).
+  useLanguage();
   const unhurt = !side.lost && side.after === side.hp;
   const bar = (hp: number, after: number, max: number, stone = false) => (
-    <span className={`m-fbar${stone ? ' walls' : ''}`} role="img" aria-label={hp === after ? `${hp}` : `${hp} to ${after}`}>
+    <span className={`m-fbar${stone ? ' walls' : ''}`} role="img" aria-label={hp === after ? `${hp}` : t('ui.unit.forecast.hpTo', { hp, after })}>
       <i style={{ width: `${(Math.max(0, after) / Math.max(1, max)) * 100}%` }} />
       <i className="lost" style={{ width: `${(Math.max(0, hp - Math.max(0, after)) / Math.max(1, max)) * 100}%` }} />
     </span>
   );
   return (
     <div className="m-fside" data-testid={mine ? 'strip-you' : 'strip-them'}>
-      <div className="m-fname"><b>{side.name}</b>{war && <span className="m-rb">War</span>}</div>
+      <div className="m-fname"><b>{side.name}</b>{war && <span className="m-rb">{t('ui.city.look.relationWar')}</span>}</div>
       {side.walls && <div className="m-fhp" data-testid="strip-walls">
-        <span className="m-fword">Walls</span>{bar(side.walls.hp, side.walls.after, side.walls.max, true)}
+        <span className="m-fword">{itemName({ kind: 'Building', building: 'Walls' })}</span>{bar(side.walls.hp, side.walls.after, side.walls.max, true)}
         <span className="m-num">{side.walls.hp} → <b>{side.walls.after}</b></span>
         {side.walls.after < side.walls.hp && <span className="m-neg">−{side.walls.hp - side.walls.after}</span>}
       </div>}
       <div className="m-fhp" data-testid={mine ? 'strip-you-hp' : 'strip-them-hp'} data-after={side.lost ? 'lost' : side.after}>
-        {side.walls && <span className="m-fword">Health</span>}
+        {side.walls && <span className="m-fword">{t('ui.city.common.health')}</span>}
         {bar(side.hp, side.lost ? 0 : side.after, side.max)}
-        <span className="m-num">{unhurt ? <b>{side.hp}</b> : <>{side.hp} → {side.lost ? <b>lost</b> : <b>{side.after}</b>}</>}</span>
+        <span className="m-num">{unhurt ? <b>{side.hp}</b> : <>{side.hp} → {side.lost ? <b>{t('ui.unit.forecast.lost')}</b> : <b>{side.after}</b>}</>}</span>
         {!side.lost && side.after < side.hp && <span className="m-neg">−{side.hp - side.after}</span>}
       </div>
     </div>
@@ -49,6 +53,7 @@ function Side({ side, mine, war }: { side: StripSide; mine: boolean; war?: boole
 export function StripView({ s, warn, blocked, canOrder, onOrder, onClose, onWhy, testid }: {
   s: Strip; warn: string | null; blocked: string | null; canOrder: boolean; onOrder: () => void; onClose: () => void; onWhy: () => void; testid: string;
 }) {
+  useLanguage();
   return (
     <section className="m-fl m-tray m-forecast" data-map-aim data-testid={testid} data-mark={s.mark} aria-label={s.title}>
       <div className="m-th">
@@ -56,14 +61,14 @@ export function StripView({ s, warn, blocked, canOrder, onOrder, onClose, onWhy,
           {s.mark === 'win' && <Icon name="ui-check" size={16} />}{s.mark === 'loss' && <Icon name="ui-alert" size={16} />}{s.title}
         </h2>
         <span className="m-grow" />
-        <button type="button" className="m-x" aria-label="Close forecast" onClick={onClose}><Icon name="ui-cross" size={16} /></button>
+        <button type="button" className="m-x" aria-label={t('ui.unit.forecast.closeAria')} onClick={onClose}><Icon name="ui-cross" size={16} /></button>
       </div>
       {s.line && <p className="m-line" data-testid="strip-line">{s.line}</p>}
       {s.you && s.them && <div className="m-fc"><Side side={s.you} mine /><Side side={s.them} mine={false} war /></div>}
       {(blocked ?? warn) && <p className="m-line warn" role="alert" data-testid="strip-warning">{blocked ?? warn}</p>}
       <div className="m-aim">
         <button type="button" className="m-link m-grow m-why" data-testid="strip-why" onClick={onWhy}>
-          Why?{s.strength && <> <span className="m-nobr">Strength <span className="m-num">{s.strength[0]}</span> vs <span className="m-num">{s.strength[1]}</span></span></>}
+          {t('ui.unit.forecast.why')}{s.strength && <> <span className="m-nobr">{t('ui.city.common.strength')} <span className="m-num">{s.strength[0]}</span> {t('ui.unit.common.vs')} <span className="m-num">{s.strength[1]}</span></span></>}
         </button>
         {canOrder && <button type="button" className="m-btn pri" data-primary-action data-testid="strip-order" disabled={!!blocked} onClick={onOrder}>{s.verb}</button>}
       </div>

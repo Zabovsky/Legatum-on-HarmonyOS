@@ -15,6 +15,8 @@ import { cleanUnitName, unitNameDraftOk, unitNameFits } from '../../promotionCho
 import { UNSUPPLIED_STRENGTH_PERCENT } from '../../resources';
 import { coloniaSiteKnown } from '../../settlement';
 import { useGame } from '../../store';
+import { t as tr } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
 import type { PlayerView, UnitKind, UnitView } from '../../types';
 import { unitCardUrl } from '../../unitArt';
 import { classRule, siegeNote } from '../../unitNotes';
@@ -29,6 +31,7 @@ import { improvementReason } from '../shared';
 import { blockedImprovements, classWords, lowerFirst, rankLine, statTiles } from './unitFacts';
 
 export function UnitPage({ unit, view, onClose }: { unit: UnitView; view: PlayerView; onClose: () => void }) {
+  useLanguage();
   const m = useUnitCard(unit, view, true);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
@@ -64,19 +67,19 @@ export function UnitPage({ unit, view, onClose }: { unit: UnitView; view: Player
 
   // The rules text: what the unit is for, its class, then whatever is true of it where it stands now.
   const notes: string[] = [];
-  if (!m.mine && m.teammate) notes.push(`Commanded by ${m.owner?.name}.`);
+  if (!m.mine && m.teammate) notes.push(tr('ui.unit.panel.commandedBy', { name: m.owner?.name }));
   notes.push(m.stats.blurb);
   if (unit.siege || builtInSiege(unit.kind as UnitKind)) notes.push(siegeNote(view, unit));
   if (firesIndirect(unit.kind)) notes.push(ARTILLERY_HEADLINE);
   if (m.mine) {
     if (m.locked) { const lock = occupationNote(view, unit); if (lock) notes.push(lock); }
-    if (m.onWater) notes.push('Embarked on Coast: no terrain defence or fortification bonus.');
-    if (m.closed) notes.push('Closed foreign territory: no attacks, healing or fortification. Every move must bring it closer to an exit.');
-    if (unit.unsupplied) notes.push(`Short of ${unit.unsupplied}: it fights ${UNSUPPLIED_STRENGTH_PERCENT}% weaker until supply returns.`);
-    if (m.onRoad) notes.push(`The open road: ${possessiveName(ownerName(view, m.roadOwner!))} Yam Relay Station lets every empire cross their land at Peace.`);
-    if (isColoniaFounder(view, unit.id)) notes.push(`Can found your Colonia Victrix (+${factionGoalVp('Rome')} VP)${coloniaSiteKnown(view) === false ? `: a site within ${COLONIA_REACH} tiles of a rival's land` : ': the Settle lens rings the sites'}.`);
-    if (unit.military && unit.fortify > 0) notes.push(`Resting defence +${unit.fortify}.`);
-    if (!m.exploring && !m.closed && !m.doomed && unit.resting_heal && unit.hp < 100) notes.push(`Resting here heals up to ${Math.min(unit.resting_heal.total, 100 - unit.hp)} health a turn.`);
+    if (m.onWater) notes.push(tr('ui.unit.panel.embarkedNote'));
+    if (m.closed) notes.push(tr('ui.unit.panel.closedNote'));
+    if (unit.unsupplied) notes.push(tr('ui.unit.page.unsupplied', { need: unit.unsupplied, percent: UNSUPPLIED_STRENGTH_PERCENT }));
+    if (m.onRoad) notes.push(tr('ui.unit.page.openRoad', { owner: possessiveName(ownerName(view, m.roadOwner!)), station: tr('ui.city.page.yamStation') }));
+    if (isColoniaFounder(view, unit.id)) notes.push(tr('ui.unit.page.colonia', { goal: tr('ui.city.goal.coloniaTitle'), vp: factionGoalVp('Rome'), tail: coloniaSiteKnown(view) === false ? tr('ui.unit.page.coloniaNoSite', { reach: COLONIA_REACH }) : tr('ui.unit.page.coloniaSites') }));
+    if (unit.military && unit.fortify > 0) notes.push(`${tr('ui.unit.panel.resting', { bonus: unit.fortify })}.`);
+    if (!m.exploring && !m.closed && !m.doomed && unit.resting_heal && unit.hp < 100) notes.push(tr('ui.unit.page.restHere', { hp: Math.min(unit.resting_heal.total, 100 - unit.hp) }));
     if (m.healOffered && m.healBlocked && m.standing !== 'Heal') notes.push(m.healBlocked);
     // A blocked order has no orb here: its sentence says what it would do and why not now.
     const upgrade = m.doomed ? null : m.upgrade;
@@ -97,23 +100,23 @@ export function UnitPage({ unit, view, onClose }: { unit: UnitView; view: Player
         <span className="m-unit-who">
           {editing ? (
             <form className="m-rename" data-testid="unit-rename-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
-              <input ref={input} type="text" aria-label="Veteran unit name" data-testid="unit-rename-input" value={draft} enterKeyHint="done"
+              <input ref={input} type="text" aria-label={tr('ui.unit.common.veteranNameAria')} data-testid="unit-rename-input" value={draft} enterKeyHint="done"
                 onChange={(e) => { if (unitNameDraftOk(draft, e.target.value)) setDraft(e.target.value); }}
                 onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); setEditing(false); } }} />
-              <button type="submit" className="m-btn" data-testid="unit-rename-save">Save</button>
+              <button type="submit" className="m-btn" data-testid="unit-rename-save">{tr('ui.unit.common.save')}</button>
             </form>
           ) : (
             <span className="m-unit-name">
               <h2 data-testid={m.veteranName ? 'unit-veteran-name' : undefined}>{name}</h2>
               {m.canRename && <button type="button" className="m-link m-rename-btn" data-testid="unit-rename-btn" data-advisor-target="renameVeteran"
-                onClick={() => { setDraft(m.veteranName ?? ''); setEditing(true); feel.select(); }}>{m.veteranName ? 'Rename' : 'Name unit'}</button>}
+                onClick={() => { setDraft(m.veteranName ?? ''); setEditing(true); feel.select(); }}>{m.veteranName ? tr('ui.unit.page.rename') : tr('ui.unit.common.nameUnit')}</button>}
             </span>
           )}
           {/* The class in words; a tap gives its rule in the triangle (law 4). */}
           {cls ? <Tip className="m-mut m-unit-class" content={<p><b>{cls.name}.</b> {cls.rule}</p>} summary={cls.name}>{m.veteranName ? `${m.fromLabel} · ` : ''}{classWords(unit.kind as UnitKind, unit.military)}{!m.mine ? ` · ${ownerName(m.observerActive ? unseated(view) : view, unit.owner)}` : ''}</Tip>
             : <span className="m-mut">{m.veteranName ? `${m.fromLabel} · ` : ''}{classWords(unit.kind as UnitKind, unit.military)}{!m.mine ? ` · ${ownerName(m.observerActive ? unseated(view) : view, unit.owner)}` : ''}</span>}
         </span>
-        <button type="button" className="m-x" aria-label={`Close ${name}`} onClick={onClose}><Icon name="ui-cross" size={16} /></button>
+        <button type="button" className="m-x" aria-label={tr('ui.city.common.closeNamed', { name })} onClick={onClose}><Icon name="ui-cross" size={16} /></button>
       </header>
       <div className="m-sheet-body">
         <div className="m-tiles" data-testid="unit-stat-tiles">
@@ -128,13 +131,13 @@ export function UnitPage({ unit, view, onClose }: { unit: UnitView; view: Player
           // Its rank, what the next level needs, and its battles, as one record: words joined, never an empty bar.
           const fought = (unit.record?.battles ?? 0) > 0 || (unit.record?.cities ?? 0) > 0;
           // A unit with a level earned it somewhere: "No battles yet" is for one that has neither.
-          const quiet = [next, unit.military && !fought && !rank ? 'No battles yet' : null].filter(Boolean).join(' · ');
+          const quiet = [next, unit.military && !fought && !rank ? tr('ui.unit.page.noBattles') : null].filter(Boolean).join(' · ');
           if (!rank && !quiet && !perks.length && !fought) return null;
           return <div className="m-unit-record" data-testid="unit-record">
             {rank && <p data-testid="unit-rank"><b>{rank}</b></p>}
             {quiet && <p className="m-mut" data-testid="unit-next">{quiet}</p>}
             {perks.length > 0 && <ul className="m-chips" data-testid="unit-veteran-perks">
-              {perks.map((perk) => <li key={perk}><Tip as="span" className="m-chip" content={`${perkName(perk)}: ${perkSummary(perk)}. Kept when it upgrades.`}>{perkName(perk)}</Tip></li>)}
+              {perks.map((perk) => <li key={perk}><Tip as="span" className="m-chip" content={tr('ui.unit.common.perkTip', { name: perkName(perk), summary: perkSummary(perk) })}>{perkName(perk)}</Tip></li>)}
             </ul>}
             {fought && <p data-testid="unit-battle-record"><RecordTally record={unit.record} size={15} /></p>}
           </div>;
@@ -143,7 +146,7 @@ export function UnitPage({ unit, view, onClose }: { unit: UnitView; view: Player
           {m.cityHere && <li data-testid="unit-open-city"><button type="button" className="m-row" data-advisor-target="openCity"
             onClick={() => { useGame.getState().select({ kind: 'city', id: m.cityHere!.id }); feel.select(); }}>
             <span className="m-row-art m-emblem"><Icon name="city" size={20} /></span>
-            <span className="m-row-text"><span className="m-row-line">In <b>{m.cityHere.name}</b></span><small>Open the city</small></span>
+            <span className="m-row-text"><span className="m-row-line">{tr('ui.unit.page.in')} <b>{m.cityHere.name}</b></span><small>{tr('ui.unit.page.openCity')}</small></span>
             <Icon name="ui-chevron-down" size={14} className="m-chev" />
           </button></li>}
         </ul>}
@@ -155,9 +158,9 @@ export function UnitPage({ unit, view, onClose }: { unit: UnitView; view: Player
         </div>}
         {canDisband && <div className="m-unit-foot">
           <button type="button" className={`m-link m-danger${armed ? ' armed' : ''}`} data-testid="unit-disband" onClick={disband}>
-            {disbanding ? 'Disbands at turn end · Keep it' : armed ? 'Tap again to disband' : 'Disband'}
+            {disbanding ? tr('ui.unit.page.disbandsKeep') : armed ? tr('ui.unit.page.tapAgainDisband') : tr('ui.unit.common.disband')}
           </button>
-          {!disbanding && <span className="m-mut">{armed ? 'It is gone for good' : unit.disband_saves === undefined ? null : unit.disband_saves > 0 ? `Saves ${unit.disband_saves} Gold a turn` : 'It costs no upkeep'}</span>}
+          {!disbanding && <span className="m-mut">{armed ? tr('ui.unit.page.goneForGood') : unit.disband_saves === undefined ? null : unit.disband_saves > 0 ? tr('ui.unit.page.savesGold', { saves: unit.disband_saves }) : tr('ui.unit.page.noUpkeep')}</span>}
         </div>}
       </div>
     </section>

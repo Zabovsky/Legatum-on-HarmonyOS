@@ -10,11 +10,14 @@ import { Amounts } from '../../ui/Amounts';
 import { Icon, YieldIcon } from '../../ui/index';
 import { tileAim } from './tileAimText';
 import { formatNumber } from '../../l10n/numbers';
+import { t } from '../../l10n';
+import { useLanguage } from '../../l10n/useLanguage';
 
 
 const cancel = () => useGame.getState().set({ place: null });
 
 export function TileAim({ city, view }: { city: CityView; view: PlayerView }) {
+  useLanguage();
   const place = useGame((s) => s.place)!;
   const orders = useGame((s) => s.orders[s.seat]) ?? [];
   const errors = useGame((s) => s.errors[s.seat]) ?? [];
@@ -38,8 +41,8 @@ export function TileAim({ city, view }: { city: CityView; view: PlayerView }) {
         </p>
         {aim.confirm ? <>
           <button type="button" className="m-btn pri" data-testid="aim-confirm" disabled={!aim.ready} onClick={confirm}>{aim.confirm}</button>
-          <button type="button" className="m-x" aria-label="Cancel" data-testid="city-placement-cancel" onClick={cancel}><Icon name="ui-cross" size={16} /></button>
-        </> : <button type="button" className="m-btn" data-testid="city-placement-cancel" onClick={cancel}>Cancel</button>}
+          <button type="button" className="m-x" aria-label={t('ui.common.cancel')} data-testid="city-placement-cancel" onClick={cancel}><Icon name="ui-cross" size={16} /></button>
+        </> : <button type="button" className="m-btn" data-testid="city-placement-cancel" onClick={cancel}>{t('ui.common.cancel')}</button>}
       </div>
     </section>
   );

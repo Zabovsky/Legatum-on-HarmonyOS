@@ -36,9 +36,11 @@
 
 Сделано 2026-12-25 (коммит `91802aca7`): 6.1 аккаунт, лобби, настройка партии (`ui.account`, `ui.host`, `ui.lobby`, `ui.setup`; тест `app/src/lobby.l10n.test.ts`); 6.2 оболочка партии (`ui.game`; `app/src/gameShell.l10n.test.ts`); 6.3 город (`ui.city`; `app/src/city.l10n.test.ts`). Три теста частей зелёные, сборка `app` прошла.
 
-Ещё не сделано: части 6.4–6.24 в [../plan.md](../plan.md). Каталоги `report` / `guide` / `advisor` / `factions` почти пустые. Юнит, плитка, прогноз боя, исследование, отказы приказов, дипломатия, карта, карточки, Guide, advisor, отчёт хода и моменты ещё английские.
+Ещё не сделано: части 6.5–6.24 в [../plan.md](../plan.md). Каталоги `report` / `guide` / `advisor` / `factions` почти пустые. Исследование, отказы приказов, дипломатия, карта, карточки, Guide, advisor, отчёт хода и моменты ещё английские.
 
-Следующий шаг: **6.4** юнит, плитка, прогноз боя, промоушен, авиация — часть не закрыта. Сделан шаг 6.4-a (2026-12-25): `app/src/ui/forecastWarnings.ts` завершён, каталог `ui.unit.warn` (122 ключа) лежит в `l10n/*/ui.json`, `check-missing` дал `2707 keys match`, целевые тесты зелёные, сборка `app` прошла. Осталось: 12 файлов части (`UnitPanel`, `UnitPage`, `UnitTray`, `UnitAction`, `TileCard`, `TileAim`, `ForecastCard`, `ForecastStrip`, `PromotionModal`, `UnitImprovements`, `AirWing`, `AirTray`), тест `app/src/unit.l10n.test.ts` и закрытие части.
+Часть **6.4** юнит, плитка, прогноз боя, промоушен, авиация — сделано 2026-12-25: все 13 файлов части (`UnitPanel`, `UnitPage`, `UnitTray`, `UnitAction`, `TileCard`, `TileAim`, `ForecastCard`, `ForecastStrip`, `PromotionModal`, `UnitImprovements`, `AirWing`, `AirTray`, `forecastWarnings`) читаются через `t('ui.unit.…')`, каталог `ui.unit` — 602 ключей (шаг 6.4-a — `902070a06`, остальные 12 файлов — коммит `Localization: part 6.4 unit, tile, forecast, promotion, air`). `node tools/l10n/check-missing.mjs` дал `3187 keys match`, тест `app/src/unit.l10n.test.ts` зелёный, сборка `app` прошла. Английский хвост этих экранов вне файлов части — `forecastModel.ts`, `forecastWhy.ts`, `unitCardModel.ts`, `unitOrbs.ts`, `unitFacts.ts`, `unitNotes.ts`, `moveWords.ts`, `airWing.ts`, `promotion.ts`, `promotionChoices.ts`, `tileAimText.ts`, `orders.ts`, `path.ts`, `resources.ts`, `wonders.ts`, `goalCities.ts`, `empires.ts`, `barbarians.ts`: их нужно отнести к частям.
+
+Следующий шаг: **6.5** исследование.
 
 ## 1. Каркас каталогов и runtime
 
