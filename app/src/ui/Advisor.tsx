@@ -22,7 +22,7 @@ import { useGuide } from './guideState';
 import { useOverlays } from '../map/overlays';
 import { discoveriesUsed } from './advisorDiscovery';
 import { researchChosen } from '../orders';
-import { advisorSuggestion, eraEntryFromReport, practiceKind, useAdvisor, type AdvisorStep, type AdvisorTarget, type PracticeKind } from './advisorModel';
+import { advisorSuggestion, advisorTemplate, eraEntryFromReport, practiceKind, useAdvisor, type AdvisorStep, type AdvisorTarget, type PracticeKind } from './advisorModel';
 import { useCoarsePointer } from './useCoarsePointer';
 import { useFightsPlaying } from '../celebrate/FightStrip';
 
@@ -271,19 +271,71 @@ function reachableInstruction(
   label: string | undefined,
 ): string {
   const kind: TargetAnchorKind = typeof resolved === 'string' ? resolved : targetAnchorKind(resolved);
-  if (kind === 'production-card') return 'Tap the highlighted card to see the build options.';
+  // The shell's fixed sentences name shell surfaces, so they are catalog text in the UI language.
+  if (kind === 'production-card') return t('advisor.chrome.productionCard');
   // The phone shell's city: the build's card or row opens its detail, whose button does it. A sentence after the
   // first ("It appears beside Bern.") still holds.
-  if (kind === 'city-card') return label ? `Tap ${label} to see it.` : 'Tap the highlighted card to see it.';
-  if (kind === 'city-fold') return label ? `Open the highlighted list, then tap ${label}.` : 'Open the highlighted list.';
-  if (kind === 'build-back') return 'Tap the back arrow, then the highlighted card.';
-  if (kind === 'build-button') return `Tap ${label ?? 'the highlighted button'}.${step.instruction.replace(/^[^.]*\./, '')}`;
-  if (kind === 'production-row') return 'Open the highlighted row to see the build options.';
+  if (kind === 'city-card') return label ? t('advisor.chrome.cityCard', { name: label }) : t('advisor.chrome.cityCardAny');
+  if (kind === 'city-fold') return label ? t('advisor.chrome.cityFold', { name: label }) : t('advisor.chrome.cityFoldAny');
+  if (kind === 'build-back') return t('advisor.chrome.buildBack');
+  if (kind === 'build-button') return t('advisor.chrome.buildButton', { label: label ?? t('advisor.chrome.highlightedButton'), tail: step.instruction.replace(/^[^.]*\./, '') });
+  if (kind === 'production-row') return t('advisor.chrome.productionRow');
   // The phone's Research page: a card opens in place, and its buttons commit.
-  if (kind === 'tech-research') return 'Tap Research to start it.';
-  if (kind === 'tech-first') return 'Tap Research first.';
-  if (kind === 'tech-queue') return 'Tap + Queue.';
-  if (kind === 'tech-card' && step.target?.kind === 'control' && step.target.name === 'queueTech') return step.instruction.replace(/^Tap \+ on (.+?) to queue it next\.$/, 'Tap $1, then + Queue.');
+  if (kind === 'tech-research') return t('advisor.chrome.techResearch', { research: t('ui.common.research') });
+  if (kind === 'tech-first') return t('advisor.chrome.techFirst', { research: t('ui.common.research') });
+  if (kind === 'tech-queue') return t('advisor.chrome.techQueue', { queue: t('ui.city.detail.queue') });
+  if (kind === 'tech-card' && step.target?.kind === 'control' && step.target.name === 'queueTech')
+    return t('advisor.chrome.techCardQueue', { tech: advisorTemplate(step.instruction)?.vars.tech ?? '', queue: t('ui.city.detail.queue') });
+  // Steps built from the advisor catalog carry their template (advisorText): re-point them by keys, not by parsing
+  // the words back. Tip and aim steps (later parts) keep the legacy English rewrites below.
+  const tpl = advisorTemplate(step.instruction);
+  if (tpl) {
+    const v = tpl.vars, press = String(v.press ?? '');
+    const rivals = t('ui.race.rivals'), choose = t('advisor.word.choose');
+    if ((kind === 'promo-perk' || kind === 'promo-choose') && step.target?.kind === 'control' && step.target.name === 'promote') {
+      if (kind === 'promo-choose') return t('advisor.chrome.promoChoose', { choose });
+      return step.target.value ? t('advisor.chrome.promoPerk', { perk: perkName(step.target.value as VeteranPerk), choose }) : t('advisor.chrome.promoPerkAny', { choose });
+    }
+    switch (tpl.key) {
+      case 'advisor.model.researchSteps.queueNext': return t('advisor.chrome.techQueue', { queue: t('ui.city.detail.queue') });
+      case 'advisor.disc.rename.step': return t('advisor.chrome.trayMore', { press, more: t('advisor.word.orbMore'), label: v.label });
+      case 'advisor.model.unit.pressPerk':
+        return kind === 'tray-orb' ? t('advisor.chrome.trayPromote', { press, promote: t('advisor.word.orbPromote'), tail: t('advisor.disc.promotion.perkTail', { perk: v.perk }) }) : step.instruction;
+      case 'advisor.disc.promotion.step':
+        return kind === 'tray-orb' ? t('advisor.chrome.trayPromote', { press, promote: t('advisor.word.orbPromote'), tail: v.tail }) : step.instruction;
+      case 'advisor.disc.autoExplore.step':
+        return kind === 'tray-orb' ? t('advisor.chrome.trayExplore', { label: t('advisor.word.orbExplore') }) : step.instruction;
+      case 'advisor.disc.modernize.step':
+        return kind === 'tray-orb' ? t('advisor.chrome.trayUpgrade', { label: t('advisor.word.orbUpgrade') }) : step.instruction;
+      case 'advisor.disc.air.recon':
+        return kind === 'tray-orb' ? t('advisor.disc.air.reconOrb', { press, label2: t('advisor.word.orbRecon'), tail: v.tail }) : step.instruction;
+      case 'advisor.disc.diplomacy.stepTap':
+      case 'advisor.disc.diplomacy.stepClick':
+        if (kind === 'rivals-toggle') return t('advisor.chrome.diplomacyToggle', { rivals, press2: press.toLowerCase(), name: v.name, what: v.what });
+        if (kind === 'drawer-row') return t('advisor.chrome.diplomacyDrawer', { press, name: v.name, rivals, what: v.what });
+        return step.instruction;
+      case 'advisor.disc.diplomacy.stepPhone':
+        if (kind === 'race-page') return t('advisor.chrome.raceRow', { name: v.name });
+        if (kind === 'empire-page') return t('advisor.chrome.raceBack', { name: v.name });
+        return step.instruction;
+      case 'advisor.disc.deals.stepTap':
+      case 'advisor.disc.deals.stepClick':
+        if (kind === 'rivals-toggle') return t('advisor.chrome.dealsToggle', { rivals, press2: press.toLowerCase(), name: v.name, deal: v.deal });
+        if (kind === 'drawer-row') return t('advisor.chrome.dealsDrawer', { press, name: v.name, rivals, deal: v.deal });
+        return step.instruction;
+      case 'advisor.disc.deals.stepPhone':
+        if (kind === 'race-page') return t('advisor.chrome.dealsRace', { name: v.name, deal: v.deal });
+        if (kind === 'empire-page') return t('advisor.chrome.dealsEmpire', { name: v.name, deal: v.deal });
+        return step.instruction;
+      case 'advisor.disc.coalition.stepTap':
+        return kind === 'race-page' ? t('advisor.chrome.raceRow', { name: v.label }) : step.instruction;
+      case 'advisor.disc.quick.stepMouse':
+        return kind === 'rivals-diplomacy' ? t('advisor.chrome.quickRivals', { press2: t('advisor.press.click'), what: v.what, rivals, quick: v.quick }) : step.instruction;
+      case 'advisor.disc.quick.stepTouch':
+        return kind === 'rivals-diplomacy' ? t('advisor.chrome.quickRivalsTouch', { press2: t('advisor.press.tap'), what: v.what, rivals, quick: v.quick }) : step.instruction;
+      default: return step.instruction;
+    }
+  }
   // The phone shell's tray: an orb carries the short name, and what has no orb is on the unit's full card, behind More.
   if (kind === 'tray-more') return step.instruction.replace(/^Tap /, 'Tap More, then ');
   // The phone's promotion tray: a perk's card, then Choose (the picker's words are the desktop card's).
@@ -400,6 +452,11 @@ export function tileJump(hex: Hex, unit: Hex | null | undefined, zoom: number, w
  * until the map is waiting for the tile.
  */
 export function shellMoveStep(step: AdvisorStep, aiming: boolean): AdvisorStep {
+  const tpl = advisorTemplate(step.instruction);
+  if (tpl?.key === 'advisor.model.unit.moveOrAttackTap') {
+    return aiming ? { ...step, instruction: t('advisor.model.unit.tapTarget', { press: tpl.vars.press, name: tpl.vars.name }) }
+      : { ...step, target: { kind: 'control', name: 'move' } };
+  }
   const onto = /^Tap Move(?: or attack)?, then tap /;
   if (step.target?.kind !== 'tile' || !onto.test(step.instruction)) return step;
   return aiming ? { ...step, instruction: step.instruction.replace(onto, 'Tap ') } : { ...step, target: { kind: 'control', name: 'move' } };
@@ -893,7 +950,7 @@ export function Advisor({ shell = false }: { shell?: boolean } = {}) {
     <AdvisorRing target={modal && !(step?.target?.kind === 'control' && modal.contains(resolvedStepTarget)) ? null : step?.target ?? null} still={!animationsOn} placed={placing && step?.target?.kind === 'tile'} onTargetKind={setLiveAnchorKind} />
     <aside ref={card} className={`advisor-card${welcome ? ' welcome' : ''}${modal ? ' in-dialog' : ''}${inPlacement ? ' in-placement' : ''}`}
       style={cardStyle}
-      data-overlay-slot="story-hint" data-testid="advisor" data-advisor-id={suggestion.id} data-advisor-control={step?.target?.kind === 'control' ? step.target.name : undefined} aria-label="Advisor" onKeyDown={(e) => e.stopPropagation()}>
+      data-overlay-slot="story-hint" data-testid="advisor" data-advisor-id={suggestion.id} data-advisor-control={step?.target?.kind === 'control' ? step.target.name : undefined} aria-label={t('advisor.card.aria')} onKeyDown={(e) => e.stopPropagation()}>
       {(modal || inPlacement) && seal}
       <div className="advisor-copy" role="status" aria-live="polite" aria-atomic="true">
         <h3>{seal}<span>{suggestion.title}</span></h3>
@@ -903,19 +960,19 @@ export function Advisor({ shell = false }: { shell?: boolean } = {}) {
             then fits beside the map's panels instead of over the selection. */}
         {suggestion.detail && suggestion.current === 0 && !(step?.target?.kind === 'control' && step.target.name === 'openCity') && <p className="advisor-detail">{suggestion.detail}</p>}
       </div>
-      {step && <div className="advisor-step">{suggestion.steps.length > 1 && <span className="advisor-count">Step {suggestion.current + 1} of {suggestion.steps.length}</span>}
+      {step && <div className="advisor-step">{suggestion.steps.length > 1 && <span className="advisor-count">{t('advisor.card.stepOf', { n: suggestion.current + 1, m: suggestion.steps.length })}</span>}
         <strong>{stepInstruction(step, effectiveAnchorKind, anchorLabel(step.target, resolvedStepTarget))}</strong>{step.key && <Kbd>{step.key}</Kbd>}{modal && <span className="advisor-dialog-why">{keepTurns(suggestion.why)}</span>}
       </div>}
       <div className="advisor-actions">
-        {welcome ? <button className="btn primary" onClick={() => markSeen('welcome')}>Continue {!touch && <Kbd>Return</Kbd>}</button>
+        {welcome ? <button className="btn primary" onClick={() => markSeen('welcome')}>{t('ui.title.continue')} {!touch && <Kbd>Return</Kbd>}</button>
           : suggestion.tip ? (suggestion.steps.some((st) => st.target)
               // A ring is the call to action; dismissing it stays a quiet link.
-              ? <button className="advisor-link" onClick={() => skip(suggestion.id, view!.turn)}>Not now</button>
-              : <button className="btn primary" onClick={() => skip(suggestion.id, view!.turn)}>Got it</button>)
+              ? <button className="advisor-link" onClick={() => skip(suggestion.id, view!.turn)}>{t('ui.diplo.trade.notNow')}</button>
+              : <button className="btn primary" onClick={() => skip(suggestion.id, view!.turn)}>{t('advisor.card.gotIt')}</button>)
             // In the phone shell a ring is the call: Got it stays a quiet link beside it.
-            : lesson && !inPlacement ? <button className={shell && step?.target ? 'advisor-link' : 'btn primary'} onClick={() => markSeen(suggestion.id, view!.turn)}>Got it</button>
-            : <button className="advisor-link" onClick={() => skip(suggestion.id, view!.turn)}>Not now</button>}
-        <button className="advisor-link" onClick={() => setEnabled(false)}>Turn off</button>
+            : lesson && !inPlacement ? <button className={shell && step?.target ? 'advisor-link' : 'btn primary'} onClick={() => markSeen(suggestion.id, view!.turn)}>{t('advisor.card.gotIt')}</button>
+            : <button className="advisor-link" onClick={() => skip(suggestion.id, view!.turn)}>{t('ui.diplo.trade.notNow')}</button>}
+        <button className="advisor-link" onClick={() => setEnabled(false)}>{t('advisor.card.turnOff')}</button>
       </div>
     </aside>
   </>;

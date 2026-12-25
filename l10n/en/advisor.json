@@ -6,7 +6,15 @@
   "word": {
     "pillage": "Pillage",
     "joinCoalition": "Join the coalition",
-    "rivals": "Rivals"
+    "ping": "Ping",
+    "rivals": "Rivals",
+    "race": "Victory race",
+    "choose": "Choose",
+    "orbExplore": "Explore",
+    "orbUpgrade": "Upgrade",
+    "orbRecon": "Recon",
+    "orbPromote": "Promote",
+    "orbMore": "More"
   },
   "model": {
     "researchFallback": "Research gives your empire new choices.",
@@ -201,5 +209,202 @@
       "endWhy": "Your orders are set. Every empire’s orders happen together.",
       "endStep": "{press} {label}."
     }
+  },
+  "disc": {
+    "breach": {
+      "word": "Breach",
+      "title": "{city} still counts for {breach}",
+      "why": "Your team broke {city}’s {walls}. Capturing it still counts for {breach} during this war.",
+      "stepCity": "{press} {city} to inspect the breached target.",
+      "stepRace": "{press} the {race} to track your {breach} card."
+    },
+    "coalition": {
+      "title": "Join the coalition against {name}",
+      "whyDeclare": "{people} are pulling ahead. Declare War and join: it declares War on them, offers an Alliance to everyone already fighting them, and joins the coalition.",
+      "whyPact": "{people} are pulling ahead. Joining is free; members declare War on them together once their army points near them match theirs.",
+      "stepTap": "Open the {race}, then tap {label}.",
+      "stepClick": "Click {label} under their row in the {race}."
+    },
+    "promotion": {
+      "title": "Promote your {unit}",
+      "why": "Choose one of two veteran perks for your {unit}. Promoting is a free action — this unit still acts this turn.",
+      "step": "{press} {tail}.",
+      "tail": "a perk in the promotion picker"
+    },
+    "rename": {
+      "title": "Name your veteran {unit}",
+      "why": "Its third perk earns it a name from its battles. You can also name it yourself now, for free.",
+      "step": "{press} {label}."
+    },
+    "pillage": {
+      "title": "Pillage the enemy {imp}",
+      "why": "Pillaging an enemy {imp} {payout} its tile bonus until repaired.",
+      "payoutGold": "pays {gold} Gold and stops",
+      "payoutFood": "pays {food} Food in {city} and stops",
+      "payoutHeal": "restores up to {n} health and stops",
+      "payoutStop": "stops"
+    },
+    "cityAutomation": {
+      "title": "Let {city} manage its economy",
+      "why": "Automate chooses economic buildings and tile improvements, favoring Gold, then Science and Production. Your queue goes first.",
+      "stepTouch": "Tap {automate}. Tap it again to take control.",
+      "stepMouse": "Click {automate}. Press I again to take control."
+    },
+    "egypt": {
+      "title": "Grow {city}",
+      "why": "An Egyptian city puts its surplus Food into what it builds. Switch it to Grow when you want more population and tiles.",
+      "step": "{press} {grow} instead."
+    },
+    "tiles": {
+      "title": "Improve your tiles",
+      "why": "Improving a tile adds +1 to its yields. A bonus resource gives more.",
+      "step": "{press} {verb} {name}."
+    },
+    "projects": {
+      "title": "Keep an idle city earning",
+      "why": "Projects earn a yield every turn instead of finishing a building. They keep running until you choose something else.",
+      "step": "{press} Run {name}."
+    },
+    "queue": {
+      "title": "Plan the next build",
+      "why": "Queue a build to start it automatically after the current one finishes.",
+      "stepPress": "{press} {queue} beside {name}.",
+      "stepShift": "Hold Shift and click Build on {name} to add it to the queue."
+    },
+    "yields": {
+      "title": "See what each tile yields",
+      "why": "The {yields} overlay shows Food, Production, Gold and Science directly on explored tiles.",
+      "step": "{press} {lens}, then turn on {yields}."
+    },
+    "cities": {
+      "title": "Manage your cities together",
+      "why": "Cities compares population, income and builds. Select several cities there to automate them together.",
+      "step": "Click {cities} at the top."
+    },
+    "ping": {
+      "title": "Mark a place for your teammate",
+      "why": "Ping marks a tile for your human teammates until the turn ends.",
+      "step": "{press} {ping}, then a tile on the map.",
+      "step2": "{press} a tile on the map."
+    },
+    "diplomacy": {
+      "title": "Talk to {name}",
+      "whyGold": "Open {what} to check relations, offer {peace} or an Alliance, trade Gold or Open Borders, or declare War.",
+      "whyNoGold": "Open {what} to check relations, offer {peace}, Open Borders or an Alliance, or declare War.",
+      "whyPlain": "Open {what} to check relations, offer {peace} or an Alliance, or declare War.",
+      "stepTap": "{press} {name} in the leader ribbon to open {what}.",
+      "stepClick": "{press} {name} in the leader ribbon to open {what}.",
+      "stepPhone": "Tap the {race}, then {name}."
+    },
+    "deals": {
+      "title": "Negotiate deals with {name}",
+      "whyPeaceOnly": "Offer {peace} or trade strategic resources in {what}.",
+      "whyNoGold": "Offer Open Borders, an Alliance, or strategic resources in {what}.",
+      "whyQuotePeace": "Offer {peace}, with Gold if you like. If you can pay their price, What would it take? fills it in.",
+      "whyQuote": "Offer Open Borders or an Alliance, with Gold if you like. If you can pay their price, What would it take? fills it in.",
+      "whyPlain": "Offer a treaty with Gold or Gold a turn on either side.",
+      "stepTap": "{press} {name} in the leader ribbon, then {deal}.",
+      "stepClick": "{press} {name} in the leader ribbon, then {deal}.",
+      "stepPhone": "Tap the {race}, {name}, then {deal}."
+    },
+    "quick": {
+      "title": "Compare prices in {quick}",
+      "why": "{quick} shows every empire’s price for Open Borders, {peace} and an Alliance. {press} a price to open that deal.",
+      "stepMouse": "Open {rivals} in the leader ribbon, click {what}, then open {quick}.",
+      "stepTouch": "Open {rivals} in the leader ribbon, tap {what}, then tap {quick}.",
+      "stepPhone": "Tap the {race}, then {quick}."
+    },
+    "airHeal": {
+      "title": "Rest a damaged aircraft",
+      "why": "It heals {heal} health a turn while it rests in its hangar: full in {turns} {turnWord}.",
+      "step": "{press} {heal} to rest it until full."
+    },
+    "air": {
+      "title": "Use your aircraft",
+      "why": "Aircraft can scout, strike or move between city hangars. Each aircraft gets one order per turn.",
+      "recon": "{press} {label}{tail}.",
+      "reconTail": " to choose a tile to scout",
+      "reconOrb": "{press} {label2}{tail}."
+    },
+    "modernize": {
+      "title": "Upgrade your experienced units",
+      "why": "Upgrade this unit to {unit} {price}. It keeps its promotions.",
+      "priceFree": "for free",
+      "price": "for {gold} Gold",
+      "step": "{press} {label}."
+    },
+    "siege": {
+      "title": "Equip Siege"
+    },
+    "harry": {
+      "title": "Harrying overtakes fleeing enemies",
+      "why": "Mounted charges pursue a reachable enemy past normal moves if it retreats this turn.",
+      "stepTouch": "Tap the {name}, then tap it again to charge.",
+      "stepMouse": "Right-click the {name} to charge."
+    },
+    "heal": {
+      "title": "Rest until healed",
+      "why": "This unit asks for orders at full health, when closed borders stop healing, or when a new enemy arrives."
+    },
+    "autoFire": {
+      "title": "Let this unit guard its city",
+      "why": "Auto-fire holds this city and shoots enemies in range each turn. It never moves or declares War."
+    },
+    "waypoints": {
+      "title": "Choose the exact route",
+      "why": "With stops, a unit keeps to your exact route. If something blocks it, it waits rather than going round.",
+      "step": "Hold Shift and right-click tiles to add stops. On a trackpad, hold Shift and click with two fingers."
+    },
+    "autoExplore": {
+      "title": "Let your Scout explore",
+      "why": "Auto-explore finds reachable land and ruins while avoiding known threats. Give a manual order to take control.",
+      "step": "{press} {label}."
+    },
+    "rivers": {
+      "title": "Use rivers to your advantage",
+      "why": "River land gives +1 Food (+2 for a city). Crossing costs +1 move (roads on both sides remove it) and weakens melee attacks.",
+      "inspectSettleTouch": "Tap the highlighted river tile to compare its settlement yields.",
+      "inspectSettleMouse": "Hover over the highlighted river tile to compare its settlement yields.",
+      "inspectTouch": "Press and hold the river tile to see its yields and crossing rules.",
+      "inspectMouse": "Hover over the river tile to inspect its yields and crossing rules."
+    }
+  },
+  "chrome": {
+    "productionCard": "Tap the highlighted card to see the build options.",
+    "cityCard": "Tap {name} to see it.",
+    "cityCardAny": "Tap the highlighted card to see it.",
+    "cityFold": "Open the highlighted list, then tap {name}.",
+    "cityFoldAny": "Open the highlighted list.",
+    "buildBack": "Tap the back arrow, then the highlighted card.",
+    "buildButton": "Tap {label}.{tail}",
+    "highlightedButton": "the highlighted button",
+    "productionRow": "Open the highlighted row to see the build options.",
+    "techResearch": "Tap {research} to start it.",
+    "techFirst": "Tap {research} first.",
+    "techQueue": "Tap {queue}.",
+    "techCardQueue": "Tap {tech}, then {queue}.",
+    "promoChoose": "Tap {choose}.",
+    "promoPerk": "Tap {perk}, then tap {choose}.",
+    "promoPerkAny": "Tap a perk, then tap {choose}.",
+    "trayMore": "{press} {more}, then {label}.",
+    "trayExplore": "Tap {label}.",
+    "trayUpgrade": "Tap {label}.",
+    "trayPromote": "{press} {promote}, then {tail}.",
+    "raceRow": "Tap {name}.",
+    "raceBack": "Tap back, then tap {name}.",
+    "dealsRace": "Tap {name}, then {deal}.",
+    "dealsEmpire": "Tap back, then tap {name}, then {deal}.",
+    "diplomacyToggle": "Open {rivals} in the leader ribbon, then {press2} {name} to open {what}.",
+    "diplomacyDrawer": "{press} {name} in {rivals} to open {what}.",
+    "dealsToggle": "Open {rivals} in the leader ribbon, {press2} {name}, then {deal}.",
+    "dealsDrawer": "{press} {name} in {rivals}, then {deal}.",
+    "quickRivals": "{press2} {what} in {rivals}, then open {quick}.",
+    "quickRivalsTouch": "{press2} {what} in {rivals}, then tap {quick}."
+  },
+  "card": {
+    "gotIt": "Got it",
+    "turnOff": "Turn off",
+    "stepOf": "Step {n} of {m}",
+    "aria": "Advisor"
   }
 }
