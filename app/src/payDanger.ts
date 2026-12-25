@@ -5,7 +5,14 @@ import { headNameIfMet, isTeamAlive } from './empires';
 import { counted, pluralName } from './plural';
 import { ownerName } from './barbarians';
 import { isThreat } from './diplomacy';
+import { getLanguage, t } from './l10n';
+import { peopleCase, peopleName, peopleWith } from './l10n/people';
+import { unmetTeam } from './empires';
 import type { PlayerView } from './types';
+
+const isRu = () => getLanguage() === 'ru';
+/** A name as the catalog reads it: English keeps "the Celts"; Russian takes the people's nominative. */
+const whoName = (name: string) => (isRu() ? peopleName(name.replace(/\bthe /g, '')) : name);
 
 const rivalTeam = (v: PlayerView, owner: number) => v.players.find((p) => p.id === owner)?.team !== v.team;
 
@@ -29,13 +36,18 @@ export function strongerRivalClose(v: PlayerView) {
  */
 export function payDanger(v: PlayerView): string | null {
   const war = v.diplomacy?.relations.find((r) => r.state === 'War' && [r.a, r.b].includes(v.team) && isTeamAlive(v, r.a === v.team ? r.b : r.a));
-  if (war) return `You are at War with ${headNameIfMet(v, war.a === v.team ? war.b : war.a)}.`;
+  if (war) {
+    const hn = headNameIfMet(v, war.a === v.team ? war.b : war.a);
+    const name = isRu() ? (unmetTeam(v, war.a === v.team ? war.b : war.a) ? t('postgame.rw.unknownIns') : peopleWith(whoName(hn))) : hn;
+    return t('postgame.pay.atWar', { name });
+  }
   const cities = v.cities.filter((c) => c.owner === v.me);
   const enemies = v.units.filter((u) => u.military && u.hp > 0 && rivalTeam(v, u.owner) && isThreat(v, u.owner));
   const near = cities.map((city) => ({ city, units: enemies.filter((u) => distance(u.pos, city.pos) <= 6) })).filter((x) => x.units.length).sort((a, b) => b.units.length - a.units.length)[0];
   if (near?.units[0]) {
     const owner = ownerName(v, near.units[0].owner);
-    return `${owner} ${pluralName(owner) ? 'have' : 'has'} ${counted(near.units.length, 'military unit')} near ${near.city.name}.`;
+    const units = counted(near.units.length, t('postgame.pay.unitOne'), t('postgame.pay.unitMany'), t('postgame.pay.unitFew'));
+    return t('postgame.pay.unitsNear', { owner, ownerGen: isRu() ? peopleCase(whoName(owner), 'gen') : owner, verb: pluralName(owner) ? t('postgame.pay.hasMany') : t('postgame.pay.hasOne'), units, city: near.city.name });
   }
-  return strongerRivalClose(v) ? 'A rival close to you has a much larger army.' : null;
+  return strongerRivalClose(v) ? t('postgame.pay.rivalArmy') : null;
 }

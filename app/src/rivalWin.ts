@@ -6,6 +6,14 @@ import { headNameIfMet, headNamesIfMet, isTeamAlive, unmetTeam, upkeepPrice, upk
 import { otherTeam, relationWith, warDeclaration } from './diplomacy';
 import type { DiplomaticAction, Order, PactPart, PactView, PlayerView, TeamId } from './types';
 import { formatNumber } from './l10n/numbers';
+import { getLanguage, t } from './l10n';
+import { peopleCase, peopleName, peopleWith } from './l10n/people';
+import { pluralName, pluralWord } from './plural';
+
+const isRu = () => getLanguage() === 'ru';
+/** A name as the catalog reads it: English keeps "the Celts"; Russian takes the people's nominative. */
+const whoName = (name: string) => (isRu() ? peopleName(name.replace(/\bthe /g, '')) : name);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 
 /** A team this many VP short of its target is "close": the near-victory warning's threshold. */
@@ -72,7 +80,7 @@ function raceLead(view: PlayerView): { team: TeamId; lead: number } | null {
  * `upkeep` off leaves the upkeep out, for a caller that says it in a note of its own (`waiverNote`).
  * The Inca use no Gold, so they never owe any. */
 export function allianceCost(action: DiplomaticAction, view: PlayerView, upkeep = true): string {
-  return [action.cost > 0 ? `${action.cost} Gold now` : '', upkeep && !isNoGoldPlayer(view) && (action.upkeep ?? 0) > 0 ? upkeepPrice(action.upkeep!, upkeepWaiver(view, otherTeam(view, action.order))) : ''].filter(Boolean).join(' and ');
+  return [action.cost > 0 ? t('postgame.rw.goldNow', { n: action.cost }) : '', upkeep && !isNoGoldPlayer(view) && (action.upkeep ?? 0) > 0 ? upkeepPrice(action.upkeep!, upkeepWaiver(view, otherTeam(view, action.order))) : ''].filter(Boolean).join(isRu() ? ' и ' : ' and ');
 }
 
 /** Why these Alliance offers cost no upkeep now, and what each costs later, when one War covers them all; else null.
@@ -83,9 +91,11 @@ export function waiverNote(view: PlayerView, offers: readonly { team: TeamId; ac
   const enemy = enemies[0];
   if (enemy === undefined || enemies.some((e) => e !== enemy)) return null;
   const upkeep = offers[0]!.action.upkeep;
+  const hn = headNameIfMet(view, enemy);
+  const name = isRu() ? (unmetTeam(view, enemy) ? t('postgame.rw.unknownIns') : peopleWith(whoName(hn))) : hn;
   return enemies.length > 1
-    ? `No upkeep for now: you or those empires are at War with ${headNameIfMet(view, enemy)}. Later, each Alliance costs ${upkeep} Gold a turn.`
-    : `No upkeep for now: one of you is at War with ${headNameIfMet(view, enemy)}. Later, the Alliance costs ${upkeep} Gold a turn.`;
+    ? t('postgame.rw.waiverLong', { name, n: upkeep })
+    : t('postgame.rw.waiverShort', { name, n: upkeep });
 }
 
 /** The rival the race panel asks you to stand against, with its lead over the next team (0 when none leads by a whole VP). */
@@ -106,8 +116,9 @@ export function coalitionTarget(view: PlayerView): CoalitionTarget | null {
 /** "The Swiss lead the race by 3 VP." / "The Swiss are 2 VP from winning." (peoples are plural, as in the alarms' headlines). */
 export function coalitionLine(view: PlayerView, r: CoalitionTarget): string {
   if (r.left > NEAR_VP) {
-    const name = unmetTeam(view, r.team) ? 'An unknown empire' : headNameIfMet(view, r.team).replace(/^the /, 'The ');
-    return `${name} ${unmetTeam(view, r.team) ? 'leads' : 'lead'} the race by ${r.lead} VP.`;
+    if (unmetTeam(view, r.team)) return t('postgame.rw.leadLine', { name: t('postgame.unknownEmpire'), verb: t('postgame.rw.leadOne'), n: r.lead });
+    const name = cap(whoName(headNameIfMet(view, r.team)));
+    return t('postgame.rw.leadLine', { name, verb: t(pluralName(name) ? 'postgame.rw.leadMany' : 'postgame.rw.leadOne'), n: r.lead });
   }
   return rivalLine(view, r);
 }
@@ -115,14 +126,15 @@ export function coalitionLine(view: PlayerView, r: CoalitionTarget): string {
 /** "The Swiss are 2 VP from winning." / "The Swiss have 10 VP and are holding it." (peoples are plural, as in the alarms' headlines). */
 export function rivalLine(view: PlayerView, r: RivalWin): string {
   // An empire you haven't met stays unnamed (`unmetTeam`), and takes the singular verb.
-  if (unmetTeam(view, r.team)) return r.left > 0 ? `An unknown empire is ${r.left} VP from winning.` : `An unknown empire has ${r.vp} VP and is holding it.`;
-  const name = headNameIfMet(view, r.team).replace(/^the /, 'The ');
-  return r.left > 0 ? `${name} are ${r.left} VP from winning.` : `${name} have ${r.vp} VP and are holding it.`;
+  if (unmetTeam(view, r.team)) return r.left > 0 ? t('postgame.rw.unknownWin', { n: r.left }) : t('postgame.rw.unknownHold', { vp: r.vp });
+  const name = cap(whoName(headNameIfMet(view, r.team)));
+  return r.left > 0 ? t('postgame.rw.winNamed', { name: isRu() ? peopleCase(name, 'dat') : name, n: r.left })
+    : t('postgame.rw.holdNamed', { name: isRu() ? peopleCase(name, 'gen') : name, vp: r.vp });
 }
 
 /** "At War with them: you, the Celts." (null when nobody is). */
 export function atWarLine(view: PlayerView, r: RivalWin): string | null {
-  return r.atWar.length ? `At War with them: ${headNamesIfMet(view, r.atWar, 'you').join(', ')}.` : null;
+  return r.atWar.length ? t('postgame.rw.atWarLine', { list: headNamesIfMet(view, r.atWar, t('postgame.youLower')).join(', ') }) : null;
 }
 
 /** The coalition against `team` (core `DiplomacyView::pact`, rules 97), or null when there is none to show. */
@@ -140,7 +152,7 @@ function splitAtWar(view: PlayerView, pact: PactView): [TeamId[], TeamId[]] {
 /** "410 of 1,160": the pact's army points near the target against the launch line, kept on one line. */
 export function pactFigure(pact: PactView): string {
   const need = Math.ceil((pact.target_strength * pact.launch_percent) / 100);
-  return `${formatNumber(pact.strength)} of ${formatNumber(need)}`.replace(/ /g, '\u00a0');
+  return t('postgame.rw.figureOf', { a: formatNumber(pact.strength), b: formatNumber(need) }).replace(/ /g, '\u00a0');
 }
 
 /**
@@ -149,16 +161,16 @@ export function pactFigure(pact: PactView): string {
  */
 export function pactBreakdown(view: PlayerView, pact: PactView): { rows: [string, number][]; total: number; need: number } | null {
   if (!pact.parts?.length) return null;
-  const name = (t: TeamId) => (t === view.team ? 'You' : headNameIfMet(view, t).replace(/^the /, 'The '));
+  const name = (team: TeamId) => (team === view.team ? t('postgame.you') : cap(whoName(headNameIfMet(view, team))));
   // Why a row's points differ from its army, on the row itself (pillar 5).
   const why = (p: PactPart) => {
     const them = pact.target === view.team ? 'you' : 'them';
-    if (!p.counted) return `can't declare War on ${them} yet`;
-    if (p.no_city !== undefined) return p.no_city === p.team ? (p.team === view.team ? 'have no cities' : 'has no cities') : `${them === 'you' ? 'you have' : 'they have'} no cities`;
+    if (!p.counted) return t(them === 'you' ? 'postgame.rw.whyWarYou' : 'postgame.rw.whyWarThem');
+    if (p.no_city !== undefined) return p.no_city === p.team ? t(p.team === view.team ? 'postgame.rw.noCitiesYou' : 'postgame.rw.noCitiesIt') : t(them === 'you' ? 'postgame.rw.noCitiesYouFull' : 'postgame.rw.noCitiesTheyFull');
     // An exact distance only between the bands, where the percent already gives it away.
-    if (p.reach >= 100) return 'within 8 tiles, counts in full';
-    if (p.reach <= 0 || p.distance === undefined) return '16 or more tiles away, too far to count';
-    return `${p.distance} tiles away, counts ${p.reach}%`;
+    if (p.reach >= 100) return t('postgame.rw.reachFull');
+    if (p.reach <= 0 || p.distance === undefined) return t('postgame.rw.reachNone');
+    return t('postgame.rw.reachPart', { distance: p.distance, tiles: pluralWord(p.distance, t('postgame.rw.tileOne'), t('postgame.rw.tileMany'), t('postgame.rw.tileFew')), reach: p.reach });
   };
   return {
     rows: pact.parts.map((p) => [`${name(p.team)}: ${formatNumber(p.army)}, ${why(p)}`, p.points]),
@@ -169,14 +181,14 @@ export function pactBreakdown(view: PlayerView, pact: PactView): { rows: [string
 
 /** Why a figure can be enough and still wait: a launch on army points needs two members who can declare War. */
 export function pactTwoNote(pact: PactView): string {
-  if (pact.members.length < 2) return ' Army points only count with two members.';
+  if (pact.members.length < 2) return t('postgame.rw.noteTwo');
   const able = pact.parts ? pact.parts.filter((p) => p.counted).length : pact.members.length;
-  return able < 2 ? ' Army points only count with two members who can declare War.' : '';
+  return able < 2 ? t('postgame.rw.noteTwoWar') : '';
 }
 
 /** Under the breakdown: how distance scales a member's army (core `pact::FULL_REACH` and `NO_REACH`). */
 export const pactReachRule = (againstYou: boolean) =>
-  `An army counts in full from a city within 8 tiles of ${againstYou ? 'yours' : 'theirs'}, less with distance, and not at all from 16 tiles.`;
+  t('postgame.rw.reachRule', { whose: t(againstYou ? 'postgame.rw.whoseYours' : 'postgame.rw.whoseTheirs') });
 
 /**
  * The coalition's facts in one line, or null before anyone joins: "Coalition: you, the Celts. Army points near them:
@@ -185,19 +197,19 @@ export const pactReachRule = (againstYou: boolean) =>
  */
 export function pactLine(view: PlayerView, pact: PactView): string | null {
   if (!pact.members.length) return null;
-  const list = (ts: TeamId[]) => headNamesIfMet(view, ts, 'you').join(', ');
+  const list = (ts: TeamId[]) => headNamesIfMet(view, ts, t('postgame.youLower')).join(', ');
   if (pact.launched !== undefined) {
     // A member admitted after the launch declares at its next turn: it is listed, but not as at War yet.
     const [fighting, joining] = splitAtWar(view, pact);
-    return [fighting.length ? `The coalition is at War with them: ${list(fighting)}.` : '',
-      joining.length === 1 && joining[0] === view.team ? 'You declare War next turn.'
-        : joining.length ? `Declaring War next turn: ${list(joining)}.` : ''].filter(Boolean).join(' ');
+    return [fighting.length ? t('postgame.rw.pactAtWarThem', { list: list(fighting) }) : '',
+      joining.length === 1 && joining[0] === view.team ? t('postgame.rw.youDeclareNext')
+        : joining.length ? t('postgame.rw.declareNext', { list: list(joining) }) : ''].filter(Boolean).join(' ');
   }
-  return `Coalition: ${list(pact.members)}. Army points near them: ${pactFigure(pact)}.${pactTwoNote(pact)}`;
+  return t('postgame.rw.pactHead', { list: list(pact.members), figure: pactFigure(pact), note: pactTwoNote(pact) });
 }
 
 /** The declare button's label when the click also adds you to the pact: it declares War, so it says so first. */
-export const DECLARE_AND_JOIN = 'Declare War and join';
+export const DECLARE_AND_JOIN = t('postgame.rw.declareJoin');
 
 /**
  * The coalition strip's declare button label, shared with the advisor so it never names a button that isn't there:
@@ -205,7 +217,11 @@ export const DECLARE_AND_JOIN = 'Declare War and join';
  * always starts "Declare War".
  */
 export function joinButtonLabel(view: PlayerView, team: TeamId, allies: readonly TeamId[], orders: readonly Order[]): string {
-  if (!allies.length) return `Declare War on ${headNameIfMet(view, team)}`;
+  if (!allies.length) {
+    const hn = headNameIfMet(view, team);
+    const nameDat = isRu() ? (unmetTeam(view, team) ? t('postgame.rw.unknownDat') : peopleCase(whoName(hn), 'dat')) : hn;
+    return t('postgame.rw.joinOn', { name: hn, nameDat });
+  }
   if (pledgesWithWar(view, team, allies, orders)) return DECLARE_AND_JOIN;
   // A member of a launched coalition still to declare does so next turn anyway: the button only brings that forward.
   return allyWarLabel(view, team, allies.length);
@@ -216,20 +232,24 @@ export function allyWarLabel(view: PlayerView, team: TeamId, allies: number): st
   const pact = view.diplomacy?.pact;
   const now = !!pact && pact.target === team && pact.launched !== undefined && splitAtWar(view, pact)[1].includes(view.team);
   // Whole labels, so tests and the e2e-strings gate can find each one.
-  if (now) return allies > 1 ? 'Declare War now and offer Alliances' : 'Declare War now and offer an Alliance';
-  return allies > 1 ? 'Declare War and offer Alliances' : 'Declare War and offer an Alliance';
+  if (now) return allies > 1 ? t('postgame.rw.joinNowAlliances') : t('postgame.rw.joinNowAlliance');
+  return allies > 1 ? t('postgame.rw.joinAlliances') : t('postgame.rw.joinAlliance');
 }
 
 /** The hover text of the strip's Declare War button when it also offers Alliances: what one click does, in short sentences. */
 export function declareWithAlliesHint(people: string, allies: readonly string[], joins: boolean): string {
-  return `Declare War on ${people} and offer ${allies.length > 1 ? 'Alliances' : 'an Alliance'} to ${andList(allies)}.${joins ? ' You also join the coalition.' : ''}`;
+  const kind = t(allies.length > 1 ? 'postgame.rw.kindAlliances' : 'postgame.rw.kindAlliance');
+  const list = andList(isRu() ? allies.map((n) => peopleCase(n.replace(/\bthe /g, ''), 'dat')) : [...allies]);
+  const peopleDat = isRu() ? peopleCase(people.replace(/\bthe /g, ''), 'dat') : people;
+  return t('postgame.rw.hint', { people, peopleDat, kind, list, joins: joins ? t('postgame.rw.hintJoin') : '' });
 }
 
 /** "the Celts", "the Celts and the Mongols", "the Celts, the Mongols and the Swiss". A team of two is already
  * "the Swiss and the Indians", so a list with one takes a comma before its own "and": "the Swiss and the Indians, and the Celts". */
 export function andList(names: readonly string[]): string {
   if (names.length < 2) return names.join('');
-  const last = names.some((n) => n.includes(' and ')) ? ', and ' : ' and ';
+  const and = isRu() ? ' и ' : ' and ';
+  const last = names.some((n) => n.includes(and)) ? `,${and}` : and;
   return `${names.slice(0, -1).join(', ')}${last}${names[names.length - 1]}`;
 }
 
@@ -254,12 +274,12 @@ export function pactAgainstYouLine(view: PlayerView, pact: PactView): { head: st
   if (pact.launched !== undefined) {
     const [fighting, joining] = splitAtWar(view, pact);
     return fighting.length
-      ? { head: `The coalition is at War with you: ${list(fighting)}.`, detail: joining.length ? `Declaring War next turn: ${list(joining)}.` : null }
-      : { head: `The coalition declares War on you next turn: ${andList(headNamesIfMet(view, joining))}.`, detail: null };
+      ? { head: t('postgame.rw.pactAtWarYou', { list: list(fighting) }), detail: joining.length ? t('postgame.rw.declareNext', { list: list(joining) }) : null }
+      : { head: t('postgame.rw.pactDeclaresNext', { list: andList(headNamesIfMet(view, joining)) }), detail: null };
   }
   return {
-    head: `Coalition against you: ${list(pact.members)}.`,
-    detail: `Their army points near you: ${pactFigure(pact)}.${pactTwoNote(pact)}`,
+    head: t('postgame.rw.pactAgainstYou', { list: list(pact.members) }),
+    detail: t('postgame.rw.pactFigureYou', { figure: pactFigure(pact), note: pactTwoNote(pact) }),
   };
 }
 
@@ -269,7 +289,7 @@ export function pactAgainstYouLine(view: PlayerView, pact: PactView): { head: st
  */
 export function pactLaunchLine(view: PlayerView, team: TeamId): string | null {
   const others = pactLaunchTeams(view, team);
-  return others.length ? `The rest of the coalition declares War on you too: ${andList(headNamesIfMet(view, others))}.` : null;
+  return others.length ? t('postgame.rw.pactLaunchRest', { list: andList(headNamesIfMet(view, others)) }) : null;
 }
 
 /** The other members of the coalition against you that declaring War on member `team` brings in (none once it has launched). */
@@ -280,11 +300,17 @@ export function pactLaunchTeams(view: PlayerView, team: TeamId): TeamId[] {
 }
 
 /** When the coalition against you declares War, for the tooltip on its figure. */
-export const PACT_AGAINST_YOU_RULE = 'They declare War on you together when their army points near you match yours, or when you start holding your victory target.';
+export const PACT_AGAINST_YOU_RULE = t('postgame.rw.pactAgainstYouRule');
 
 /** What joining promises, for the Join button's tooltip. */
 export function pactRule(view: PlayerView, pact: PactView): string {
-  const people = headNameIfMet(view, pact.target);
-  const have = /^an? /i.test(people) ? 'has' : 'have';
-  return `Free. Members declare War on ${people} together once they have as many army points near ${people} as ${people} ${have}.`;
+  const hn = headNameIfMet(view, pact.target);
+  const unmet = unmetTeam(view, pact.target);
+  const people = isRu() ? (unmet ? t('postgame.unknownEmpire') : whoName(hn)) : hn;
+  const have = /^an? /i.test(hn) ? t('postgame.rw.hasOne') : t('postgame.rw.hasMany');
+  return t('postgame.rw.pactRuleText', {
+    people, have,
+    peopleDat: isRu() ? (unmet ? t('postgame.rw.unknownDat') : peopleCase(people, 'dat')) : people,
+    peopleGen: isRu() ? (unmet ? t('postgame.rw.unknownGen') : peopleCase(people, 'gen')) : people,
+  });
 }

@@ -3,23 +3,28 @@
 // progress; the prices and the rule text come from the engine, and this file adds no rule.
 import { activeAgePayment } from '../ageCards';
 import { ageName } from '../data';
+import { t } from '../l10n';
+import { counted } from '../plural';
+import { resourceName } from '../resources';
 import type { AgeCardKind, AgePrice, ObjectiveProgress, ObjectiveView, PlayerId, PlayerView } from '../types';
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const sentence = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`);
+/** A localized counted noun: "3 units" / "3 юнита" (`ageCard.unit*`). */
+const countedKey = (n: number, one: string, many: string, few: string) => counted(n, t(one), t(many), t(few));
 
 /** A price in a few words, as a table cell or a button would say it: "450 Gold", "All your Iron for 30 turns". */
 export function priceLabel(price: AgePrice): string {
   switch (price.price) {
-    case 'Gold': return `${price.amount} Gold`;
-    case 'Food': return `${price.amount} Food`;
-    case 'Science': return `${price.amount} Science`;
-    case 'Veterans': return `${plural(price.units, 'unit')} with ${plural(price.level, 'promotion')}`;
-    case 'Supply': return `${price.resources.length === 1 ? `All your ${price.resources[0]}` : 'Every strategic resource'} for ${plural(price.turns, 'turn')}`;
-    case 'People': return price.cities === 1 ? 'Half the people of your largest city' : `Half the people of your ${price.cities} largest cities`;
-    case 'Captures': return plural(price.cities, 'capture');
+    case 'Gold': return t('moments.ageCard.price.gold', { n: price.amount });
+    case 'Food': return t('moments.ageCard.price.food', { n: price.amount });
+    case 'Science': return t('moments.ageCard.price.science', { n: price.amount });
+    case 'Veterans': return t('moments.ageCard.price.veterans', { units: countedKey(price.units, 'moments.ageCard.unitOne', 'moments.ageCard.unitMany', 'moments.ageCard.unitFew'), level: countedKey(price.level, 'moments.ageCard.promoOne', 'moments.ageCard.promoMany', 'moments.ageCard.promoFew') });
+    case 'Supply': return t(price.resources.length === 1 ? 'moments.ageCard.price.supplyOne' : 'moments.ageCard.price.supplyAll',
+      { res: price.resources.length === 1 ? resourceName(price.resources[0]!) : '', turns: countedKey(price.turns, 'moments.ageCard.turnOne', 'moments.ageCard.turnMany', 'moments.ageCard.turnFew') });
+    case 'People': return price.cities === 1 ? t('moments.ageCard.price.peopleOne') : t('moments.ageCard.price.peopleMany', { n: price.cities });
+    case 'Captures': return countedKey(price.cities, 'moments.ageCard.captureOne', 'moments.ageCard.captureMany', 'moments.ageCard.captureFew');
   }
 }
 
@@ -38,7 +43,7 @@ export const scoresByItself = (kind: AgeCardKind | undefined): boolean => kind =
  */
 export function howSentence(how: string | undefined, who: string | null): string {
   const text = (how ?? '').trim();
-  if (!text) return who === null ? 'You scored it.' : `${upperFirst(who)} scored it.`;
+  if (!text) return who === null ? t('moments.ageCard.how.scoredYou') : t('moments.ageCard.how.scoredWho', { who: upperFirst(who) });
   if (who === null) {
     const yours = text.replace(/\bits\b/g, 'your');
     // "12 people left your largest city" already has its subject.
@@ -105,18 +110,18 @@ export function unpaidCards(view: PlayerView): AgeCardState[] {
 
 /** Where the viewer stands with an unpaid card, in one short line: "Ready to pay", "You have 468 of 600 Gold". */
 export function cardStatus(view: PlayerView, c: AgeCardState): string {
-  if (c.paidTurn !== null) return c.paidTurn > 0 ? `Paid on turn ${c.paidTurn}` : 'Paid';
-  if (c.paidAmount !== null && c.price) return `${c.paidAmount} of ${priceLabel(c.price)} paid`;
+  if (c.paidTurn !== null) return c.paidTurn > 0 ? t('moments.ageCard.status.paidTurn', { n: c.paidTurn }) : t('moments.ageCard.status.paid');
+  if (c.paidAmount !== null && c.price) return t('moments.ageCard.status.partial', { paid: c.paidAmount, label: priceLabel(c.price) });
   if (scoresByItself(c.kind)) {
     const p = c.progress;
-    if (c.ready) return 'Met: it scores when the turn ends';
-    return p && p.target > 1 ? `${Math.min(p.current, p.target)} of ${p.target} captured` : 'Not captured yet';
+    if (c.ready) return t('moments.ageCard.status.met');
+    return p && p.target > 1 ? t('moments.ageCard.status.captures', { a: Math.min(p.current, p.target), b: p.target }) : t('moments.ageCard.status.notCaptured');
   }
-  if (c.price?.price === 'Food' && c.progress && c.progress.current > 0) return `${c.progress.current} of ${c.price.amount} Food paid`;
-  if (c.ready) return 'Ready to pay';
-  if (c.price?.price === 'Gold') return `You have ${Math.max(0, view.economy.gold)} of ${c.price.amount} Gold`;
+  if (c.price?.price === 'Food' && c.progress && c.progress.current > 0) return t('moments.ageCard.status.food', { a: c.progress.current, b: c.price.amount });
+  if (c.ready) return t('moments.ageCard.status.ready');
+  if (c.price?.price === 'Gold') return t('moments.ageCard.status.gold', { have: Math.max(0, view.economy.gold), need: c.price.amount });
   if (c.blocker) return sentence(c.blocker).replace(/\.$/, '');
-  return 'Not ready yet';
+  return t('moments.ageCard.status.notReady');
 }
 
 /** Gold still missing for a Tribute, or null when the card is not a Gold price or is affordable. */

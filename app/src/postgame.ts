@@ -8,22 +8,38 @@ import { ageName, ERA_NAMES, eraWords, FACTION_GOAL, itemName, theName } from '.
 import { empireNameOf } from './empires';
 import { playerInk } from './theme';
 import { WONDER_INFO } from './wonders';
-import { pluralPeople } from './plural';
+import { pluralName } from './plural';
 import { isScoreGame, playerScore } from './score';
+import { getLanguage, t } from './l10n';
+import { peopleCase, peopleName, peopleWith } from './l10n/people';
 import type { Chronicle, Faction, GameHistory, PlayerId, PlayerView, TeamId } from './types';
+
+const isRu = () => getLanguage() === 'ru';
+/** A name as the catalog reads it: English keeps "the Swiss"; Russian takes the people's nominative. */
+const whoName = (name: string) => (isRu() ? peopleName(name.replace(/\bthe /g, '')) : name);
+const YOU = () => t('postgame.you');
+const YOUR_TEAM = () => t('postgame.yourTeam');
+/** A past-tense verb for a subject: peoples and "You" take the plural form. */
+const vb = (name: string, one: string, many: string) => t(name === YOU() || pluralName(name) ? many : one);
+/** Like `vb`, but "Your team" takes a feminine form. */
+const vbTeam = (name: string, one: string, many: string, fem: string) => t(name === YOU() ? many : name === YOUR_TEAM() ? fem : pluralName(name) ? many : one);
+/** A name in the instrumental ("с Римом"); "You"/"Your team" come from the catalog. */
+const insName = (name: string) => name === YOU() ? t('postgame.youIns') : name === YOUR_TEAM() ? t('postgame.yourTeamIns') : isRu() ? peopleCase(name, 'ins') : name;
+/** A name in the genitive; "You"/"Your team" come from the catalog. */
+const genName = (name: string) => name === YOU() ? t('postgame.youGen') : name === YOUR_TEAM() ? t('postgame.yourTeamGen') : isRu() ? peopleCase(name, 'gen') : name;
 
 export type Metric = 'vp' | 'cities' | 'territory' | 'population' | 'production' | 'science' | 'techs' | 'gold' | 'army';
 
 export const METRICS: Record<Metric, { label: string; short: string; icon: string; note: string }> = {
-  vp: { label: 'VP', short: 'VP', icon: 'vp', note: 'VP at the end of each turn' },
-  cities: { label: 'Cities', short: 'Cities', icon: 'city', note: 'Cities held at the end of each turn' },
-  territory: { label: 'Territory', short: 'Tiles', icon: 'improvement-pasture', note: 'Tiles owned at the end of each turn' },
-  population: { label: 'Population', short: 'Population', icon: 'title-most-populous', note: 'Population of all cities' },
-  production: { label: 'Production', short: 'Production', icon: 'yield-production', note: 'Production made by all cities each turn' },
-  science: { label: 'Science', short: 'Science', icon: 'yield-science', note: 'Science produced each turn' },
-  techs: { label: 'Technologies', short: 'Technologies', icon: 'title-most-advanced', note: 'Technologies known at the end of each turn' },
-  gold: { label: 'Gold', short: 'Gold', icon: 'yield-gold', note: 'Gold in the treasury at the end of each turn' },
-  army: { label: 'Army points', short: 'Army points', icon: 'title-strongest-army', note: 'Army points at the end of each turn' },
+  vp: { icon: 'vp', get label() { return t('postgame.metrics.vp.label'); }, get short() { return t('postgame.metrics.vp.short'); }, get note() { return t('postgame.metrics.vp.note'); } },
+  cities: { icon: 'city', get label() { return t('postgame.metrics.cities.label'); }, get short() { return t('postgame.metrics.cities.short'); }, get note() { return t('postgame.metrics.cities.note'); } },
+  territory: { icon: 'improvement-pasture', get label() { return t('postgame.metrics.territory.label'); }, get short() { return t('postgame.metrics.territory.short'); }, get note() { return t('postgame.metrics.territory.note'); } },
+  population: { icon: 'title-most-populous', get label() { return t('postgame.metrics.population.label'); }, get short() { return t('postgame.metrics.population.short'); }, get note() { return t('postgame.metrics.population.note'); } },
+  production: { icon: 'yield-production', get label() { return t('postgame.metrics.production.label'); }, get short() { return t('postgame.metrics.production.short'); }, get note() { return t('postgame.metrics.production.note'); } },
+  science: { icon: 'yield-science', get label() { return t('postgame.metrics.science.label'); }, get short() { return t('postgame.metrics.science.short'); }, get note() { return t('postgame.metrics.science.note'); } },
+  techs: { icon: 'title-most-advanced', get label() { return t('postgame.metrics.techs.label'); }, get short() { return t('postgame.metrics.techs.short'); }, get note() { return t('postgame.metrics.techs.note'); } },
+  gold: { icon: 'yield-gold', get label() { return t('postgame.metrics.gold.label'); }, get short() { return t('postgame.metrics.gold.short'); }, get note() { return t('postgame.metrics.gold.note'); } },
+  army: { icon: 'title-strongest-army', get label() { return t('postgame.metrics.army.label'); }, get short() { return t('postgame.metrics.army.short'); }, get note() { return t('postgame.metrics.army.note'); } },
 };
 /** The "Empires over time" chart's choices, in the order its switcher lists them. */
 export const GROWTH_METRICS: Metric[] = ['cities', 'territory', 'population', 'production', 'science', 'techs', 'gold', 'army'];
@@ -186,21 +202,21 @@ export function postGame(view: PlayerView, { neutral = false }: { neutral?: bool
   const decidedOnScore = scored && / has the highest score \(/.test(gameWonReason(view) ?? ' has the highest score (');
   const scores = new Map(view.players.map((p) => [p.id, playerScore(p)]));
   const empires: ReportEmpire[] = view.players.map((p) => {
-    const name = empireNameOf([p], view.players);
+    const name = whoName(empireNameOf([p], view.players));
     return {
       id: p.id, team: p.team, faction: p.faction, name,
-      label: !neutral && p.id === view.me ? 'You' : name,
+      label: !neutral && p.id === view.me ? YOU() : name,
       ink: playerInk(p.id), mine: !neutral && p.team === myTeam, winner: view.winner !== null && p.team === view.winner,
       alive: p.alive, ...(fell.has(p.id) || !p.alive ? { fell: fell.get(p.id) ?? lastTurn } : {}),
     };
   });
   empires.sort((a, b) => Number(b.winner) - Number(a.winner) || scores.get(b.id)! - scores.get(a.id)! || last(b.id, 'vp') - last(a.id, 'vp') || (scored ? last(b.id, 'population') - last(a.id, 'population') : 0) || Number(b.alive) - Number(a.alive) || a.id - b.id);
   const byId = new Map(empires.map((e) => [e.id, e]));
-  const nameOf = (id: PlayerId | null | undefined) => id === null || id === undefined ? 'Nobody' : id >= 255 ? 'Barbarians' : byId.get(id)?.label ?? `Empire ${id + 1}`;
+  const nameOf = (id: PlayerId | null | undefined) => id === null || id === undefined ? t('postgame.nobody') : id >= 255 ? t('postgame.barbarians') : byId.get(id)?.label ?? t('postgame.empireN', { n: id + 1 });
   const teamName = (team: TeamId) => {
     const members = view.players.filter((p) => p.team === team);
-    if (!neutral && team === myTeam) return members.length > 1 ? 'Your team' : 'You';
-    return empireNameOf(members, view.players) || `Team ${team}`;
+    if (!neutral && team === myTeam) return members.length > 1 ? YOUR_TEAM() : YOU();
+    return whoName(empireNameOf(members, view.players)) || t('postgame.teamN', { n: team });
   };
   const targets = new Set(view.standings.map((s) => s.target));
   const eras = eraBands(h, chronicle);
@@ -231,11 +247,11 @@ export function eraBands(h: GameHistory, chronicle: Chronicle[]): EraBand[] {
   const bands = new Map<number, EraBand>();
   h.empires.forEach((e, id) => e.era?.forEach((era, i) => {
     const turn = h.first_turn + i;
-    for (let x = 2; x <= era; x++) if (!bands.has(x) || bands.get(x)!.turn > turn) bands.set(x, { era: x, name: ERA_NAMES[x - 1] ?? `Era ${x}`, turn, by: id });
+    for (let x = 2; x <= era; x++) if (!bands.has(x) || bands.get(x)!.turn > turn) bands.set(x, { era: x, name: ERA_NAMES[x - 1] ?? t('postgame.eraN', { n: x }), turn, by: id });
   }));
   for (const c of chronicle) {
     if (c.kind !== 'Era' || bands.has(c.era)) continue;
-    bands.set(c.era, { era: c.era, name: ERA_NAMES[c.era - 1] ?? `Era ${c.era}`, turn: c.turn, by: c.player });
+    bands.set(c.era, { era: c.era, name: ERA_NAMES[c.era - 1] ?? t('postgame.eraN', { n: c.era }), turn: c.turn, by: c.player });
   }
   return [...bands.values()].sort((a, b) => a.era - b.era);
 }
@@ -244,84 +260,117 @@ function timelineEntry(c: Chronicle, view: PlayerView, nameOf: (id: PlayerId | n
   const team = (id: PlayerId | null | undefined) => (id === null || id === undefined ? null : view.players.find((p) => p.id === id)?.team ?? null);
   const yoursP = (...ids: (PlayerId | null | undefined)[]) => !neutral && ids.some((id) => team(id) === view.team);
   const base = { turn: c.turn, kind: c.kind };
+  // An empire is "You" only as the viewer's single seat; a self team of two is "Your team".
+  const isSelfSingle = (id: PlayerId) => !neutral && id === view.me && view.players.filter((p) => p.team === view.team).length === 1;
+  const isSelfTeam = (t: TeamId) => !neutral && t === view.team;
   switch (c.kind) {
     case 'Founded':
-      return { ...base, icon: 'emblem-founded', text: `${nameOf(c.player)} founded ${c.city}`, who: [c.player], tone: yoursP(c.player) ? 'mine' : 'neutral', yours: yoursP(c.player) };
+      return { ...base, icon: 'emblem-founded', text: t('postgame.tl.founded', { name: nameOf(c.player), city: c.city, verb: vb(nameOf(c.player), 'postgame.verbs.foundOne', 'postgame.verbs.foundMany') }), who: [c.player], tone: yoursP(c.player) ? 'mine' : 'neutral', yours: yoursP(c.player) };
     case 'Captured': {
       const lost = yoursP(c.from) && !yoursP(c.by);
-      const text = lost ? `${nameOf(c.by)} captured ${c.city} from ${c.from === view.me ? 'you' : nameOf(c.from)}` : `${nameOf(c.by)} captured ${c.city} from ${nameOf(c.from)}`;
+      const from = isSelfSingle(c.from) ? t('postgame.youGen') : isRu() ? `у ${peopleCase(nameOf(c.from), 'gen')}` : nameOf(c.from);
+      const text = t('postgame.tl.captured', { name: nameOf(c.by), city: c.city, from, verb: vb(nameOf(c.by), 'postgame.verbs.captureOne', 'postgame.verbs.captureMany') });
       return { ...base, icon: 'emblem-captured', text, who: [c.by, c.from].filter((x) => x < 255), tone: lost ? 'against' : yoursP(c.by) ? 'mine' : 'neutral', yours: yoursP(c.by, c.from) };
     }
     case 'Razed': {
       const lost = yoursP(c.from) && !yoursP(c.by);
       // A teammate's lost city is theirs, not yours.
       const own = !neutral && c.from === view.me;
-      return { ...base, icon: 'ui-alert', text: c.bombed ? `${nameOf(c.by)} bombarded ${c.city} to ruins${own ? ' (one of your cities)' : ` (a city of ${nameOf(c.from)})`}` : c.ordered ? `${nameOf(c.by)} razed ${c.city}` : `${nameOf(c.by)} sacked ${c.city}${own ? ', one of your cities' : `, a city of ${nameOf(c.from)}`}`, who: [c.by, c.from].filter((x) => x < 255), tone: lost ? 'against' : yoursP(c.by) ? 'mine' : 'neutral', yours: yoursP(c.by, c.from) };
+      const from = genName(nameOf(c.from));
+      const verb = vb(nameOf(c.by), 'postgame.verbs.bombOne', 'postgame.verbs.bombMany');
+      const razeVerb = vb(nameOf(c.by), 'postgame.verbs.razeOne', 'postgame.verbs.razeMany');
+      const sackVerb = vb(nameOf(c.by), 'postgame.verbs.sackOne', 'postgame.verbs.sackMany');
+      const text = c.bombed ? own ? t('postgame.tl.bombedOwn', { name: nameOf(c.by), city: c.city, verb }) : t('postgame.tl.bombedOther', { name: nameOf(c.by), city: c.city, from, verb })
+        : c.ordered ? t('postgame.tl.razed', { name: nameOf(c.by), city: c.city, verb: razeVerb })
+        : own ? t('postgame.tl.sackedOwn', { name: nameOf(c.by), city: c.city, verb: sackVerb }) : t('postgame.tl.sackedOther', { name: nameOf(c.by), city: c.city, from, verb: sackVerb });
+      return { ...base, icon: 'ui-alert', text, who: [c.by, c.from].filter((x) => x < 255), tone: lost ? 'against' : yoursP(c.by) ? 'mine' : 'neutral', yours: yoursP(c.by, c.from) };
     }
     case 'War': {
       const declarer = c.by ?? null;
       const other = declarer === c.a ? c.b : declarer === c.b ? c.a : null;
       const onYou = !neutral && other === view.team;
-      const text = declarer !== null && other !== null
-        ? `${teamName(declarer)} declared war on ${onYou ? (teamName(other) === 'You' ? 'you' : 'your team') : teamName(other)}`
-        : `War between ${teamName(c.a)} and ${teamName(c.b) === 'You' ? 'you' : teamName(c.b)}`;
       const yours = !neutral && (c.a === view.team || c.b === view.team);
-      return { ...base, icon: 'unit-spearman', text: text.replace(/^War between You and/, 'War between you and'), who: leaders(view, [c.a, c.b]), tone: yours ? (declarer === view.team ? 'mine' : 'against') : 'neutral', yours };
+      const text = declarer !== null && other !== null
+        ? t('postgame.tl.warDeclared', {
+          who: teamName(declarer), verb: vbTeam(teamName(declarer), 'postgame.verbs.declareOne', 'postgame.verbs.declareMany', 'postgame.verbs.declareFem'),
+          on: onYou ? (isSelfSingle(view.me) ? t('postgame.youAcc') : t('postgame.yourTeamAcc')) : isRu() ? peopleCase(teamName(other), 'acc') : teamName(other),
+        })
+        : (() => {
+          const a = isSelfTeam(c.a) && teamName(c.a) === YOU() ? t('postgame.youLower') : teamName(c.a);
+          const b = isSelfTeam(c.b) && teamName(c.b) === YOU() ? t('postgame.youLower') : teamName(c.b);
+          return t('postgame.tl.warBetween', { a, b, aIns: insName(a), bIns: insName(b) });
+        })();
+      return { ...base, icon: 'unit-spearman', text, who: leaders(view, [c.a, c.b]), tone: yours ? (declarer === view.team ? 'mine' : 'against') : 'neutral', yours };
     }
     case 'Peace': {
       const yours = !neutral && (c.a === view.team || c.b === view.team);
       const [x, y] = !neutral && c.b === view.team ? [c.b, c.a] : [c.a, c.b];
-      const text = !neutral && x === view.team ? `${teamName(x)} made peace with ${teamName(y)}` : `Peace between ${teamName(x)} and ${teamName(y)}`;
+      const yName = teamName(y);
+      const yWith = isRu() ? (yName === YOU() ? t('postgame.youIns') : yName === YOUR_TEAM() ? t('postgame.yourTeamIns') : peopleWith(yName)) : yName;
+      const selfX = !neutral && x === view.team;
+      const xName = teamName(x);
+      const text = selfX
+        ? t(membersOf(view, x) > 1 ? 'postgame.tl.peaceMadeTeam' : 'postgame.tl.peaceMadeYou', { who: xName, y: yName, yWith })
+        : t('postgame.tl.peaceBetween', { x: xName, y: yName, xIns: insName(xName), yIns: insName(yName) });
       return { ...base, icon: 'treaty-peace', text, who: leaders(view, [c.a, c.b]), tone: yours ? 'mine' : 'neutral', yours };
     }
     case 'Era': {
-      const name = ERA_NAMES[c.era - 1] ?? `era ${c.era}`;
-      return { ...base, icon: 'emblem-tech', text: `${nameOf(c.player)} entered the ${eraWords(name)}${c.first ? ' first' : ''}`, who: [c.player], tone: yoursP(c.player) ? 'mine' : 'neutral', yours: yoursP(c.player) };
+      const name = ERA_NAMES[c.era - 1] ?? t('postgame.eraNLower', { n: c.era });
+      const first = c.first ? t(pluralName(nameOf(c.player)) || nameOf(c.player) === YOU() ? 'postgame.tl.firstMany' : 'postgame.tl.firstOne') : '';
+      return { ...base, icon: 'emblem-tech', text: t('postgame.tl.era', { name: nameOf(c.player), era: eraWords(name), first, verb: vb(nameOf(c.player), 'postgame.verbs.enterOne', 'postgame.verbs.enterMany') }), who: [c.player], tone: yoursP(c.player) ? 'mine' : 'neutral', yours: yoursP(c.player) };
     }
     case 'GreatWork':
-      return { ...base, icon: 'emblem-greatwork', text: `${nameOf(c.player)} completed ${theName(itemName({ kind: 'Building', building: c.building }))} in ${c.city} (+1 VP)`, who: [c.player], tone: yoursP(c.player) ? 'mine' : 'neutral', yours: yoursP(c.player) };
+      return { ...base, icon: 'emblem-greatwork', text: t('postgame.tl.greatWork', { name: nameOf(c.player), item: theName(itemName({ kind: 'Building', building: c.building })), city: c.city, verb: vb(nameOf(c.player), 'postgame.verbs.completeOne', 'postgame.verbs.completeMany') }), who: [c.player], tone: yoursP(c.player) ? 'mine' : 'neutral', yours: yoursP(c.player) };
     case 'Wonder':
-      return { ...base, icon: 'emblem-ruin', text: `${nameOf(c.player)} discovered ${WONDER_INFO[c.wonder]?.name ?? c.wonder}`, who: [c.player], tone: yoursP(c.player) ? 'mine' : 'neutral', yours: yoursP(c.player) };
+      return { ...base, icon: 'emblem-ruin', text: t('postgame.tl.wonder', { name: nameOf(c.player), wonder: WONDER_INFO[c.wonder]?.name ?? c.wonder, verb: vb(nameOf(c.player), 'postgame.verbs.discoverOne', 'postgame.verbs.discoverMany') }), who: [c.player], tone: yoursP(c.player) ? 'mine' : 'neutral', yours: yoursP(c.player) };
     case 'Objective': {
-      const name = ERA_NAMES[c.era - 1] ?? `era ${c.era}`;
-      return { ...base, icon: 'emblem-milestone', text: `${nameOf(c.player)} scored the ${ageName(name)} with ${cardName(c.objective)} (+${cardVp(c.era)} VP)`, who: [c.player], tone: yoursP(c.player) ? 'mine' : 'neutral', yours: yoursP(c.player) };
+      const name = ERA_NAMES[c.era - 1] ?? t('postgame.eraNLower', { n: c.era });
+      return { ...base, icon: 'emblem-milestone', text: t('postgame.tl.objective', { name: nameOf(c.player), age: ageName(name), card: cardName(c.objective), n: cardVp(c.era), verb: vb(nameOf(c.player), 'postgame.verbs.scoreOne', 'postgame.verbs.scoreMany') }), who: [c.player], tone: yoursP(c.player) ? 'mine' : 'neutral', yours: yoursP(c.player) };
     }
     case 'Goal': {
-      const faction = view.players.find((p) => p.id === c.player)?.faction;
       const name = nameOf(c.player);
-      const whose = name === 'You' ? 'your' : pluralPeople(name) ? 'their' : 'its';
-      return { ...base, icon: 'emblem-milestone', text: `${name} completed ${whose} goal${faction ? `: ${FACTION_GOAL[faction].name}` : ''}`, who: [c.player], tone: yoursP(c.player) ? 'mine' : 'neutral', yours: yoursP(c.player) };
+      const faction = view.players.find((p) => p.id === c.player)?.faction;
+      const whose = !neutral && c.player === view.me ? t('postgame.tl.goalYour') : t('postgame.tl.goalIts');
+      return { ...base, icon: 'emblem-milestone', text: t('postgame.tl.goal', { name, whose, verb: vb(name, 'postgame.verbs.goalOne', 'postgame.verbs.goalMany'), faction: faction ? t('postgame.tl.goalFaction', { name: FACTION_GOAL[faction].name }) : '' }), who: [c.player], tone: yoursP(c.player) ? 'mine' : 'neutral', yours: yoursP(c.player) };
     }
     case 'Eliminated': {
       const name = nameOf(c.player);
-      return { ...base, icon: 'ui-cross', text: name === 'You' ? 'Your empire fell' : `${name} ${pluralPeople(name) ? 'were' : 'was'} eliminated`, who: [c.player], tone: yoursP(c.player) ? 'against' : 'neutral', yours: yoursP(c.player) };
+      const text = !neutral && c.player === view.me ? t('postgame.tl.elimYou')
+        : t('postgame.tl.elim', { name, verb: vbTeam(name, 'postgame.verbs.elimOne', 'postgame.verbs.elimMany', 'postgame.verbs.elimFem') });
+      return { ...base, icon: 'ui-cross', text, who: [c.player], tone: yoursP(c.player) ? 'against' : 'neutral', yours: yoursP(c.player) };
     }
     case 'HoldStarted': {
       const name = teamName(c.team);
-      return { ...base, icon: 'vp', text: `${name} reached the VP target and started holding it`, who: leaders(view, [c.team]), tone: neutral ? 'neutral' : c.team === view.team ? 'mine' : 'against', yours: !neutral && c.team === view.team };
+      return { ...base, icon: 'vp', text: t('postgame.tl.holdStarted', { name }), who: leaders(view, [c.team]), tone: neutral ? 'neutral' : c.team === view.team ? 'mine' : 'against', yours: !neutral && c.team === view.team };
     }
     case 'HoldBroken': {
       const name = teamName(c.team);
       const members = view.players.filter((p) => p.team === c.team);
       // A holder with every empire gone lost its hold to that, whatever its VP.
       const gone = members.length > 0 && members.every((p) => view.history?.chronicle?.some((e) => e.kind === 'Eliminated' && e.player === p.id && e.turn <= c.turn));
-      const how = !gone ? `${name} fell below the VP target` : name === 'You' ? 'Your empire fell' : `${name} ${(name !== 'Your team' && members.length > 1) || pluralPeople(name) ? 'were' : 'was'} eliminated`;
-      return { ...base, icon: 'vp', text: `${how}, so the hold ended`, who: leaders(view, [c.team]), tone: !neutral && c.team === view.team ? 'against' : 'neutral', yours: !neutral && c.team === view.team };
+      const self = isSelfTeam(c.team);
+      const selfSingle = self && members.length === 1;
+      const how = !gone ? (selfSingle ? t('postgame.tl.holdLowYou') : t('postgame.tl.holdLow', { name, nameGen: genName(name) }))
+        : selfSingle ? t('postgame.tl.elimYou')
+        : t('postgame.tl.elim', { name, verb: vbTeam(name, 'postgame.verbs.elimOne', 'postgame.verbs.elimMany', 'postgame.verbs.elimFem') });
+      return { ...base, icon: 'vp', text: t('postgame.tl.holdEnded', { how }), who: leaders(view, [c.team]), tone: !neutral && c.team === view.team ? 'against' : 'neutral', yours: !neutral && c.team === view.team };
     }
     case 'Won':
-      return { ...base, icon: 'emblem-milestone', text: `${teamName(c.team)} won${howWon(c.reason)}`, who: leaders(view, [c.team]), tone: neutral ? 'neutral' : c.team === view.team ? 'mine' : 'against', yours: !neutral };
+      return { ...base, icon: 'emblem-milestone', text: t('postgame.tl.won', { name: teamName(c.team), suffix: howWon(c.reason), verb: vbTeam(teamName(c.team), 'postgame.verbs.wonOne', 'postgame.verbs.wonMany', 'postgame.verbs.wonFem') }), who: leaders(view, [c.team]), tone: neutral ? 'neutral' : c.team === view.team ? 'mine' : 'against', yours: !neutral };
     case 'Drawn':
-      return { ...base, icon: 'emblem-milestone', text: 'The game ended in a draw', who: [], tone: 'neutral', yours: !neutral };
+      return { ...base, icon: 'emblem-milestone', text: t('postgame.tl.drawn'), who: [], tone: 'neutral', yours: !neutral };
     default:
       return null;
   }
 }
 
+const membersOf = (view: PlayerView, team: TeamId) => view.players.filter((p) => p.team === team).length;
+
 const leaders = (view: PlayerView, teams: TeamId[]): PlayerId[] => teams.flatMap((t) => view.players.filter((p) => p.team === t).slice(0, 1).map((p) => p.id));
 
 /** The VP chart's event lanes: wars declared, cities captured or sacked, in the timeline's words. */
 function marker(c: Chronicle, told: string, view: PlayerView, neutral: boolean): Marker[] {
-  const text = `Turn ${c.turn}: ${told}`;
+  const text = t('postgame.marker.turn', { n: c.turn, text: told });
   const team = (id: PlayerId | null | undefined) => (id === null || id === undefined ? null : view.players.find((p) => p.id === id)?.team ?? null);
   if (c.kind === 'War') {
     const by = c.by ?? c.a;
@@ -379,6 +428,6 @@ export function timelineByEra(pg: PostGame, entries: TimelineEntry[]): { era: nu
   const eras = [...groups.keys()].sort((a, b) => a - b);
   return eras.map((era) => {
     const next = pg.eras.find((b) => b.era > era);
-    return { era, name: ERA_NAMES[era - 1] ?? `Era ${era}`, from: start(era), to: next ? next.turn - 1 : pg.lastTurn, entries: groups.get(era)! };
+    return { era, name: ERA_NAMES[era - 1] ?? t('postgame.eraN', { n: era }), from: start(era), to: next ? next.turn - 1 : pg.lastTurn, entries: groups.get(era)! };
   });
 }

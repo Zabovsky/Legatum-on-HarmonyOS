@@ -1,0 +1,144 @@
+{
+  "race": "Victory race",
+  "raceIn": "Victory race",
+  "limit": {
+    "title": "Final turns",
+    "step": "The {race} shows the score.",
+    "whyOne": "Final turn. Only what finishes this turn scores.",
+    "why": "{n} {turns} left. Only what finishes by then scores.",
+    "turnOne": "turn",
+    "turnMany": "turns",
+    "turnFew": "turns"
+  },
+  "gold": {
+    "title": "Spend your Gold",
+    "whyBuy": "You have {gold} Gold. Buy {name} in {city} instead of saving it.",
+    "stepNeeds": "Buy what it needs most.",
+    "whySpend": "You have {gold} Gold. Spend it on a unit, building or tile instead of saving it."
+  },
+  "upgrade": {
+    "free": "for free",
+    "price": "for {gold} Gold",
+    "title": "Upgrade your {name}",
+    "why": "Your {name} can upgrade to {to} {price}.",
+    "stepSelect": "{press} your {name}.",
+    "step": "{press} Upgrade to {to}."
+  },
+  "turn": {
+    "one": "turn",
+    "many": "turns",
+    "few": "turns"
+  },
+  "city": {
+    "one": "city",
+    "many": "cities",
+    "few": "cities"
+  },
+  "risk": {
+    "gold": "It leaves you {gold} Gold.",
+    "food": "Your cities don't grow until it is paid.",
+    "science": "Your research waits until it is paid.",
+    "veteransOne": "It retires one of your most experienced units for good.",
+    "veterans": "It retires {n} of your most experienced units for good.",
+    "supplyOne": "Your units that need {res} fight weaker for {turns}.",
+    "supply": "Your units that need a strategic resource fight weaker for {turns}.",
+    "peopleOne": "Your largest city loses half its people.",
+    "people": "Your {n} largest cities lose half their people."
+  },
+  "warn": {
+    "gold": "Paying {n} Gold now would leave you {left} Gold to buy defenders.",
+    "food": "A Tribute now would stop your cities growing until {n} Food is paid.",
+    "science": "A Treatise now would stop your research until {n} Science is paid.",
+    "veteransOne": "A Triumph now would retire one of your most experienced units.",
+    "veterans": "A Triumph now would retire {n} of your most experienced units.",
+    "supplyOne": "A Levy now would weaken your {res} units for {turns}.",
+    "supply": "A Levy now would weaken your units that need a strategic resource for {turns}.",
+    "peopleOne": "An Emigration now would halve the people of your largest city.",
+    "people": "An Emigration now would halve the people of your largest cities.",
+    "default": "Paying now would weaken you while you are exposed."
+  },
+  "card": {
+    "later": " Wait for the next Age and it costs {price}.",
+    "titlePay": "Start paying {card}",
+    "titleIn": "+{vp} VP in about {turns}",
+    "why": "You can pay {card} now: {price}, for {vp} kept for good. {risk}",
+    "detail": "Every rival sees what you paid.{later}",
+    "step": "{press} {pay} on the {age} card in the {raceIn}."
+  },
+  "goal": {
+    "scorchOne": "It destroys all {n} of your tile improvement.",
+    "scorch": "It destroys all {n} of your tile improvements.",
+    "broadcast": "Every rival gains {n} free technologies.",
+    "swarm": "You give up {n} population in all, from your biggest cities first.",
+    "why": "You can {title} for {vp}, kept for good. {cost}",
+    "detail": "You can wait: it stays ready.",
+    "stepMedallion": "{press} the turn medallion for {vp}.",
+    "stepTurn": "{press} {turn} {turnN} for {vp}.",
+    "step": "{press} {title}, then confirm."
+  },
+  "watch": {
+    "riskTitle": "Wait before you pay {card}",
+    "riskDetail": "The card never expires. Pay it when you are safe.",
+    "stepRace": "The {age} card stays in the {raceIn}.",
+    "ageTitle": "A new Age is close",
+    "ageWhy": "You are {n} {tech} from the {era} era. When it begins, unpaid Age cards cost more: {card} goes from {from} to {to}.",
+    "techOne": "technology",
+    "techMany": "technologies",
+    "techFew": "technologies",
+    "stepInRace": "The {age} card is in the {raceIn}.",
+    "saveGold": "Save {short} more Gold for {card}: {price} for {vp}.",
+    "saveBlocker": "{blocker}. It is worth {vp}.",
+    "saveTitle": "Your next point: {card}",
+    "saveDetail": "It costs {price} from the next Age."
+  },
+  "lead": {
+    "line": "Race leader: {empire}, {vp} of {target} VP."
+  },
+  "steps": {
+    "shellRow": "{goal} {name}: {press} the {raceIn}.",
+    "row": "{press} {name} in the {rivals} list, then {then}"
+  },
+  "goalWord": {
+    "peace": "Peace with",
+    "alliance": "Alliance with",
+    "gold": "Gold for"
+  },
+  "deal": {
+    "actGold": "{press} {deal}, pick {kind}, then {pressLower} {what}",
+    "act": "{press} {deal} and pick {kind}."
+  },
+  "peace": {
+    "costs": "costs {gold} Gold and ",
+    "whyStronger": "Army points: {them} for {rival}, {mine} for you. {tail}",
+    "tailGold": "For {gold} Gold, they stop attacking and you can rebuild.",
+    "tailPeace": "They can't attack you at Peace, so you can rebuild.",
+    "whyLeader": "{lead} Peace with {name} {costs}frees your army to stop {leader}.",
+    "whyFrees": "Peace with {name} {costs}frees your army for other work.",
+    "title": "Make Peace with {name}"
+  },
+  "ally": {
+    "joinTitle": "Join the coalition against {them}",
+    "warTitle": "Declare War on {them} with allies",
+    "whyCoalition": "{line} {word} declares War on them and offers an Alliance to everyone already fighting them.",
+    "joinWord": "Joining",
+    "thisWord": "This",
+    "stepPhone": "Open the {race}, then {press} {label}.",
+    "step": "{press} {label} under their row in the {raceIn}.",
+    "whyLeader": "Ally with {name} to stop the race leader, {leader} ({vp} of {target} VP).",
+    "whyHelp": "{name} would help you if you are attacked.",
+    "goldNow": "{gold} Gold now",
+    "costs": " It costs {cost}.",
+    "title": "Ally with {name}"
+  },
+  "aid": {
+    "title": "Give Gold to {name}",
+    "why": "{lead} {amount} Gold helps {name} keep fighting {leader}.",
+    "then": "{press} {give} and send {amount} Gold",
+    "step": "{press} {give} and send {amount} Gold."
+  },
+  "buy": {
+    "title": "You can buy {city}",
+    "why": "{city} touches your land and costs {price} Gold. {owner} {verb} the Gold, and the city becomes yours when the turn ends.",
+    "step": "{press} {buy} {city}."
+  }
+}

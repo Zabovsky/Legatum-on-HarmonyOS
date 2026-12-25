@@ -575,8 +575,8 @@ export function limitTip(v: PlayerView): Tip | null {
   if (!isScoreGame(v) || v.finished || v.continued_after_victory) return null;
   const left = (v.turn_limit ?? scoreTurnLimit()) - v.turn + 1;
   if (left < 1 || left > 5) return null;
-  return { key: 'limit', kind: 'limit', title: 'Final turns', steps: [{ instruction: 'The Victory race shows the score.', target: { kind: 'control', name: 'race' } }],
-    why: left === 1 ? 'Final turn. Only what finishes this turn scores.' : `${left} turns left. Only what finishes by then scores.` };
+  return { key: 'limit', kind: 'limit', title: t('advisorTips.limit.title'), steps: [{ instruction: t('advisorTips.limit.step', { race: t('advisorTips.race') }), target: { kind: 'control', name: 'race' } }],
+    why: left === 1 ? t('advisorTips.limit.whyOne') : t('advisorTips.limit.why', { n: left, turns: wordTurns(left) }) };
 }
 
 function goldTip(v: PlayerView, touch: boolean, selection: { kind: string; id: number } | null, orders: readonly Order[], plan: readonly Order[] | null): Tip | null {
@@ -595,19 +595,19 @@ function goldTip(v: PlayerView, touch: boolean, selection: { kind: string; id: n
   if (buy) {
     const named = itemName(buy.item, faction);
     const name = buy.item.kind === 'Unit' || buy.item.kind === 'Building' ? withArticle(named) : named;
-    return { key: 'gold', kind: 'gold', title: 'Spend your Gold',
-      why: `You have ${gold} Gold. Buy ${name} in ${buy.city.name} instead of saving it.`,
+    return { key: 'gold', kind: 'gold', title: t('advisorTips.gold.title'),
+      why: t('advisorTips.gold.whyBuy', { gold, name, city: buy.city.name }),
       current: selection?.kind === 'city' && selection.id === buy.city.id ? 1 : 0,
-      steps: [{ instruction: `${click(touch)} ${buy.city.name}.`, target: tile(buy.city.pos) },
-        { instruction: `${click(touch)} Buy beside ${named}.`, target: { kind: 'control', name: 'buyItem', value: itemKey(buy.item) } }] };
+      steps: [{ instruction: t('advisor.model.unit.tapTarget', { press: click(touch), name: buy.city.name }), target: tile(buy.city.pos) },
+        { instruction: t('advisorWar.defender.stepBuy', { press: click(touch), buy: t('ui.city.common.buy'), item: named }), target: { kind: 'control', name: 'buyItem', value: itemKey(buy.item) } }] };
   }
   // Point at your first city (usually the capital); what to buy there is the player's call.
   const city = ownCities(v)[0];
   if (!city) return null;
-  return { key: 'gold', kind: 'gold', title: 'Spend your Gold',
-    why: `You have ${gold} Gold. Spend it on a unit, building or tile instead of saving it.`,
+  return { key: 'gold', kind: 'gold', title: t('advisorTips.gold.title'),
+    why: t('advisorTips.gold.whySpend', { gold }),
     current: selection?.kind === 'city' && selection.id === city.id ? 1 : 0,
-    steps: [{ instruction: `${click(touch)} ${city.name}.`, target: tile(city.pos) }, { instruction: 'Buy what it needs most.', target: null }] };
+    steps: [{ instruction: t('advisor.model.unit.tapTarget', { press: click(touch), name: city.name }), target: tile(city.pos) }, { instruction: t('advisorTips.gold.stepNeeds'), target: null }] };
 }
 
 /**
@@ -628,27 +628,37 @@ function upgradeTip(v: PlayerView, touch: boolean, selection: { kind: string; id
     const check = upgradeCheck(unit, v, gold, supply);
     if (!check || check.blocker || check.cost == null) continue;
     const name = itemName({ kind: 'Unit', unit: unit.kind }, faction), to = itemName({ kind: 'Unit', unit: check.to }, faction);
-    const priceText = isNoGoldPlayer(v) ? 'for free' : `for ${check.cost} Gold`;
-    return { key: 'upgrade', kind: 'upgrade', title: `Upgrade your ${name}`,
-      why: `Your ${name} can upgrade to ${to} ${priceText}.`,
+    const priceText = isNoGoldPlayer(v) ? t('advisorTips.upgrade.free') : t('advisorTips.upgrade.price', { gold: check.cost });
+    return { key: 'upgrade', kind: 'upgrade', title: t('advisorTips.upgrade.title', { name }),
+      why: t('advisorTips.upgrade.why', { name, to, price: priceText }),
       current: selection?.kind === 'unit' && selection.id === unit.id ? 1 : 0,
-      steps: [{ instruction: `${click(touch)} your ${name}.`, target: tile(unit.pos) },
-        { instruction: `${click(touch)} Upgrade to ${to}.`, key: touch ? undefined : 'U', target: { kind: 'control', name: 'upgrade' } }] };
+      steps: [{ instruction: t('advisorTips.upgrade.stepSelect', { press: click(touch), name }), target: tile(unit.pos) },
+        { instruction: t('advisorTips.upgrade.step', { press: click(touch), upgrade: t('ui.unit.improve.upgrade'), to }), key: touch ? undefined : 'U', target: { kind: 'control', name: 'upgrade' } }] };
   }
   return null;
 }
 
-const turnsOf = (n: number) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
+const wordTurns = (n: number) => pluralWord(n, t('advisorTips.turn.one'), t('advisorTips.turn.many'), t('advisorTips.turn.few'));
+const turnsOf = (n: number) => `${n} ${wordTurns(n)}`;
+/** The tips' own words for a counted unit and a counted city. */
+const wordUnits = (n: number) => pluralWord(n, t('advisorWar.counted.unitOne'), t('advisorWar.counted.unitMany'), t('advisorWar.counted.unitFew'));
+const wordCities = (n: number) => pluralWord(n, t('advisorTips.city.one'), t('advisorTips.city.many'), t('advisorTips.city.few'));
+/** An empire's or people's name in the case a sentence needs (`peopleCase`); English keeps the nominative. */
+const inCase = (name: string, gramCase: 'gen' | 'dat' | 'acc' | 'ins' | 'prep') => (getLanguage() === 'ru' ? peopleCase(name, gramCase) : name);
+/** A press word mid-sentence, where the lowercase one reads. */
+const pressLower = (touch: boolean) => lowerFirst(click(touch));
 /** What paying costs you beyond the price, in one short sentence: said with every recommendation to pay. */
 function payRisk(v: PlayerView, c: AgeCardState): string {
   const p = c.price;
   switch (p?.price) {
-    case 'Gold': return `It leaves you ${Math.max(0, v.economy.gold - p.amount)} Gold.`;
-    case 'Food': return "Your cities don't grow until it is paid.";
-    case 'Science': return 'Your research waits until it is paid.';
-    case 'Veterans': return `It retires ${p.units === 1 ? 'one of your most experienced units' : `${p.units} of your most experienced units`} for good.`;
-    case 'Supply': return `Your units that need ${p.resources.length === 1 ? p.resources[0] : 'a strategic resource'} fight weaker for ${turnsOf(p.turns)}.`;
-    case 'People': return p.cities === 1 ? 'Your largest city loses half its people.' : `Your ${p.cities} largest cities lose half their people.`;
+    case 'Gold': return t('advisorTips.risk.gold', { gold: Math.max(0, v.economy.gold - p.amount) });
+    case 'Food': return t('advisorTips.risk.food');
+    case 'Science': return t('advisorTips.risk.science');
+    case 'Veterans': return p.units === 1 ? t('advisorTips.risk.veteransOne') : t('advisorTips.risk.veterans', { n: p.units, units: wordUnits(p.units) });
+    case 'Supply': return p.resources.length === 1
+      ? t('advisorTips.risk.supplyOne', { res: displayName('resource', p.resources[0]!), turns: turnsOf(p.turns) })
+      : t('advisorTips.risk.supply', { turns: turnsOf(p.turns) });
+    case 'People': return p.cities === 1 ? t('advisorTips.risk.peopleOne') : t('advisorTips.risk.people', { n: p.cities, citiesWord: wordCities(p.cities) });
     default: return '';
   }
 }
@@ -656,13 +666,15 @@ function payRisk(v: PlayerView, c: AgeCardState): string {
 function payWarning(v: PlayerView, c: AgeCardState): string {
   const p = c.price;
   switch (p?.price) {
-    case 'Gold': return `Paying ${p.amount} Gold now would leave you ${Math.max(0, v.economy.gold - p.amount)} Gold to buy defenders.`;
-    case 'Food': return `A Tribute now would stop your cities growing until ${p.amount} Food is paid.`;
-    case 'Science': return `A Treatise now would stop your research until ${p.amount} Science is paid.`;
-    case 'Veterans': return `A Triumph now would retire ${p.units === 1 ? 'one of your most experienced units' : `${p.units} of your most experienced units`}.`;
-    case 'Supply': return `A Levy now would weaken your ${p.resources.length === 1 ? `${p.resources[0]} units` : 'units that need a strategic resource'} for ${turnsOf(p.turns)}.`;
-    case 'People': return `An Emigration now would halve the people of your largest ${p.cities === 1 ? 'city' : 'cities'}.`;
-    default: return 'Paying now would weaken you while you are exposed.';
+    case 'Gold': return t('advisorTips.warn.gold', { n: p.amount, left: Math.max(0, v.economy.gold - p.amount) });
+    case 'Food': return t('advisorTips.warn.food', { n: p.amount });
+    case 'Science': return t('advisorTips.warn.science', { n: p.amount });
+    case 'Veterans': return p.units === 1 ? t('advisorTips.warn.veteransOne') : t('advisorTips.warn.veterans', { n: p.units, units: wordUnits(p.units) });
+    case 'Supply': return p.resources.length === 1
+      ? t('advisorTips.warn.supplyOne', { res: displayName('resource', p.resources[0]!), turns: turnsOf(p.turns) })
+      : t('advisorTips.warn.supply', { turns: turnsOf(p.turns) });
+    case 'People': return p.cities === 1 ? t('advisorTips.warn.peopleOne') : t('advisorTips.warn.people', { n: p.cities, citiesWord: wordCities(p.cities) });
+    default: return t('advisorTips.warn.default');
   }
 }
 const payable = (v: PlayerView) => unpaidCards(v).filter((c) => !scoresByItself(c.kind) && c.price);
@@ -685,24 +697,24 @@ function cardTip(v: PlayerView, touch: boolean, orders: readonly Order[], plan: 
   const card = pick ? payable(v).find((c) => c.ready && c.era === pick.era) : undefined;
   // While exposed the card waits (the `cardRisk` tip), unless the Hard plan pays it this turn: `pointsAvailable` agrees.
   if (!pick || !card?.price || (planned !== pick.era && payDanger(v))) return null;
-  const later = card.nextPrice ? ` Wait for the next Age and it costs ${priceLabel(card.nextPrice)}.` : '';
+  const later = card.nextPrice ? t('advisorTips.card.later', { price: priceLabel(card.nextPrice) }) : '';
   // "Available" means this turn; a Treatise or Food Tribute the stores cannot cover yet says when it scores.
   const turns = turnsToScore(v, pick);
-  const title = turns === 1 ? availableWords(card.vp) : turns === null ? `Start paying ${theCard(card.name)}` : `+${card.vp} VP in about ${turnsOf(turns)}`;
+  const title = turns === 1 ? availableWords(card.vp) : turns === null ? t('advisorTips.card.titlePay', { card: theCard(card.name), name: card.name }) : t('advisorTips.card.titleIn', { vp: card.vp, turns: turnsOf(turns) });
   return { key: `card:${card.era}`, kind: 'card', title,
     // Emigration's price already says what it costs: no second sentence repeating it.
-    why: `You can pay ${theCard(card.name)} now: ${lowerFirst(priceLabel(card.price))}, for ${points(card.vp)} kept for good. ${card.price.price === 'People' ? '' : payRisk(v, card)}`.trim(),
-    detail: `Every rival sees what you paid.${later}`,
-    steps: [{ instruction: `${click(touch)} Pay on the ${card.age} card in the Victory race.`, target: { kind: 'control', name: 'ageCardPay', value: String(card.era) } }] };
+    why: t('advisorTips.card.why', { card: theCard(card.name), name: card.name, price: lowerFirst(priceLabel(card.price)), vp: points(card.vp), risk: card.price.price === 'People' ? '' : payRisk(v, card) }).trim(),
+    detail: t('advisorTips.card.detail', { later }),
+    steps: [{ instruction: t('advisorTips.card.step', { press: click(touch), pay: t('ui.race.page.pay'), age: card.age, raceIn: t('advisorTips.raceIn') }), target: { kind: 'control', name: 'ageCardPay', value: String(card.era) } }] };
 }
 
 /** What a one-time faction act that scores at once costs you, in one short sentence. */
 function actCost(v: PlayerView, action: 'Swarm' | 'Broadcast' | 'ScorchedEarth'): string {
   if (action === 'ScorchedEarth') {
     const n = v.actions?.scorched_earth?.improvements ?? 0;
-    return `It destroys all ${n} of your tile ${n === 1 ? 'improvement' : 'improvements'}.`;
+    return n === 1 ? t('advisorTips.goal.scorchOne', { n }) : t('advisorTips.goal.scorch', { n });
   }
-  return action === 'Broadcast' ? `Every rival gains ${RULES.signalFreeTechs} free technologies.` : `You give up ${RULES.swarmPopulation} population in all, from your biggest cities first.`;
+  return action === 'Broadcast' ? t('advisorTips.goal.broadcast', { n: RULES.signalFreeTechs }) : t('advisorTips.goal.swarm', { n: RULES.swarmPopulation });
 }
 
 /**
@@ -714,12 +726,14 @@ function goalTip(v: PlayerView, touch: boolean, orders: readonly Order[], shell:
   const act = pointsAvailable(v, orders).sources.find((s) => s.kind === 'goal');
   if (act?.kind !== 'goal') return null;
   return { key: `goal:${act.action}`, kind: 'goal', title: availableWords(act.vp),
-    why: `You can ${act.title.charAt(0).toLowerCase()}${act.title.slice(1)} for ${points(act.vp)}, kept for good. ${actCost(v, act.action)}`,
-    detail: 'You can wait: it stays ready.',
+    why: t('advisorTips.goal.why', { title: lowerFirst(act.title), vp: points(act.vp), cost: actCost(v, act.action) }),
+    detail: t('advisorTips.goal.detail'),
     // The phone shell has no goal button: the act is a row in This turn (mobile/sheets/TurnExtras.tsx::GoalTurnRow), ringed
     // once the sheet is open. The toast names the points, so it stays one line at 320 with any act and turn (#2131).
     // A timed game's medallion shows its clock, not "Turn": then it is named by what it is.
-    steps: [{ instruction: shell ? `${click(touch)} ${shell.clock ? 'the turn medallion' : `Turn ${v.turn}`} for ${vpWords(act.vp)}.` : `${click(touch)} ${act.title}, then confirm.`, target: { kind: 'control', name: 'goalAction' } }] };
+    steps: [{ instruction: shell ? (shell.clock ? t('advisorTips.goal.stepMedallion', { press: click(touch), vp: vpWords(act.vp) })
+      : t('advisorTips.goal.stepTurn', { press: click(touch), turn: t('ui.game.common.turn'), turnN: v.turn, vp: vpWords(act.vp) }))
+      : t('advisorTips.goal.step', { press: click(touch), title: act.title }), target: { kind: 'control', name: 'goalAction' } }] };
 }
 
 /**
@@ -735,10 +749,10 @@ function cardWatchTip(v: PlayerView, orders: readonly Order[], plan: readonly Or
   const planned = (plan ?? []).map(payEra).find((era) => era !== null) ?? null;
   const danger = payDanger(v);
   if (ready && danger && planned !== ready.era) {
-    return { key: `cardRisk:${ready.era}`, kind: 'cardRisk', title: `Wait before you pay ${theCard(ready.name)}`,
+    return { key: `cardRisk:${ready.era}`, kind: 'cardRisk', title: t('advisorTips.watch.riskTitle', { card: theCard(ready.name), name: ready.name }),
       why: `${danger} ${payWarning(v, ready)}`,
-      detail: 'The card never expires. Pay it when you are safe.',
-      steps: [{ instruction: `The ${ready.age} card stays in the Victory race.`, target: { kind: 'control', name: 'ageCard', value: String(ready.era) } }] };
+      detail: t('advisorTips.watch.riskDetail'),
+      steps: [{ instruction: t('advisorTips.watch.stepRace', { age: ready.age, raceIn: t('advisorTips.raceIn') }), target: { kind: 'control', name: 'ageCard', value: String(ready.era) } }] };
   }
   if (ready) return null;
   // A new Age is close when you are at the front of the era race with one or two technologies left in your era.
@@ -746,19 +760,20 @@ function cardWatchTip(v: PlayerView, orders: readonly Order[], plan: readonly Or
   const left = v.research.era_total - v.research.era_known;
   const rising = cards.find((c) => c.nextPrice);
   if (rising?.price && rising.nextPrice && v.research.era + 1 >= front && v.research.era + 1 < ERA_COUNT && left >= 1 && left <= 2) {
-    return { key: `ageNear:${v.research.era + 2}`, kind: 'ageNear', title: 'A new Age is close',
-      why: `You are ${left} ${left === 1 ? 'technology' : 'technologies'} from the ${eraName(v.research.era + 1)} era. When it begins, unpaid Age cards cost more: ${theCard(rising.name)} goes from ${priceLabel(rising.price)} to ${priceLabel(rising.nextPrice)}.`,
-      steps: [{ instruction: `The ${rising.age} card is in the Victory race.`, target: { kind: 'control', name: 'ageCard', value: String(rising.era) } }] };
+    const tech = pluralWord(left, t('advisorTips.watch.techOne'), t('advisorTips.watch.techMany'), t('advisorTips.watch.techFew'));
+    return { key: `ageNear:${v.research.era + 2}`, kind: 'ageNear', title: t('advisorTips.watch.ageTitle'),
+      why: t('advisorTips.watch.ageWhy', { n: left, tech, era: eraName(v.research.era + 1), card: theCard(rising.name), name: rising.name, from: priceLabel(rising.price), to: priceLabel(rising.nextPrice) }),
+      steps: [{ instruction: t('advisorTips.watch.stepInRace', { age: rising.age, raceIn: t('advisorTips.raceIn') }), target: { kind: 'control', name: 'ageCard', value: String(rising.era) } }] };
   }
   const card = cards[0];
   if (!card?.price) return null;
   const short = goldShort(v, card);
-  const need = short !== null ? `Save ${short} more Gold for ${theCard(card.name)}: ${priceLabel(card.price)} for ${points(card.vp)}.`
-    : card.blocker ? `${card.blocker.replace(/\.$/, '')}. It is worth ${points(card.vp)}.` : null;
+  const need = short !== null ? t('advisorTips.watch.saveGold', { short, card: theCard(card.name), name: card.name, price: priceLabel(card.price), vp: points(card.vp) })
+    : card.blocker ? t('advisorTips.watch.saveBlocker', { blocker: card.blocker.replace(/\.$/, ''), vp: points(card.vp) }) : null;
   if (!need) return null;
-  return { key: `cardSave:${card.era}`, kind: 'cardSave', title: `Your next point: ${theCard(card.name)}`, why: need,
-    detail: card.nextPrice ? `It costs ${priceLabel(card.nextPrice)} from the next Age.` : undefined,
-    steps: [{ instruction: `The ${card.age} card is in the Victory race.`, target: { kind: 'control', name: 'ageCard', value: String(card.era) } }] };
+  return { key: `cardSave:${card.era}`, kind: 'cardSave', title: t('advisorTips.watch.saveTitle', { card: theCard(card.name), name: card.name }), why: need,
+    detail: card.nextPrice ? t('advisorTips.watch.saveDetail', { price: priceLabel(card.nextPrice) }) : undefined,
+    steps: [{ instruction: t('advisorTips.watch.stepInRace', { age: card.age, raceIn: t('advisorTips.raceIn') }), target: { kind: 'control', name: 'ageCard', value: String(card.era) } }] };
 }
 
 const teamsAtWar = (v: PlayerView, a: TeamId, b: TeamId) => !!v.diplomacy?.relations.some((r) => ((r.a === a && r.b === b) || (r.a === b && r.b === a)) && r.state === 'War');
@@ -775,7 +790,7 @@ function raceLeader(v: PlayerView): TeamStanding | null {
   return lead && lead.vp * 2 >= lead.target && !unmetTeam(v, lead.team) ? lead : null;
 }
 // "Race leader: Mongols" reads right for singular and plural empire names alike.
-const leads = (v: PlayerView, s: TeamStanding) => `Race leader: ${empireTitle(v, s.team)}, ${s.vp} of ${s.target} VP.`;
+const leads = (v: PlayerView, s: TeamStanding) => t('advisorTips.lead.line', { empire: empireTitle(v, s.team), vp: s.vp, target: s.target });
 /** The phone shell's empire page that is open (`{ team }`, null when none), or null off the shell. */
 /** The phone shell's page state the tips word their steps by: the open empire, and whether the Turn medallion shows a
  *  turn clock (a timed online game) in place of its "Turn" label. */
@@ -785,16 +800,16 @@ type ShellPage = { team: TeamId | null; clock?: boolean } | null;
 // would never show; `touch` chooses only the verb.
 // In the phone shell the card stays up over the empire's page, so it takes two: tap the empire's row on the Victory
 // race, then the page's own control (`second`), once that empire's page is the one open.
-const diplomacySteps = (touch: boolean, team: TeamId, name: string, goal: 'Peace with' | 'Alliance with' | 'Gold for', then: string, shell: ShellPage,
+const diplomacySteps = (touch: boolean, team: TeamId, name: string, goal: 'peace' | 'alliance' | 'gold', then: string, shell: ShellPage,
   second: { instruction: string; target: NonNullable<AdvisorStep['target']> }): Pick<Tip, 'steps' | 'current'> => shell ? {
   steps: [
-    { instruction: `${goal} ${name}: ${click(touch).toLowerCase()} the Victory race.`, target: { kind: 'control', name: 'rivalRow', value: String(team) } },
+    { instruction: t('advisorTips.steps.shellRow', { goal: t(`advisorTips.goalWord.${goal}`), name: inCase(name, 'ins'), press: pressLower(touch), raceIn: t('advisorTips.raceIn') }), target: { kind: 'control', name: 'rivalRow', value: String(team) } },
     second,
   ],
   current: shell.team === team ? 1 : 0,
 } : {
   steps: [{
-    instruction: `${click(touch)} ${name} in the rivals list, then ${then}${then.endsWith('?') ? '' : '.'}`,
+    instruction: `${t('advisorTips.steps.row', { press: click(touch), name, rivals: t('advisor.word.rivals'), then })}${then.endsWith('?') ? '' : '.'}`,
     target: { kind: 'control', name: 'rivalRow', value: String(team) },
   }],
 };
@@ -805,8 +820,13 @@ const diplomacySteps = (touch: boolean, team: TeamId, name: string, goal: 'Peace
 type DealPrice = (team: TeamId, kind: TreatyKind) => number | 'refused' | null;
 const unknownPrice: DealPrice = () => null;
 /** The deal table's steps: when they ask for Gold, its own button fills it in. */
-const dealAct = (touch: boolean, kind: 'Peace' | 'Alliance', gold: number) => gold > 0
-  ? `${click(touch)} Make a deal, pick ${kind}, then ${click(touch).toLowerCase()} What would it take?` : `${click(touch)} Make a deal and pick ${kind}.`;
+const dealAct = (touch: boolean, kind: 'Peace' | 'Alliance', gold: number) => {
+  const deal = t('ui.race.empire.makeDeal');
+  const kindWord = kind === 'Peace' ? t('ui.diplo.kind.peace') : t('ui.diplo.kind.alliance');
+  return gold > 0
+    ? t('advisorTips.deal.actGold', { press: click(touch), deal, kind: kindWord, pressLower: pressLower(touch), what: t('ui.diplo.deal.whatTake') })
+    : t('advisorTips.deal.act', { press: click(touch), deal, kind: kindWord });
+};
 /** The Gold in a price (0 when nothing is asked or it isn't known). */
 const goldAsked = (price: number | 'refused' | null) => (typeof price === 'number' ? price : 0);
 /** `act` after another step in the same sentence. */
@@ -821,15 +841,15 @@ function peaceTip(v: PlayerView, touch: boolean, orders: readonly Order[], plan:
   const theirs = teamArmy(v, offer.to), mine = teamArmy(v, v.team);
   const leader = raceLeader(v);
   const gold = goldAsked(dealPrice(offer.to, 'Peace'));
-  const costs = gold ? `costs ${gold} Gold and ` : '';
+  const costs = gold ? t('advisorTips.peace.costs', { gold }) : '';
   const why = theirs > mine
-    ? `Army points: ${theirs} for ${headNameIfMet(v, offer.to)}, ${mine} for you. ${gold ? `For ${gold} Gold, they stop attacking and you can rebuild.` : "They can't attack you at Peace, so you can rebuild."}`
+    ? t('advisorTips.peace.whyStronger', { them: theirs, rival: headNameIfMet(v, offer.to), mine, tail: gold ? t('advisorTips.peace.tailGold', { gold }) : t('advisorTips.peace.tailPeace') })
     : leader && leader.team !== offer.to && relationWith(v, leader.team)?.state !== 'Alliance'
-      ? `${leads(v, leader)} Peace with ${name} ${costs}frees your army to stop ${empireTitle(v, leader.team)}.`
-      : `Peace with ${name} ${costs}frees your army for other work.`;
+      ? t('advisorTips.peace.whyLeader', { lead: leads(v, leader), name, costs, leader: inCase(empireTitle(v, leader.team), 'acc') })
+      : t('advisorTips.peace.whyFrees', { name, costs });
   const act = dealAct(touch, 'Peace', gold);
-  return { key: `peace:${offer.to}`, kind: 'peace', title: `Make Peace with ${name}`, why,
-    ...diplomacySteps(touch, offer.to, name, 'Peace with', thenAct(act), shell,
+  return { key: `peace:${offer.to}`, kind: 'peace', title: t('advisorTips.peace.title', { name: inCase(name, 'ins') }), why,
+    ...diplomacySteps(touch, offer.to, name, 'peace', thenAct(act), shell,
       { instruction: act, target: { kind: 'control', name: 'makeDeal', value: String(offer.to) } }) };
 }
 
@@ -845,9 +865,10 @@ function allyTip(v: PlayerView, touch: boolean, phone: boolean, orders: readonly
     // Name the button the strip really shows (`joinButtonLabel`): Declare War and join only when the click adds you to the pact.
     const label = joinButtonLabel(v, coalition.team, unqueuedTeams(v, [...orders], coalition.offers.map((o) => o.team)), orders);
     const joins = label === DECLARE_AND_JOIN;
-    return { key: `ally:coalition:${coalition.team}`, kind: 'ally', title: joins ? `Join the coalition against ${headNameIfMet(v, coalition.team)}` : `Declare War on ${headNameIfMet(v, coalition.team)} with allies`,
-      why: `${coalitionLine(v, coalition)} ${joins ? 'Joining' : 'This'} declares War on them and offers an Alliance to everyone already fighting them.`,
-      steps: [{ instruction: phone ? `Open the Victory race, then ${click(touch).toLowerCase()} ${label}.` : `${click(touch)} ${label} under their row in the Victory race.`, target: { kind: 'control', name: 'coalition' } }] };
+    const them = headNameIfMet(v, coalition.team);
+    return { key: `ally:coalition:${coalition.team}`, kind: 'ally', title: joins ? t('advisorTips.ally.joinTitle', { them: inCase(them, 'gen') }) : t('advisorTips.ally.warTitle', { them: inCase(them, 'gen') }),
+      why: t('advisorTips.ally.whyCoalition', { line: coalitionLine(v, coalition), word: joins ? t('advisorTips.ally.joinWord') : t('advisorTips.ally.thisWord') }),
+      steps: [{ instruction: phone ? t('advisorTips.ally.stepPhone', { race: t('advisorTips.race'), press: pressLower(touch), label }) : t('advisorTips.ally.step', { press: click(touch), label, raceIn: t('advisorTips.raceIn') }), target: { kind: 'control', name: 'coalition' } }] };
   }
   const offer = (plan ?? []).find((o): o is Extract<Order, { type: 'ProposeTreaty' }> => o.type === 'ProposeTreaty' && o.kind === 'Alliance'
     && relationWith(v, o.to)?.state === 'Peace' && !talking(v, orders, o.to) && dealPrice(o.to, 'Alliance') !== 'refused');
@@ -855,15 +876,15 @@ function allyTip(v: PlayerView, touch: boolean, phone: boolean, orders: readonly
   const name = empireTitle(v, offer.to);
   const leader = raceLeader(v);
   const why = leader && leader.team !== offer.to && relationWith(v, leader.team)?.state !== 'Alliance'
-    ? `Ally with ${name} to stop the race leader, ${empireTitle(v, leader.team)} (${leader.vp} of ${leader.target} VP).`
-    : `${name} would help you if you are attacked.`;
+    ? t('advisorTips.ally.whyLeader', { name, leader: empireTitle(v, leader.team), vp: leader.vp, target: leader.target })
+    : t('advisorTips.ally.whyHelp', { name });
   const gold = goldAsked(dealPrice(offer.to, 'Alliance'));
   const act = dealAct(touch, 'Alliance', gold);
   const action = v.diplomacy.actions.find((a) => a.order.type === 'ProposeTreaty' && a.order.to === offer.to && a.order.kind === 'Alliance');
   // What they ask is paid now; the upkeep follows each turn.
-  const cost = action ? allianceCost({ ...action, cost: action.cost + gold }, v) : gold ? `${gold} Gold now` : '';
-  return { key: `ally:${offer.to}`, kind: 'ally', title: `Ally with ${name}`, why: `${why}${cost ? ` It costs ${cost}.` : ''}`,
-    ...diplomacySteps(touch, offer.to, name, 'Alliance with', thenAct(act), shell,
+  const cost = action ? allianceCost({ ...action, cost: action.cost + gold }, v) : gold ? t('advisorTips.ally.goldNow', { gold }) : '';
+  return { key: `ally:${offer.to}`, kind: 'ally', title: t('advisorTips.ally.title', { name: inCase(name, 'ins') }), why: `${why}${cost ? t('advisorTips.ally.costs', { cost }) : ''}`,
+    ...diplomacySteps(touch, offer.to, name, 'alliance', thenAct(act), shell,
       { instruction: act, target: { kind: 'control', name: 'makeDeal', value: String(offer.to) } }) };
 }
 
@@ -876,10 +897,12 @@ function aidTip(v: PlayerView, touch: boolean, orders: readonly Order[], plan: r
     const team = v.players.find((p) => p.id === o.to && p.alive)?.team;
     if (team === undefined || team === v.team || team === leader.team || !teamsAtWar(v, team, leader.team) || talking(v, orders, team)) continue;
     const name = empireTitle(v, team);
-    return { key: 'aid', kind: 'aid', title: `Give Gold to ${name}`,
-      why: `${leads(v, leader)} ${o.amount} Gold helps ${name} keep fighting ${empireTitle(v, leader.team)}.`,
-      ...diplomacySteps(touch, team, name, 'Gold for', `${click(touch).toLowerCase()} Give Gold and send ${o.amount} Gold`, shell,
-        { instruction: `${click(touch)} Give Gold and send ${o.amount} Gold.`, target: { kind: 'control', name: 'giveGold', value: String(team) } }) };
+    const give = t('ui.race.empire.giveGold');
+    const act = t('advisorTips.aid.step', { press: click(touch), give, amount: o.amount });
+    return { key: 'aid', kind: 'aid', title: t('advisorTips.aid.title', { name }),
+      why: t('advisorTips.aid.why', { lead: leads(v, leader), amount: o.amount, name: inCase(name, 'dat'), leader: inCase(empireTitle(v, leader.team), 'ins') }),
+      ...diplomacySteps(touch, team, name, 'gold', thenAct(t('advisorTips.aid.then', { press: pressLower(touch), give, amount: o.amount })), shell,
+        { instruction: act, target: { kind: 'control', name: 'giveGold', value: String(team) } }) };
   }
   return null;
 }
@@ -893,11 +916,11 @@ function buyTip(v: PlayerView, touch: boolean, selection: { kind: string; id: nu
   if (!best || !city) return null;
   const owner = empireOfPlayer(v, city.owner);
   const inCity = selection?.kind === 'city' && selection.id === city.id;
-  return { key: 'buy', kind: 'buy', title: `You can buy ${city.name}`,
-    why: `${city.name} touches your land and costs ${best.price} Gold. ${owner} ${verbFor(owner, 'get')} the Gold, and the city becomes yours when the turn ends.`,
+  return { key: 'buy', kind: 'buy', title: t('advisorTips.buy.title', { city: city.name }),
+    why: t('advisorTips.buy.why', { city: city.name, price: best.price, owner, verb: verbFor(owner, 'get') }),
     current: inCity ? 1 : 0,
-    steps: [{ instruction: `${click(touch)} ${city.name}.`, target: tile(city.pos) },
-      { instruction: `${click(touch)} Buy ${city.name}.`, target: { kind: 'control', name: 'buyCity' } }] };
+    steps: [{ instruction: t('advisor.model.unit.tapTarget', { press: click(touch), name: city.name }), target: tile(city.pos) },
+      { instruction: t('advisorTips.buy.step', { press: click(touch), buy: t('ui.city.common.buy'), city: city.name }), target: { kind: 'control', name: 'buyCity' } }] };
 }
 
 /** The support tip as a suggestion, or null. It answers a city alarm, so the advisor checks it before the turn's alarms too. */

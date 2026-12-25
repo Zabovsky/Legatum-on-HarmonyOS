@@ -1,0 +1,255 @@
+{
+  "youGen": "you",
+  "yourGen": "your",
+  "yourFem": "your",
+  "yourAccFem": "your",
+  "yourUnit": "Your unit",
+  "otherUnit": "{owner} unit",
+  "itsEmpire": "Its empire",
+  "researchWord": "Research",
+  "aCity": "a city",
+  "atCity": " at {name}",
+  "inCity": " in {name}",
+  "inCapital": "in your capital",
+  "hallStation": "the Yam Relay Station",
+  "hallStationAcc": "the Yam Relay Station",
+  "hallMine": "Your {station}",
+  "hallWhose": "{owner} {station}",
+  "hallWhere": " in {city}",
+  "vpGain": " (+{vp} VP)",
+  "byOrder": "Disbanded by order",
+  "grew": "{city} grew to {population} population{unlocks}",
+  "grewUnlocks": " · unlocks {what}",
+  "starved": "{city} is starving: population fell to {population}",
+  "dismantled": "The {building} in {city} was dismantled: {reason}",
+  "dismantledPlunder": "experimental capture plunder: +{n} Gold to captor",
+  "completed": "{city} completed {what}",
+  "wallsRepaired": "{city} repaired its {walls}",
+  "wallsFortified": "{city} fortified its {walls} (+{n}%)",
+  "fromSeller": "from {from}",
+  "forGold": "for {paid} {gold}",
+  "goldAmt": "{paid} {gold}",
+  "sellerYou": "you get",
+  "itemBought": "{city} bought {what} for {gold} {goldWord}",
+  "tileBought": "{city} bought a tile for {gold} {goldWord}",
+  "otherCity": "{owner} city {city}",
+  "boughtRule": "A bought city keeps its population, buildings and land. Units of other empires inside it moved out.",
+  "freeTechs": {
+    "one": "free technology",
+    "few": "free technologies",
+    "many": "free technologies"
+  },
+  "fromBroadcast": " (from {from} broadcast)",
+  "entered": "{who} {verb} {era}{first}",
+  "enteredFirst": "{who} {is} the first empire into the {era} era.",
+  "indiaDone": "{who} {verb} the {diwan}{place} (+{vp} VP while holding its city)",
+  "indiaLost": "{who} {verb} the {diwan} (−{vp} VP): retake its city to score again",
+  "goalDone": "{who} {verb} {goal} (+{vp} VP)",
+  "goalLost": "{who} {verb} {goal} (−{vp} VP) until {until}",
+  "celtsLost": "{who} {verb} {goal} (−{vp} VP): a city has no wild camp left{again}",
+  "celtsAgain": ". Raise the Warbands again to raise one in every city",
+  "wallsLost": "{who} {verb} the {walls} (−{vp} VP): they were destroyed when the city fell{again}",
+  "wallsLostAgain": ". Retake it and rebuild them to score again",
+  "wallsBuilt": "{who} {verb} the {walls} (+{vp} VP while they stand)",
+  "hallRazed": "{station} is gone: its city was sacked{extra}",
+  "hallRazedExtra": ", and the open road with it. It can be built again",
+  "hallLost": "{who} {verb} {station}: nobody scores until its city is retaken",
+  "hallBuiltMe": "{who} {verb} {station}{where}: every empire may cross your land at Peace now{gain}",
+  "hallBuiltOther": "{who} {verb} {station}{where}: their land is open to every empire at Peace",
+  "hallTookBarbs": "{who} {verb} {station} back from the barbarians{where}{gain}",
+  "hallTookMine": "{who} {verb} {station}{where} from {from}: the open road is yours now, and every empire crosses your land at Peace{gain}",
+  "hallTookMineTeam": "{who} {verb} {station}{where} from {from}: the open road is your team’s now, and every empire crosses its land at Peace{gain}",
+  "hallTookLostMine": "{who} {verb} {station}{where} from {from}: the open road and the points went with the city. Retake it to get them back{lost}",
+  "hallTookOther": "{who} {verb} {station}{where}: every empire may now cross {owner} land at Peace",
+  "goalWhose": "{owner} {title}",
+  "coloniaAcc": "the Colonia Victrix",
+  "tombAcc": "the Royal Tomb",
+  "goalRazed": "{whose} is gone: {city} was razed. {again}",
+  "goalLostPlain": "{who} {verb} {whose}: nobody scores until its city is retaken",
+  "goalGain": " (+{vp} VP while you hold it)",
+  "againFound": "Found another",
+  "againBuild": "Build another",
+  "againMay": "{who} may {verb} another",
+  "coloniaFoundedMe": "You founded {name}: it is your Colonia Victrix{gain}",
+  "coloniaFounded": "{who} {verb} its Colonia Victrix{name}: {vp} VP to whoever holds it",
+  "tombRaisedMe": "The Royal Tomb stands{name}: your cities build and grow again{gain}",
+  "tombRaised": "{whose} {title} stands{where}: {vp} VP to whoever holds it",
+  "goalRetookMine": "You retook your {title}, {city}",
+  "goalTook": "{who} {verb} {whose}, {city}, from {from}",
+  "goalTookRetake": "{who} {verb} {whose}, {city}: retake the city to score again{lost}",
+  "goalTookScores": "{who} {verb} {whose}, {city}, from {from}: {who} now scores the {vp} VP",
+  "disbandedUpkeep": ": Treasury ran dry, {n} {gold} short of upkeep",
+  "revealNone": "{tech} reveals {name}: you have no {name} deposit inside your borders yet. Bring one inside to get {name}.",
+  "revealFound": "{name} found near {city}: +{supply} {name} supply",
+  "idleUsers": " Idle: {list}{more}.",
+  "idleMore": ", and {n} more",
+  "noUsers": "No building or unit uses {name} any more",
+  "supplyRestored": "{name} supply restored: every building and unit works again",
+  "shortLevy": "Short of {name}: {idle}, because {because}{users}",
+  "short": "Short of {name}: {idle}.{users} You have {have} and need {used}. {fix}",
+  "haveSome": "{n} {name}",
+  "haveNone": "no {name}",
+  "siegeBuy": {
+    "m": "{unit} bought Siege for {gold} {goldWord}: full damage to Walls",
+    "f": "{unit} bought Siege for {gold} {goldWord}: full damage to Walls",
+    "n": "{unit} bought Siege for {gold} {goldWord}: full damage to Walls",
+    "pl": "{unit} bought Siege for {gold} {goldWord}: full damage to Walls"
+  },
+  "siegeEquip": {
+    "m": "{unit} equipped Siege: full damage to Walls",
+    "f": "{unit} equipped Siege: full damage to Walls",
+    "n": "{unit} equipped Siege: full damage to Walls",
+    "pl": "{unit} equipped Siege: full damage to Walls"
+  },
+  "upgraded": {
+    "m": "{unit} upgraded to {to} for {gold} {goldWord}",
+    "f": "{unit} upgraded to {to} for {gold} {goldWord}",
+    "n": "{unit} upgraded to {to} for {gold} {goldWord}",
+    "pl": "{unit} upgraded to {to} for {gold} {goldWord}"
+  },
+  "disbanded": {
+    "m": "was disbanded{reason}",
+    "f": "was disbanded{reason}",
+    "n": "was disbanded{reason}",
+    "pl": "was disbanded{reason}"
+  },
+  "regain": {
+    "Switzerland": {
+      "you": "hold {n} Gold again",
+      "they": "hold {n} Gold again"
+    },
+    "Germany": {
+      "you": "have a Ruhr Foundry in every city again (at least {n} cities)",
+      "they": "have a Ruhr Foundry in every city again (at least {n} cities)"
+    },
+    "Inca": {
+      "you": "make at least {n} surplus Food a turn again",
+      "they": "make at least {n} surplus Food a turn again"
+    },
+    "fallback": "its condition holds again"
+  },
+  "goalName": {
+    "Egypt": "The Royal Tomb",
+    "Aztecs": "The New Fire",
+    "Switzerland": "The Reserve",
+    "India": "The Imperial Diwan",
+    "Byzantium": "The Walls of Constantinople",
+    "Germany": "Ruhr Foundries",
+    "Celts": "Raise the Warbands",
+    "Mongols": "The Yam Network",
+    "Sparta": "Honour the Veterans",
+    "Athens": "Share the Learning",
+    "Rome": "Colonia Victrix",
+    "Russia": "Scorched Earth",
+    "Inca": "The Imperial Granaries"
+  },
+  "againVerb": {
+    "founded": {
+      "you": "found",
+      "m": "found",
+      "f": "found",
+      "n": "found",
+      "pl": "found"
+    },
+    "built": {
+      "you": "build",
+      "m": "build",
+      "f": "build",
+      "n": "build",
+      "pl": "build"
+    }
+  },
+  "verb": {
+    "founded": {
+      "you": "You founded",
+      "m": "founded",
+      "f": "founded",
+      "n": "founded",
+      "pl": "founded"
+    },
+    "bought": {
+      "you": "You bought",
+      "m": "bought",
+      "f": "bought",
+      "n": "bought",
+      "pl": "bought"
+    },
+    "gets": {
+      "you": "you get",
+      "m": "gets",
+      "f": "gets",
+      "n": "gets",
+      "pl": "get"
+    },
+    "chose": {
+      "you": "You chose",
+      "m": "chose",
+      "f": "chose",
+      "n": "chose",
+      "pl": "chose"
+    },
+    "enter": {
+      "you": "entered the",
+      "m": "entered the",
+      "f": "entered the",
+      "n": "entered the",
+      "pl": "entered the"
+    },
+    "first": {
+      "you": " first",
+      "m": " first",
+      "f": " first",
+      "n": " first",
+      "pl": " first"
+    },
+    "took": {
+      "you": "took",
+      "m": "took",
+      "f": "took",
+      "n": "took",
+      "pl": "took"
+    },
+    "tookBack": {
+      "you": "took",
+      "m": "took",
+      "f": "took",
+      "n": "took",
+      "pl": "took"
+    },
+    "lost": {
+      "you": "lost",
+      "m": "lost",
+      "f": "lost",
+      "n": "lost",
+      "pl": "lost"
+    },
+    "built": {
+      "you": "built",
+      "m": "built",
+      "f": "built",
+      "n": "built",
+      "pl": "built"
+    },
+    "rebuilt": {
+      "you": "rebuilt",
+      "m": "rebuilt",
+      "f": "rebuilt",
+      "n": "rebuilt",
+      "pl": "rebuilt"
+    },
+    "completed": {
+      "you": "completed",
+      "m": "completed",
+      "f": "completed",
+      "n": "completed",
+      "pl": "completed"
+    },
+    "regained": {
+      "you": "regained",
+      "m": "regained",
+      "f": "regained",
+      "n": "regained",
+      "pl": "regained"
+    }
+  }
+}

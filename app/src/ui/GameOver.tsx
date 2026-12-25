@@ -15,6 +15,7 @@ import { Cinematic } from '../celebrate/Cinematic';
 import { momentFilm, finishMomentFilm, type MomentFilm } from '../celebrate/momentFilms';
 import { FILM_SETTLE_MS } from '../celebrate/EraUpTakeover';
 import { useReducedMotion } from './useReducedMotion';
+import { t } from '../l10n';
 import { useCombatFx } from '../feel';
 import { worldEra } from '../celebrate/eraArt';
 
@@ -150,24 +151,24 @@ export function GameOver() {
         <GameReveal key={revealKey} tracks={tracks} scores={scores} winner={winner ?? null} hero={hero} era={worldEra(view, Math.max(1, ...hero.map((m) => m.era ?? 1)))} titleId={titleId} title={title} ribbon={ribbon}
           reason={reason} finish={finish} kicker={kicker} tone={tone} settled={settled} onSettle={() => setSettled(true)}
           actions={observerActive ? [
-            ...(pg ? [{ label: 'See the game report', primary: true, onClick: openReport }] : []),
-            ...(canStepBack(observer) ? [{ label: 'Rewind 1 turn', primary: !pg, onClick: rewindFromEnd }] : []),
-            { label: 'Keep looking at the map', primary: !pg && !canStepBack(observer), onClick: dismiss },
-            { label: 'Play again', onClick: newSetup },
-            { label: 'Return to title', onClick: toTitle },
+            ...(pg ? [{ label: t('endgame.actions.seeReport'), primary: true, onClick: openReport }] : []),
+            ...(canStepBack(observer) ? [{ label: t('endgame.actions.rewind1'), primary: !pg, onClick: rewindFromEnd }] : []),
+            { label: t('endgame.actions.keepMap'), primary: !pg && !canStepBack(observer), onClick: dismiss },
+            { label: t('endgame.actions.playAgain'), onClick: newSetup },
+            { label: t('endgame.actions.toTitle'), onClick: toTitle },
           ] : defeated ? [
-            { label: 'Watch the rest of the game', primary: true, onClick: watchAsSpectator },
-            ...(canResolveToEnd(view, net, spectator) ? [{ label: 'Resolve to the end', onClick: resolveToEnd, disabled: disconnected }] : []),
-            { label: client?.kind === 'remote' ? 'Leave game' : 'Return to title', onClick: toTitle },
+            { label: t('endgame.actions.watchRest'), primary: true, onClick: watchAsSpectator },
+            ...(canResolveToEnd(view, net, spectator) ? [{ label: t('endgame.actions.resolveEnd'), onClick: resolveToEnd, disabled: disconnected }] : []),
+            { label: t(client?.kind === 'remote' ? 'endgame.actions.leaveGame' : 'endgame.actions.toTitle'), onClick: toTitle },
           ] : pg ? [
-            { label: 'See the game report', primary: true, onClick: openReport },
-            ...(canContinue ? [{ label: 'One more turn', onClick: continueAfterVictory }] : []),
-            { label: 'Keep looking at the map', onClick: dismiss },
-            { label: 'Return to title', onClick: toTitle },
+            { label: t('endgame.actions.seeReport'), primary: true, onClick: openReport },
+            ...(canContinue ? [{ label: t('endgame.actions.oneMore'), onClick: continueAfterVictory }] : []),
+            { label: t('endgame.actions.keepMap'), onClick: dismiss },
+            { label: t('endgame.actions.toTitle'), onClick: toTitle },
           ] : [
-            { label: 'View the map', primary: true, onClick: dismiss },
-            ...(canContinue ? [{ label: 'One more turn', onClick: continueAfterVictory }] : []),
-            { label: 'Back to title', onClick: toTitle },
+            { label: t('endgame.actions.viewMap'), primary: true, onClick: dismiss },
+            ...(canContinue ? [{ label: t('endgame.actions.oneMore'), onClick: continueAfterVictory }] : []),
+            { label: t('endgame.actions.backTitle'), onClick: toTitle },
           ]} />
       )}
     </dialog>
