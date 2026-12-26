@@ -1,6 +1,6 @@
 # Documentation
 
-Документы форка HarmonyOS. Статус на 2026-12-24: этапы 1+ разрешены; собран неподписанный probe-HAP, на планшет он не ставился, игра на HarmonyOS не запускалась. Русификация этапа 6 идёт сейчас и больше не ждёт играбельный HAP. Планшет `QXS-W00` / HarmonyOS 7.0.0.130 / API 26 подтверждён. Локальный `master` совпадает с `upstream/master` на `e80b3f09`; GitHub `origin/master` ещё `5199a511`. Корневой [ARCHITECTURE.md](../ARCHITECTURE.md) описывает движок игры. Цели форка и статус — в корневом [README.md](../README.md).
+Документы форка HarmonyOS. Статус на 2026-12-26: подписанный HAP установлен на планшет `QXS-W00` (HarmonyOS 7.0.0.130 / API 26), соло-партия играется внутри HAP офлайн (Ч-06 после фикса Ч-16); русский UI собран; сделан промежуточный релиз для Windows ([RELEASE-WINDOWS.md](../RELEASE-WINDOWS.md)). Корневой [ARCHITECTURE.md](../ARCHITECTURE.md) описывает движок игры. Цели форка и статус — в корневом [README.md](../README.md).
 
 | Read | For |
 | --- | --- |
