@@ -34,12 +34,13 @@
 .btn-buy .cost-chip, .prod-cost .cost-chip, .purchase-status .cost-chip { padding: 1px 5px; gap: 1px 5px; font-size: 11px; }
 .btn-buy .cost-chip .cost-amount, .prod-cost .cost-chip .cost-amount, .purchase-status .cost-chip .cost-amount { font-size: 11px; }
 .btn-buy .cost-chip { padding: 1px 4px; }
-/* The Buy column is about 76 px wide: a four-digit price drops under BUY instead of spilling out. */
-.production-secondary .btn-buy { flex-wrap: nowrap; gap: 2px 3px; letter-spacing: 0.04em; }
-.production-secondary .btn-buy.active { flex-wrap: wrap; }
-.production-secondary .btn-buy.active .cost-chip { max-width: 100%; }
-.production-secondary .btn-buy.active .cost-part { min-width: 0; flex-wrap: wrap; justify-content: center; row-gap: 1px; }
-.production-secondary .btn-buy.active .cost-after { white-space: normal; }
+/* The Buy column is 92 px wide: "КУПИТЬ" plus a price does not fit on one line (English "BUY" did),
+   so the chip drops under the label in every state — plain, chosen and disabled — instead of spilling
+   past the button edge. The chip itself keeps its numbers on one line; a long pool line wraps. */
+.production-secondary .btn-buy { flex-wrap: wrap; justify-content: center; gap: 1px 3px; padding-inline: 2px; letter-spacing: 0.04em; }
+.production-secondary .btn-buy .cost-chip { max-width: 100%; }
+.production-secondary .btn-buy .cost-part { min-width: 0; flex-wrap: wrap; justify-content: center; row-gap: 1px; }
+.production-secondary .btn-buy .cost-after { white-space: normal; }
 
 /* A button that spends: its label, then the chip. */
 .btn.spends, .act.spends { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }

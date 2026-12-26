@@ -114,6 +114,30 @@ struct Index {
           hilog.info(DOMAIN, TAG, 'console %{public}s', text.length > 1024 ? text.substring(0, 1024) : text);
           return false;
         })
+        // The page's window.confirm() (the "Выход из игры" menu row) never shows a system dialog by itself:
+        // without this handler ArkWeb silently returns false and the game never quits (Ч-Р3, 2026-12-26).
+        // We show our own dialog and resolve the pending confirm() from its buttons. The dialog message is
+        // localized by the page; only the two button labels live here.
+        .onConfirm((event: OnConfirmEvent) => {
+          AlertDialog.show({
+            message: event.message,
+            autoCancel: false,
+            alignment: DialogAlignment.Center,
+            primaryButton: {
+              value: 'Выйти',
+              action: () => {
+                event.result.handleConfirm();
+              }
+            },
+            secondaryButton: {
+              value: 'Отмена',
+              action: () => {
+                event.result.handleCancel();
+              }
+            }
+          });
+          return true;
+        })
         .onInterceptRequest((event) => {
           if (!event) {
             return this.notFound('empty intercept event');

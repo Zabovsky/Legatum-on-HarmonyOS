@@ -7,6 +7,9 @@
   line-height: 1;
 }
 .city-borders-button { min-height: 18px; padding: 1px 8px 0; font-size: 10.5px; letter-spacing: 0.04em; }
+/* The label is a full sentence on ru ("Купить клетку · от 50 золота"): it wraps inside the button
+   instead of clipping at its edge (the base .btn keeps one line for short labels elsewhere). */
+.city-borders-button { white-space: normal; text-align: center; line-height: 1.2; }
 /* A building city: one full-width row of normal button height under "Tiles N worked · M owned". */
 .city-borders.wide { margin: 4px 14px 6px; }
 .city-borders-button.wide { flex: 1 1 100%; min-height: 26px; padding: 3px 10px; font-size: 11px; }
