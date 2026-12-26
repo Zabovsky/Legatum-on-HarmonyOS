@@ -142,12 +142,20 @@ async function main() {
   if (process.env.LEGATUM_NO_FILMS === '1') {
     say('  фильмы пропущены (LEGATUM_NO_FILMS=1); игра покажет карточки эпох без роликов');
   } else {
+    // Films downloaded by hand live in release/films/cinematics/<id>/<sha256>.mp4 (list: release/films/urls.txt):
+    // the build wipes app/dist, so they are copied back before bundle-films checks each one against the manifest.
+    const local = join(ROOT, 'release', 'films', 'cinematics');
+    if (existsSync(local)) cpSync(local, join(DIST, 'cinematics'), { recursive: true });
+    const filmPath = (film) => join(DIST, 'cinematics', new URL(film.url).pathname);
+    const haveAll = Object.values(manifest.films).every((film) => existsSync(filmPath(film)));
     // The same brief first-film probe tools/release/windows/build.mjs makes: bundle-films retries for minutes,
-    // and a host may answer and still not send its files.
+    // and a host may answer and still not send its files. Skipped when every film is already here.
     const first = Object.values(manifest.films)[0];
-    let probe;
-    try { probe = await fetch(first.url, { signal: AbortSignal.timeout(30000) }); } catch { probe = null; }
-    if (!probe?.ok) {
+    let probe = null;
+    if (!haveAll) {
+      try { probe = await fetch(first.url, { signal: AbortSignal.timeout(30000) }); } catch { probe = null; }
+    }
+    if (!haveAll && !probe?.ok) {
       say(`  ПРЕДУПРЕЖДЕНИЕ: фильмы не скачиваются с ${manifest.baseUrl} — шаг пропущен, игра покажет карточки эпох без роликов`);
       rmSync(join(DIST, 'cinematics'), { recursive: true, force: true });
     } else if (await run('bundle-films', 'node', ['../tools/release/bundle-films.mjs', 'dist'], { cwd: APP })) {
