@@ -21,12 +21,15 @@ import { terrainSpritesReady } from './map/terrainVariant';
 import { loadWasmModule, wasmAvailable } from './wasmClient';
 import { CrashCard, RootErrorBoundary, installGlobalErrorHandlers } from './ui/CrashScreen';
 import { installPhoneClass } from './platform/phone';
+import { installExternalLinks } from './platform/externalLinks';
 import './mobile/pregame/beforeMap.css';
 
 // Language first: `html lang` and the catalog for this launch (`?lang=`, then the saved Settings choice, else Russian).
 initLanguage();
 // A phone-sized window marks <html> before anything draws, for the screens before the map (mobile/pregame/beforeMap.css).
 installPhoneClass();
+// In the HarmonyOS app, clicks on outside links go to the system browser, never the WebView (externalLinks.ts).
+installExternalLinks();
 // First, so an error anywhere below is logged and a fatal one reaches the crash card, not a blank page.
 installGlobalErrorHandlers();
 // Counts the previous visit if it closed while still loading, for the next uploaded game (loadTelemetry.ts).

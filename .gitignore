@@ -68,3 +68,6 @@ harmony/build-profile.local.json5
 
 # The Windows portable release build-release.bat makes (tools/release/windows/build.mjs).
 /release/
+
+# The HarmonyOS HAP offline web bundle (tools/harmonyos/build-dist.mjs). Never commit the build output.
+harmony/entry/src/main/resources/rawfile/web/

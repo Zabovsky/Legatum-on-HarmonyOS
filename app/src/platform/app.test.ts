@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { inDesktopApp, inPackagedApp } from './app';
+import { inDesktopApp, inHarmonyApp, inPackagedApp } from './app';
 import { speechRecognitionSupported } from '../liveFeedback';
 import { filmUrl } from '../celebrate/filmManifest';
 
@@ -8,6 +8,7 @@ afterEach(() => vi.unstubAllGlobals());
 it('is the website in a plain browser', () => {
   vi.stubGlobal('window', {});
   expect(inDesktopApp()).toBe(false);
+  expect(inHarmonyApp()).toBe(false);
   expect(inPackagedApp()).toBe(false);
   expect(filmUrl('opening')).toMatch(/^https:\/\/cinematics\.playlegatum\.com\//);
 });
@@ -25,10 +26,24 @@ it('counts the iPhone app as packaged, but not as the desktop app', () => {
   expect(inPackagedApp()).toBe(true);
 });
 
+it('knows the HarmonyOS app by its bridge: packaged, films local, no desktop bridge', () => {
+  vi.stubGlobal('window', { legatumHarmony: {} });
+  expect(inHarmonyApp()).toBe(true);
+  expect(inDesktopApp()).toBe(false);
+  expect(inPackagedApp()).toBe(true);
+  expect(filmUrl('opening')).toMatch(/^\/cinematics\/opening\/[a-f0-9]{64}\.mp4$/);
+});
+
 it('offers no voice feedback in the desktop app, whose Chromium has no speech service', () => {
   const Ctor = function SpeechRecognition() {};
   vi.stubGlobal('window', { webkitSpeechRecognition: Ctor });
   expect(speechRecognitionSupported()).toBe(true);
   vi.stubGlobal('window', { webkitSpeechRecognition: Ctor, legatumDesktop: { platform: 'linux' } });
+  expect(speechRecognitionSupported()).toBe(false);
+});
+
+it('offers no voice feedback in the HarmonyOS app, whose speech would be a network call', () => {
+  const Ctor = function SpeechRecognition() {};
+  vi.stubGlobal('window', { webkitSpeechRecognition: Ctor, legatumHarmony: {} });
   expect(speechRecognitionSupported()).toBe(false);
 });

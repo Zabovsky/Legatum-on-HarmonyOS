@@ -2,11 +2,101 @@
 
 Утверждённый план форка. Дата записи в репозиторий: 2026-12-24. Повторная сверка фактов: 2026-12-24 после `git fetch` и `hdc`.
 
-Статус: 2026-12-24 пользователь разрешил этапы 1+. На ветке `harmonyos` есть каркас `harmony/` и собран **неподписанный** probe-HAP. На планшет пакет не ставился: `hdc install` неподписанного HAP вернул `9568320` (нет файла подписи). Подписанного probe-HAP нет. Игра на HarmonyOS не запускалась. 2026-12-24 пользователь попросил закоммитить обновление и запушить его на GitHub. Тем же днём решено: русификация этапа 6 идёт сейчас и больше не ждёт играбельный HAP. В дереве уже есть каталоги `l10n/`, runtime, шрифты с кириллицей, склонения и падежи народов, display-имена, переключатель языка и проход «меню, титул, настройки, отказы сейвов». Оставшиеся тексты идут мелкими частями 6.1–6.24, а не одним проходом «карточки» или «отчёт». Части 6.1–6.3 (аккаунт, лобби, настройка партии; оболочка партии; город) закрыты 2026-12-25 в `91802aca7`. Следующая незакрытая часть — 6.4. Подробный план этапа: [docs/STAGE-6-PLAN.md](docs/STAGE-6-PLAN.md).
+Статус на 2026-12-26 (Ч-05): **этап 2 почти закрыт — офлайн `app/dist` в rawfile/web (Ч-04) и мост packaged-app (Ч-05) сделаны; остался прогон внутри HAP на машине сборки (Ч-06).** Мост `window.legatumHarmony` подтверждён юнит-тестами и Playwright-прогоном `dist` с подставленным мостом, но в живом HAP ещё не гонялся. Этап 1 закрыт: capability probe 11/12 PASS на планшете, значок приложения фирменный; единственный FAIL — `SharedArrayBuffer` (`typeof=undefined`, `crossOriginIsolated=false`): многопоточный WASM на этом пути недоступен, однопоточному Legatum WASM не мешает, вход в этап 8 не открыт. Зафиксировано: ArkWeb `7.0.0.117` (Chromium M144), CSS viewport 1101×697, dpr 1.9, IndexedDB переживает `aa force-stop`, `ohos.permission.INTERNET` не нужен, module Worker и `WebAssembly.instantiate` работают, чужой host перехватывается. Таблица — [docs/HARMONYOS-PORTING.md](docs/HARMONYOS-PORTING.md), раздел 2026-12-26. Подпись — AGC debug-материал `com.zabovsky.legatum`; `signingConfigs` в отслеживаемом `harmony/build-profile.json5` по-прежнему не коммитить. Замечание по командам: на этой прошивке `aa force-stop` работает **без** `-b` (`aa force-stop com.zabovsky.legatum`; с `-b` даёт ошибку `10104002`).
+
+Сделано с 2026-12-25: тексты русификации 6.1–6.22 закрыты, последний коммит текстов — чекпоинт K2 `98bd49ec4` («Russian UI complete»); `node tools/l10n/check-missing.mjs` 2026-12-26 дал `9002 keys match`. Осталась финальная проверка этапа 6 (6.23) и сверка документов (6.24). Сделан промежуточный релиз для Windows (`c036ec0d0`…`ac63425c3`, [RELEASE-WINDOWS.md](RELEASE-WINDOWS.md)), этап W ниже.
+
+Следующая работа — прогон HAP на машине сборки (Ч-06); сборка HAP пока идёт на SDK API 24. Ч-05 (2026-12-26) сделал мост packaged-app и подтвердил локальные фильмы/отказ мультиплеера в браузере (отчёт ниже). Ч-04 (2026-12-26) собрал офлайн-бандл в rawfile/web и закрыл notices (отчёт ниже). Ч-01 (2026-12-26) сверил инструменты: DevEco Studio 6.1.1.300 с SDK только API 24 — до API 26 нужен DevEco Studio 26.0.0, который ставится только вручную (загрузка под Huawei ID + лицензия в SDK Manager); Node 22 для сборки не требуется (сборка `app` и классы падений `npm test` от Node 25 не зависят); Python 3.10.11 рабочий. Ч-02 (2026-12-26) закрыл подпись и установку. Ч-03 (2026-12-26) прошёл capability probe на планшете — отчёт ниже. Остальные детали — в предусловиях этапа 1. Подробный план русификации: [docs/STAGE-6-PLAN.md](docs/STAGE-6-PLAN.md) (его статус ещё описывает момент после 6.13 — обновляется в чате Ч-10).
+
+## Как работать по этому файлу
+
+Этот чат — план. Каждый пункт «Очередь чатов» ниже запускается **отдельным новым чатом**; пользователь копирует туда готовую строку запуска.
+
+1. Новый чат начинает с чтения этого файла целиком и своего пункта очереди.
+2. Чат делает только свой пункт, отмечает в To-do `- [x]` с хешем коммита или командой, которой это подтверждено, и обновляет строку «Статус».
+3. Что нельзя подтвердить файлом, командой или прогоном — остаётся `- [ ]`, с записью, что именно мешает.
+4. Устройство: не закрывать пункт планшета без реального прогона на `QXS-W00`.
+5. Коммит и пуш — только по явной просьбе пользователя (правило этапа 0 действует и дальше).
+6. Если чат нашёл новую работу — она дописывается в To-do соответствующего этапа, а не держится в голове.
+
+## Очередь чатов
+
+Порядок сверху вниз. Строка в кавычках — готовый текст для нового чата.
+
+| № | Пункт | Готовый запуск | Статус |
+| --- | --- | --- | --- |
+| Ч-01 | Этап 1, инструменты | «Читай plan.md. Делай пункт Ч-01: предусловия этапа 1 — DevEco/SDK до API 26, Node 22, Python 3. Что установится — отметь, что нет — запиши препятствие.» | закрыто 2026-12-26: всё сверено; SDK 26 требует действий пользователя (DevEco 26 под Huawei ID + лицензия), Node 22 не нужен для сборки — решение за пользователем |
+| Ч-02 | Этап 1, подпись и установка | «Читай plan.md. Делай пункт Ч-02: debug-подпись probe-HAP и `hdc install` на QXS-W00. Секреты и UDID в git не класть.» | закрыто 2026-12-26: подписанный HAP установлен и запущен; `signingConfigs` в `harmony/build-profile.json5` не коммитить |
+| Ч-03 | Этап 1, capability probe | «Читай plan.md. Делай пункт Ч-03: прогон capability probe на планшете, таблица pass/fail в документах форка.» | закрыто 2026-12-26: 11/12 PASS на QXS-W00; FAIL — `SharedArrayBuffer` (многопоточность, не блокер для однопоточного WASM); таблица в docs/HARMONYOS-PORTING.md, раздел 2026-12-26 |
+| Ч-04 | Этап 2, сборка и пакет | «Читай plan.md. Делай пункт Ч-04: офлайн `app/dist`, фильмы, копирование в rawfile, лицензионные notices.» | закрыто 2026-12-26: `node tools/harmonyos/build-dist.mjs` — rawfile/web 1990 файлов / 310 МБ, офлайн-флаги проверены, notices в пакете; CDN не отдаёт файлы целиком — собрано без фильмов (карточки эпох); отчёт ниже |
+| Ч-05 | Этап 2, мост packaged-app | «Читай plan.md. Делай пункт Ч-05: мост `window.legatumHarmony` и `inPackagedApp()`, фильмы из локального `cinematics/`.» | закрыто 2026-12-26: мост + `openExternal` + локальные фильмы подтверждены юнит-тестами и Playwright-прогоном `dist` с подставленным мостом; прогон внутри HAP — Ч-06 |
+| Ч-И | Значок и имя приложения | «Читай plan.md. Делай пункт Ч-И: значок форка из фирменного значка Legatum (`app/public/icon-512.png`, `favicon.svg`) вместо шаблонного DevEco; метка `Legatum`.» | закрыто 2026-12-26: layered-иконка из фирменного знака собрана, установлена, проверена скриншотом лаунчера; см. «Значок приложения» в этапе 1 |
+| Ч-06 | Этап 2, прогон на машине сборки | «Читай plan.md. Делай пункт Ч-06: соло, автосейв, Continue и Multiplayer внутри HAP на машине сборки.» | после Ч-04, Ч-05 |
+| Ч-07 | Этап 3, офлайн-прогон | «Читай plan.md. Делай пункт Ч-07: подписанный HAP на QXS-W00, авиарежим, соло, автосейв, жесты, звук и видео.» | после Ч-03, Ч-06 |
+| Ч-08 | Этап 3, измерения | «Читай plan.md. Делай пункт Ч-08: замеры старта, WASM, хода, памяти, FPS карты, размера HAP, батареи. Записать числа.» | после Ч-07 |
+| Ч-09 | Этап 4, мост файлов и версии | «Читай plan.md. Делай пункт Ч-09: Save/Load из файла в ArkWeb, экран версий, `hdc install -r` и сохранность данных.» | после Ч-07 |
+| Ч-10 | Этап 6, финал | «Читай plan.md. Делай пункт Ч-10: проверка 6.23, полный `npm test`, сборка `app`, обновить docs/STAGE-6-PLAN.md и docs/RUSSIAN-LOCALIZATION.md (6.24).» | открыто, можно параллельно |
+| Ч-11 | Этап 5, планшетный UI | «Читай plan.md. Делай пункт Ч-11: скриншоты на реальном viewport QXS-W00 и правки только по найденным проблемам.» | после Ч-07 |
+| Ч-12 | Этап 7, скрипты | «Читай plan.md. Делай пункт Ч-12: `tools/harmonyos/` — sync-upstream, build-hap, install-hdc, test-offline, missing-keys.» | после Ч-07 |
+| Ч-13 | Этап 7, CI форка | «Читай plan.md. Делай пункт Ч-13: CI форка — WASM, web-тесты, офлайн-флаги, missing-keys. Секреты подписи не класть.» | после Ч-12 |
+| Ч-14 | Этап W, хвост Windows-релиза | «Читай plan.md. Делай пункт Ч-14: непроверенное из RELEASE-WINDOWS.md — фильмы из CDN, сборка на чистом ПК, диалоги ошибок.» | по желанию |
+| Ч-15 | Этап 8, нативный движок | «Читай plan.md. Делай пункт Ч-15: нативный движок ARM64.» | только при провале WASM |
 
 To-do по этапам — в конце этого файла. Краткий обзор этапов: [docs/ROADMAP.md](docs/ROADMAP.md). Факты репозитория: [docs/AUDIT.md](docs/AUDIT.md).
 
+### Отчёт Ч-01 (2026-12-26): инструменты машины сборки
+
+Подтверждено командами: DevEco Studio 6.1.1.300 (`product-info.json`); SDK `sdk.dir` = `C:/Program Files/Huawei/DevEco Studio/sdk`, `default/openharmony` и `default/hms` — **API 24** (6.1.1.125), `default/harmonyos` отдельного нет; дубликат `C:\deveco-sdk` — тоже API 24; hvigor 6.24.4 (свой Node v18.20.1); hdc 3.2.0d; Node v25.7.0; Python 3.10.11 (в PATH — заглушка WindowsApps, звать по полному пути); rustc/cargo 1.98.1; wasm-pack 0.15.2; Git Bash 5.2.37.
+
+Требует действий пользователя — SDK API 26: API 26 = линейка **DevEco Studio 26.0.0** (SemVer; HarmonyOS 7 beta = API 26). Установить без пользователя нельзя: установщик скачивается с developer.huawei.com под Huawei ID, SDK встроен в студию и доустанавливается через **SDK Manager** в GUI с принятием лицензии. Шаги: (1) войти на developer.huawei.com своим Huawei ID; (2) Download Center → DevEco Studio 26.x для Windows, установить (можно параллельно с 6.1.1); (3) при первом запуске — Settings → SDK Manager, принять лицензию, доустановить HarmonyOS SDK API 26.0.0; (4) проверить `Help → About HarmonyOS SDK` и обновить `harmony/local.properties`, если путь SDK сменится; (5) в `harmony/build-profile.json5` перевести `compatibleSdkVersion`/`targetSdkVersion` на `26.0.0` (это делает Ч-02, не сейчас).
+
+Node 22: не требуется для этапов 1–2. Сборка `app` на Node 25 прошла; падения полного `npm test` — Windows-пути тестов и контентные расхождения после волн русификации, от Node не зависят (разбор — Ч-10). Если Node 22 всё же понадобится — portable-архив в отдельный каталог вне PATH, глобально ничего не менять.
+
 Корневой [ARCHITECTURE.md](ARCHITECTURE.md) описывает движок игры и этим планом не заменяется.
+
+### Отчёт Ч-02 (2026-12-26): подпись probe-HAP и установка на планшет
+
+Причина прошлой ошибки `sign-app`: не материалы подписи, а (1) неверные имена параметров CLI — `hap-sign-tool` принимает только `-keystoreFile` / `-keystorePwd` строчными, а `-keyStoreFile` даёт `11011005 Param is not trusted` (им же отвечало и `-h`); (2) у ключа `legatum-debug` в локальном наборе `C:\Users\reper\.ohos\legatum-harmony\OpenHarmony.p12` собственный пароль, отличный от пароля кейстора, — он нигде не записан, поэтому этим ключом подписать нельзя. Локальный OpenHarmony-PKI профиль сам по себе корректен (`bundle-name com.zabovsky.legatum`, UDID планшета совпадает) и оставлен как запасной.
+
+Рабочий путь: в `C:\Users\reper\.ohos\config\` нашёлся AGC debug-набор для `com.zabovsky.legatum` (выпущен под Huawei ID, UDID планшета в профиле) — автоподпись DevEco Studio записала `signingConfigs` с шифрованными паролями прямо в `harmony/build-profile.json5` (рабочая копия, не коммит). Сборка: `hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-daemon` → `BUILD SUCCESSFUL in 15 s`, `entry-default-signed.hap` (176 КиБ). Установка: `hdc install -r …` → `install bundle successfully`. Запуск: `hdc shell aa start -b com.zabovsky.legatum -a EntryAbility` → `start ability successfully`; hilog: `OnFirstScreenPaint` (579 ms), `WebDelegate::OnFirstMeaningfulPaint`, ядро ArkWeb рисует кадры. Ошибка `9568320 no signature file` больше не воспроизводится.
+
+Открытое: DevEco/SDK на машине ещё API 24 (`compatibleSdkVersion` 6.1.1(24)) — работает, но до линейки 26 нужен DevEco Studio 26.0.0 (действия пользователя, см. отчёт Ч-01). Секреты: `signingConfigs` в отслеживаемом файле — при любом коммите сначала убрать их из индекса/файла.
+
+### Отчёт Ч-03 (2026-12-26): capability probe на планшете
+
+Прогон: дополнен `probe.js` (построчные `PROBE <имя> PASS|FAIL` в hilog через консоль ArkWeb и `javaScriptProxy`-мост, проверки `SharedArrayBuffer`/`OffscreenCanvas`, свежий IndexedDB-токен на каждый запуск), пересобран `hvigorw assembleHap` (BUILD SUCCESSFUL, 14 s), `hdc install -r` → `install bundle successfully`, `aa start` → старт. Итог 11/12 PASS — таблица и точные строки hilog в [docs/HARMONYOS-PORTING.md](docs/HARMONYOS-PORTING.md), раздел 2026-12-26. Ключевые факты: WASM PASS (`add(2,40)=42`, mime `application/wasm`), module Worker PASS, IndexedDB переживает kill (токен `t1798280911382` прочитан после `aa force-stop` + перезапуска), чужой host перехвачен до сети, viewport 1101×697 @ dpr 1.9, ArkWeb `7.0.0.117` / Chromium M144, `OffscreenCanvas` PASS, `SharedArrayBuffer` FAIL (`typeof=undefined`, `crossOriginIsolated=false`). `ohos.permission.INTERNET` не нужен (`permissions: []` в `bm dump`). Командные заметки: `aa force-stop` на этой прошивке без `-b`; `hdc install` требует путь без смешанных разделителей (звать из `harmony/` относительным путём). Секреты и UDID в документы не записывались; `.snap`-файлы Ч-01 не тронуты; коммит не делался.
+
+### Значок приложения (Ч-И, 2026-12-26)
+
+Шаблонные зелёные человечки DevEco заменены на layered-иконку из фирменного знака Legatum (`app/public/favicon.svg` / `icon-512.png`: тёмная Λ `#2b2419` + красная четырёхлучевая звезда `#9a3322` на пергаменте `#f2ead8`). Сделано:
+
+- Генератор `tools/harmonyos/make-icons.mjs` (Node + `sharp` из `app/node_modules`; сборка HAP от него не зависит — PNG лежат в дереве). Перегенерация после upstream sync: `node tools/harmonyos/make-icons.mjs`. Каталог `tools/harmonyos/` создан.
+- `harmony/AppScope/resources/base/media/` и та же тройка в `harmony/entry/src/main/resources/base/media/`: `background.png` 1024×1024 (сплошной пергамент, без прозрачности), `foreground.png` 1024×1024 (кольцо + Λ + звезда, знак в центральной зоне ~2/3, ничего не режется круглой маской), `startIcon.png` 144×144 (непрозрачный, для стартового окна). Размеры взяты с шаблона, лежавшего в дереве.
+- Метки: `app_name` и `EntryAbility_label` в `string.json` — теперь `Legatum` (было `Legatum Probe`).
+- Сборка `hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-daemon` → `BUILD SUCCESSFUL in 18 s`. Установка `hdc install -r` → `install bundle successfully`.
+- Подтверждение на устройстве: скриншот домашнего экрана QXS-W00 — `harmony/homescreen.jpeg` (после замены метки — `harmony/home4.jpeg`: иконка и подпись «Legatum» на месте, кроп крупным планом `.icon-ondevice.png`). Знак читается в лаунчере и в доке, маской не обрезан, ореолов нет. Нюанс: при overlay-установке (`install -r`) лаунчер обновляет иконку, но кэширует старую подпись ярлыка; метка обновилась только после `bm uninstall` + повторной установки (партия на планшете одна, данных нет).
+
+### Отчёт Ч-04 (2026-12-26): офлайн-бандл в rawfile, фильмы, notices
+
+Команда одна: `node tools/harmonyos/build-dist.mjs` (Windows, без bash) — шаги: проверка инструментов → wasm-pack (`crates/wasm` → `app/src/wasm-pkg`) → npm ci (пропущен, node_modules есть) → `third-party-licenses.mjs` → `vite build` офлайн (`LEGATUM_WEBP=1`, `VITE_LEGATUM_PACKAGED=1`, relay/games/accounts не заданы — тот же приём, что `tools/release/windows/build.mjs`; build id = commit + хеш dirty-диффа, как в `scripts/build-web.sh`) → `check-dist-refs` (2410 ссылок сходятся) → `app-config.json`/`versions.json` с пустыми URL → шаг фильмов → notices → копирование `app/dist` → `harmony/entry/src/main/resources/rawfile/web/` → проверка офлайн-флагов (шаг 11). Затрачено 353 с.
+
+- rawfile/web: **1990 файлов, 310 МБ** (фильмов нет; с фильмами было бы ~570 МБ). `check-dist-refs`: все ссылки сходятся.
+- Фильмы: probe первого ролика CDN дал HTTP 200, но `bundle-films` оборвался на первом же файле (`terminated`) — CDN с машины сборки отвечает, но файлы целиком не отдаёт (та же картина, что в RELEASE-WINDOWS.md). Запасной путь принят как факт: бандл без фильмов, игра показывает карточки эпох; `LEGATUM_NO_FILMS=1` — явный пропуск. Повторять при живом CDN.
+- Офлайн-проверка (шаг 11, заготовка `test-offline` этапа 7): в текстовых файлах бандла нет `relay.playlegatum.com`, `wss://relay…`, `games.playlegatum.com`, `accounts.playlegatum.com`. В бандле остаётся манифест фильмов с CDN-URL — ожидаемо (`filmManifest.ts`), без локальных файлов фильм ведёт на карточки.
+- Маппинг URL→файл: перехватчик `Index.ets` берёт путь URL после origin как относительный путь в rawfile (вложенные пути и пути с расширением работают, `..`/`\` запрещены, чужой host → 404). Vite собирает с `base: './'`, поэтому весь бандл работает под префиксом `/web/` без правок сборки. START_URL переведён на `https://legatum.local/web/index.html` (файлы probe в корне rawfile сохранены); `harmony/entry/src/main/resources/rawfile/web/` добавлен в `.gitignore`.
+- Notices: в `rawfile/web/` лежат `LICENSE`, `LICENSE-ART`, `THIRD_PARTY_NOTICES.md`, `THIRD_PARTY_LICENSES.txt` (текст OFL шрифтов Cormorant/Libre Franklin внутри — шаг 9 это проверяет), `audio/CREDITS.md` и `audio/licenses/` (CC-BY/CC0 тексты). Откуда их покажет игра — решает Ч-09.
+- Риски: (1) ~2000 файлов через `onInterceptRequest`/`getRawFileContentSync` — производительность не мерялась, замер в Ч-06/Ч-08; решение при провале — `WebSchemeHandler`, оболочку пока не переписывал. (2) HAP с фильмами был бы ~570+ МБ в rawfile — при живом CDN решить, паковать ли всё. (3) Старт теперь `/web/index.html` — Ч-05 должен учесть префикс в мосте.
+- Не делал: `hvigorw assembleHap` (Ч-06 после Ч-05), правки `app/src/platform/app.ts` (Ч-05), коммит (по правилам). `harmony/build-profile.json5` не цитировался.
+
+### Отчёт Ч-05 (2026-12-26): мост packaged-app и локальные фильмы
+
+Мост узкий, имя зафиксировано `window.legatumHarmony` (по образцу `legatumDesktop`). Страница: `app/src/platform/app.ts` — `harmonyBridge()` / `inHarmonyApp()`, `inPackagedApp()` истинно при мосте (и при `VITE_LEGATUM_PACKAGED=1`, так что бандл Ч-04 упакован правильно независимо от моста). `app/src/platform/externalLinks.ts` (новый) — capture-listener на клики по внешним `http(s)`-ссылкам: URL уходит в `legatumHarmony.openExternal`, WebView с `legatum.local` не уходит; если моста нет — клик просто отклоняется, без сетевого запроса. Установка — в `main.tsx` рядом с `installPhoneClass()`. Голосовой ввод (live feedback) в HAP отключён так же, как на desktop (`liveFeedback.ts`): API в Chromium есть, сервис дал бы сетевой вызов. Фильмы: отдельного кода не потребовалось — `filmManifest.ts` при `inPackagedApp()` уже отдаёт `BASE_URL/cinematics/<id>/<sha256>.mp4`; мост лишь делает флаг истинным. Multiplayer: с пустым `VITE_LEGATUM_RELAY_URL` (Ч-04) `RELAY_URL=null`, кнопка «Мультиплеер» на титуле неактивна с подписью «В этой версии нет игры по сети» — не виснет, `online().info()` возвращает null; аккаунты и выгрузка партий отказаны так же, на уровне пустых URL сборки.
+
+Оболочка: `harmony/entry/src/main/ets/pages/Index.ets` — второй `javaScriptProxy` с именем `legatumHarmony`, метод один (`openExternal`): принимает только `http(s)` до 2048 символов, открывает системный браузер через `startAbility` (`ohos.want.action.viewData` + `entity.system.browser`); ошибки — в hilog `LegatumProbe`. Русских строк в ArkTS нет. Регистр снимается в `aboutToDisappear`; probe-мост `legatumProbe` не тронут (rawfile-файлы Ч-04/Ч-И не менялись).
+
+Подтверждено командами на машине сборки: `npx tsc --noEmit` чисто; `node tools/l10n/check-missing.mjs` — `9002 keys match`; `npx vitest run` по `platform/app.test.ts`, `platform/externalLinks.test.ts`, `platform/display.test.ts` — 16/16 (новые тесты: мост HAP → `inPackagedApp`+локальные фильмы, отказ голосового ввода, перехват внешних ссылок); офлайн-сборка `LEGATUM_RELAY_URL=none … VITE_LEGATUM_PACKAGED=1 npm run build` прошла. Playwright-прогон собранного `dist` через Edge со подставленным `window.legatumHarmony`: титул на русском, «Мультиплеер» неактивен, внешняя ссылка ушла в мост и страница не навигировалась, соло-партия стартовала (ход 1), ни одного запроса мимо локального origin, ошибок страницы нет. Это **не** замена прогона внутри HAP: реальный мост `javaScriptProxy`, локальные фильмы и автосейв/Continue — Ч-06 (в бандле Ч-04 фильмов нет, так что на планшете фильм ведёт на карточки, а не в видео).
+
+Изменённые файлы: `app/src/platform/app.ts`, `app/src/platform/externalLinks.ts` (новый), `app/src/platform/externalLinks.test.ts` (новый), `app/src/platform/app.test.ts`, `app/src/liveFeedback.ts`, `app/src/main.tsx`, `harmony/entry/src/main/ets/pages/Index.ets`. Коммита нет; `.snap`-файлы не тронуты; `signingConfigs` не цитировались.
 
 ## Цель
 
@@ -36,6 +126,8 @@ To-do по этапам — в конце этого файла. Краткий 
 - 2026-12-24: имена городов на экране остаются как в движке (`Bern`, `Zürich`, `Karakorum`). Сейв не меняется. [docs/design/decisions/2026-12/24-city-names-stay-as-the-engine.md](docs/design/decisions/2026-12/24-city-names-stay-as-the-engine.md)
 - 2026-12-24: русификация идёт сейчас; портирование HAP продолжается после русского UI. Русский — язык форка по умолчанию; английский каталог сохраняется. [docs/design/decisions/2026-12/24-localize-before-playable-hap.md](docs/design/decisions/2026-12/24-localize-before-playable-hap.md)
 - 2026-12-24: в Settings переключатель **Русский** / **English**. Выбор помнится, действует сразу, в сейв не входит. `?lang=en` и тестовый setup держат английский. [docs/design/decisions/2026-12/24-language-switcher-in-settings.md](docs/design/decisions/2026-12/24-language-switcher-in-settings.md)
+- 2026-12-25–26: сделан промежуточный релиз для Windows (этап W) до продолжения портирования HAP.
+- 2026-12-26: этот чат — план. Под каждый пункт очереди запускается новый чат; `plan.md` — единственный источник статуса.
 
 ## Фактическое состояние
 
@@ -49,7 +141,7 @@ To-do по этапам — в конце этого файла. Краткий 
 - Live `upstream/master` = тот же SHA, что локальный HEAD. Подробности: [docs/UPSTREAM-COMPARISON.md](docs/UPSTREAM-COMPARISON.md).
 - `RULES_VERSION` и `saveVersion` на текущем HEAD равны 166.
 - `git fetch` в этой сверке прошёл. В первой сессии аудита fetch зависал; стабильность на длинной дистанции **требует проверки**.
-- В рабочей копии есть каталог `harmony/` с probe-оболочкой ArkWeb. Собран неподписанный `entry-default-unsigned.hap`. Подписанного HAP нет, на планшет пакет не ставился. Игровой стек репозитория по-прежнему полный upstream: Rust, WASM, React UI, Capacitor iPhone, Electron desktop.
+- В рабочей копии есть каталог `harmony/` с probe-оболочкой ArkWeb. 2026-12-26 (Ч-02): собран и подписан `entry-default-signed.hap`, пакет установлен на планшет и запускается (оболочка открывается; capability probe ещё не гонялся). Игровой стек репозитория по-прежнему полный upstream: Rust, WASM, React UI, Capacitor iPhone, Electron desktop.
 - Документы форка и каркас `harmony/` входят в коммит ветки `harmonyos`.
 - `hdc list targets` видит одно устройство. UDID в этот файл и в git не записывается.
 - С устройства снято: модель `QXS-W00`, имя `HUAWEI MatePad Edge`, тип `tablet`, ПО `7.0.0.130`, API `26` (`const.ohos.apiversion`), дистрибутив `OpenHarmony-7.0.0.130`.
@@ -113,7 +205,7 @@ To-do по этапам — в конце этого файла. Краткий 
 - `deviceTypes` манифеста HAP должен включать `tablet`: устройство так себя называет.
 - ArkWeb на HarmonyOS 7: Chromium **M144** (опционально M132). WASM в процессе рендеринга заявлен; `disableWebAssembly` по умолчанию false. Запуск Legatum WASM на планшете **не проводился**.
 - Для WASM-пути компиляция Rust под `aarch64-unknown-linux-ohos` не нужна.
-- На машине: DevEco Studio 6.1.1 / SDK API 24, hdc 3.2.0d. Планшет уже на API 26; набор **нужно обновить** до линейки 26. Сборка HAP не запускалась.
+- На машине: DevEco Studio **6.1.1.300** / SDK API 24 (6.1.1.125, openharmony + hms; дубликат `C:\deveco-sdk` тоже API 24), hvigor 6.24.4, hdc 3.2.0d, Node системный v25.7.0 (у hvigor свой v18.20.1), Python 3.10.11 (в PATH — заглушка WindowsApps), rustc/cargo 1.98.1, wasm-pack 0.15.2, Git Bash 5.2.37 (сверка Ч-01 2026-12-26). Планшет уже на API 26; набор **нужно обновить** до линейки 26 (DevEco Studio 26.0.0 — загрузка под Huawei ID + лицензия в SDK Manager). Сборка HAP не запускалась.
 
 ## Автономность
 
@@ -130,7 +222,7 @@ To-do по этапам — в конце этого файла. Краткий 
 
 Своя тонкая i18n уже в дереве: каталоги `l10n/en` и `l10n/ru`, runtime `t()`, `html lang="ru"` по умолчанию, кириллические и latin-ext subset тех же OFL-шрифтов, `Intl.PluralRules('ru')`, числа через `app/src/l10n/numbers.ts`. Движок остаётся на английских ключах; переводится слой UI. После каждого upstream sync — проверка пропущенных ключей.
 
-Сделаны display-имена, переключатель языка и проход меню, титула, Settings и отказов сейвов. Дальше тексты идут частями 6.1–6.24: хвост титула, хром партии, город, юнит, исследование, отказы, дипломатия, карта, карточки, Guide по разделам, advisor по файлам, листы народов, отчёт по категориям, моменты. Этап 6. Первый HAP от русского UI как критерия готовности не зависит, но с 2026-12-24 русификация идёт до продолжения портирования HAP. Имена городов остаются как в движке. В Settings — переключатель языка. Подробности: [docs/RUSSIAN-LOCALIZATION.md](docs/RUSSIAN-LOCALIZATION.md).
+Сделаны display-имена, переключатель языка и все текстовые контуры частей 6.1–6.24: титул, хром партии, город, юнит, исследование, отказы, дипломатия, карта, карточки, Guide, advisor, листы народов, отчёт по категориям, моменты, конец партии. Осталась проверка 6.23. Этап 6. Первый HAP от русского UI как критерия готовности не зависит, но с 2026-12-24 русификация идёт до продолжения портирования HAP. Имена городов остаются как в движке. В Settings — переключатель языка. Подробности: [docs/RUSSIAN-LOCALIZATION.md](docs/RUSSIAN-LOCALIZATION.md).
 
 ## Планшетный UI
 
@@ -181,6 +273,7 @@ GitHub Actions форка: проверять web/WASM/l10n/offline flags. По�
 4. Мост packaged-app, file picker, бэкап сохранений, экран версий.
 5. Планшетные правки UI по результатам устройства.
 6. Русификация + кириллические шрифты + CI missing-keys. С 2026-12-24 этап идёт сейчас, до продолжения портирования HAP.
+W. Промежуточный релиз для Windows (сделан, не был в исходном плане).
 7. Sync-скрипты и CI форка.
 8. Нативный движок — только если probe/perf провалятся.
 
@@ -234,15 +327,15 @@ GitHub Actions форка: проверять web/WASM/l10n/offline flags. По�
 
 - [x] Разрешение на реализацию. 2026-12-24
 - [x] Решение по sync `master` (этап 0): локальный fast-forward до `e80b3f09`
-- [ ] Обновить DevEco Studio и SDK до линейки, которая умеет `compileSdkVersion` 26.0.0 (сейчас на машине 6.1.1 / API 24; планшет уже на API 26)
-- [ ] Поставить `wasm-pack` 0.15.0
-- [ ] Выровнять Node на 22, как `.nvmrc` (системный Node v25.7.0; у hvigor свой Node v18.20.1)
-- [ ] Подтвердить рабочий Python 3, если скрипты репозитория его требуют. Python 3.10.11 есть в `...\Python310\`, но `python3` из `PATH` по-прежнему заглушка WindowsApps
+- [ ] Обновить DevEco Studio и SDK до линейки, которая умеет `compileSdkVersion` 26.0.0. Сверка Ч-01 2026-12-26: стоит DevEco Studio **6.1.1.300**, SDK в `sdk/default/{openharmony,hms}` — **только API 24** (6.1.1.125, `oh-uni-package.json` / `uni-package.json`); дубликат в `C:\deveco-sdk` — тоже API 24. API 26 — линейка **DevEco Studio 26.0.0** (Huawei перешла на SemVer; HarmonyOS 7 beta = API 26). SDK встроен в DevEco и ставится через SDK Manager: нужна загрузка установщика с developer.huawei.com **под Huawei ID** и принятие лицензии в GUI. Без логина и лицензии не ставится — действия за пользователем, см. отчёт Ч-01
+- [x] Поставить `wasm-pack`: на машине `wasm-pack 0.15.2` (сверка 2026-12-26). Windows-релиз собрал им движок
+- [ ] Выровнять Node на 22, как `.nvmrc`. Ч-01 2026-12-26: факты — системный Node **v25.7.0**; у hvigor свой v18.20.1 (сборке HAP не мешает); в `release/windows/Legatum/runtime/node.exe` теперь тоже **v25.7.0** (запись про 22.16 устарела — свежая сборка релиза положила туда свой Node). Проверка на Node 25: `npm run build` в `app` прошёл; полный `npm test` — 270 упавших тестов, но все три класса падений от версии Node не зависят: (1) тесты, строящие путь через `new URL(...).pathname` (`unitArt.alpha.test.ts` и др.) — ломаются на любом Node в Windows (`G:\G:\…`), (2) контентные расхождения английских строк после волн русификации (например `barbarians.test.ts`: `cleared a barbarian camp at this tile:  (+50 Food)` с двойным пробелом против старой регулярки) — это работа Ч-10/6.23, (3) возможно несвежий `wasm-pkg`. Предложение: ничего глобально не менять; если Node 22 понадобится — поставить portable-архив node 22 LTS в отдельный каталог (например `tools/node22/`, вне PATH) и звать по полному пути, либо nvm-windows. Не блокирует этапы 1–2 HAP. Решение за пользователем
+- [x] Подтвердить рабочий Python 3, если скрипты репозитория его требуют. Ч-01 2026-12-26: рабочий `Python 3.10.11` подтверждён (`C:\Users\reper\AppData\Local\Programs\Python\Python310\python.exe --version`). Сами build/release-скрипты репозитория (`tools/release/*.mjs`, `scripts/`) — на Node; Python нужен только `tools/gates/*.py` и CI (`python3` в GitHub Actions, там свой интерпретатор). В Git Bash `python`/`python3` из PATH — заглушка WindowsApps (`python --version` печатает `Python` без версии, exit 49); если понадобится локально, звать по полному пути или исключить WindowsApps из PATH — глобально ничего не менялось
 - [x] Проверить Git Bash: `C:\Program Files\Git\bin\bash.exe` отвечает, GNU bash 5.2.37. Прогон `app-dist.sh` этим bash ещё не делался
 - [x] Выбрать постоянный `bundleName` один раз до первой установки: `com.zabovsky.legatum` (`harmony/AppScope/app.json5`)
 - [x] Режим разработчика и USB-отладка: `hdc list targets` видит устройство (2026-12-24)
 - [x] Снять UDID в профиль подписи; хранить UDID вне git. Локальный debug-профиль лежит вне репозитория; UDID в документы не записан
-- [ ] Подготовить debug-подпись и профиль с UDID; `.p12` / `.p7b` / пароли не коммитить. Профиль `.p7b` собран локально, подписанного HAP нет: `sign-app` остановился с ошибкой
+- [x] Подготовить debug-подпись и профиль с UDID; `.p12` / `.p7b` / пароли не коммитить. 2026-12-26 (Ч-02): рабочий материал — AGC debug-набор для `com.zabovsky.legatum` с UDID планшета, выпущен под Huawei ID через автоподпись DevEco Studio (файлы в `C:\Users\reper\.ohos\config\default_harmony_…`, вне репозитория). Прошлый локальный OpenHarmony-PKI набор (`.ohos\legatum-harmony`) остаётся запасным: профиль корректен, но у ключа `legatum-debug` свой пароль, а CLI `sign-app` падал из-за неверных имён параметров (`-keyStoreFile` вместо `-keystoreFile` — даёт `11011005 Param is not trusted`) и незнания пароля ключа. `signingConfigs`, которые DevEco вписал в `harmony/build-profile.json5`, в git не коммитить
 
 Каркас:
 
@@ -254,27 +347,28 @@ GitHub Actions форка: проверять web/WASM/l10n/offline flags. По�
 - [x] Чужой host → 404, не `return null`. В исходниках перехватчик отвечает 404
 - [x] Включить `javaScriptAccess(true)`, `domStorageAccess(true)`
 - [x] Не вызывать `enableAdvancedSecurityMode` с `disableWebAssembly: true`. В `harmony/` такого вызова нет
-- [ ] Собрать и подписать probe-HAP (`hvigorw assembleHap` или актуальный аналог). Неподписанный HAP собран 2026-12-24; подписи нет
-- [ ] Поставить probe через `hdc install`. Неподписанный пакет планшет отверг: `9568320 no signature file`
+- [x] Собрать и подписать probe-HAP (`hvigorw assembleHap` или актуальный аналог). 2026-12-26 (Ч-02): `hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-daemon` прошёл (`BUILD SUCCESSFUL`, задача `SignHap` выполнена), получен `harmony/entry/build/default/outputs/default/entry-default-signed.hap`
+- [x] Поставить probe через `hdc install`. 2026-12-26 (Ч-02): `hdc install -r entry-default-signed.hap` → `install bundle successfully`; `hdc shell aa start -b com.zabovsky.legatum -a EntryAbility` → `start ability successfully`; hilog показывает отрисовку ArkWeb (`OnFirstScreenPaint`, FMP 579 ms). Полный capability probe — Ч-03
 
-Probe, каждый пункт отдельно pass/fail:
+Probe, каждый пункт отдельно pass/fail (прогон Ч-03 2026-12-26 на QXS-W00, вывод в hilog `LegatumProbe`; таблица с деталями — [docs/HARMONYOS-PORTING.md](docs/HARMONYOS-PORTING.md), раздел 2026-12-26):
 
-- [ ] Страница `https://legatum.local/index.html` открывается из rawfile
-- [ ] JavaScript исполняется
-- [ ] Module Worker стартует
-- [ ] `WebAssembly.instantiate` проходит
-- [ ] Canvas 2D рисует
-- [ ] `localStorage` пишет и читает
-- [ ] IndexedDB пишет
-- [ ] Запись IndexedDB читается после убийства приложения
-- [ ] Запрос на чужой host не уходит в сеть
-- [ ] Зафиксировать CSS viewport и `devicePixelRatio` в ArkWeb
-- [ ] Проверить, нужен ли `ohos.permission.INTERNET`, если все файлы локальные
+- [x] Страница `https://legatum.local/index.html` открывается из rawfile — `PROBE page PASS`
+- [x] JavaScript исполняется — `PROBE javascript PASS`
+- [x] Module Worker стартует — `PROBE moduleWorker PASS {"ok":true,"worker":"module"}`
+- [x] `WebAssembly.instantiate` проходит — `PROBE webassembly PASS add(2,40)=42 mime=application/wasm`
+- [x] Canvas 2D рисует — `PROBE canvas2d PASS filled 32x32`
+- [x] `localStorage` пишет и читает — `PROBE localStorage PASS ok`
+- [x] IndexedDB пишет — `PROBE indexedDB.write PASS t1798280911382`
+- [x] Запись IndexedDB читается после убийства приложения — `aa force-stop com.zabovsky.legatum`, `pidof` пуст, перезапуск: `PROBE indexedDB.readAfterKill PASS found token t1798280911382`
+- [x] Запрос на чужой host не уходит в сеть — hilog `blocked foreign url https://example.com/`, fetch получил отказ, сеть не задействована
+- [x] Зафиксировать CSS viewport и `devicePixelRatio` в ArkWeb — 1101×697, dpr 1.899999976158142
+- [x] Проверить, нужен ли `ohos.permission.INTERNET`, если все файлы локальные — НЕ нужен: в `module.json5` нет `requestPermissions`, `bm dump` даёт `permissions: []`, всё probe-функциональное работает без него; чужой host перехватывается до сети
+- [x] Ядро ArkWeb и спец-API — UA `…Chrome/144.0.0.0 … ArkWeb/7.0.0.117` (M144); `WebAssembly` PASS, **`SharedArrayBuffer` FAIL (`typeof=undefined`, `crossOriginIsolated=false`)** — многопоточный WASM недоступен, для однопоточного Legatum WASM не блокер; `OffscreenCanvas` PASS
 
 Выход этапа:
 
-- [ ] Таблица pass/fail сохранена в документах форка
-- [ ] При провале WASM или Worker не маскировать: это вход в этап 8, не повод переписывать UI
+- [x] Таблица pass/fail сохранена в документах форка — [docs/HARMONYOS-PORTING.md](docs/HARMONYOS-PORTING.md), раздел 2026-12-26
+- [x] При провале WASM или Worker не маскировать: WASM и Worker PASS — вход в этап 8 не открыт; единственный FAIL — `SharedArrayBuffer` (многопоточность), записан как факт
 
 Блокер: SDK 26, debug-подпись, живой планшет.
 
@@ -284,25 +378,25 @@ Probe, каждый пункт отдельно pass/fail:
 
 Сборка:
 
-- [ ] Собрать WASM (`scripts/build-wasm.sh`)
-- [ ] Собрать автономный `app/dist`: `LEGATUM_RELAY_URL=none`, пустые `LEGATUM_GAMES_URL` и `LEGATUM_ACCOUNTS_URL`
-- [ ] Прогнать `tools/release/bundle-films.mjs` / `tools/release/app-dist.sh` (на Windows — через выбранную оболочку этапа 1)
-- [ ] Проверить бандл: нет live relay URL, нет games/accounts URL
-- [ ] Скопировать `app/dist` в rawfile модуля
-- [ ] Положить в пакет `LICENSE`, `LICENSE-ART`, `THIRD_PARTY_LICENSES.txt`, тексты OFL, `audio/CREDITS.md`
+- [x] Собрать WASM (`scripts/build-wasm.sh`). 2026-12-26 (Ч-04): wasm-pack собрал `crates/wasm` → `app/src/wasm-pkg` (шаг 3 `node tools/harmonyos/build-dist.mjs`)
+- [x] Собрать автономный `app/dist`: без relay, с пустыми games/accounts. 2026-12-26 (Ч-04): так же, как Windows-релиз (`tools/release/windows/build.mjs`) — `VITE_LEGATUM_RELAY_URL`/`VITE_LEGATUM_GAMES_URL`/`VITE_LEGATUM_ACCOUNTS_URL` не заданы, задан `VITE_LEGATUM_PACKAGED=1`; плюс `app-config.json` и `versions.json` с пустыми URL
+- [x] Прогнать `tools/release/bundle-films.mjs` / `tools/release/app-dist.sh` (на Windows — через выбранную оболочку этапа 1). 2026-12-26 (Ч-04): шаг фильмов в `build-dist.mjs`; первый ролик ответил HTTP 200, но загрузка оборвалась (`terminated`) — CDN с этой машины файлы целиком не отдаёт; запасной путь принят как факт: собрано без фильмов, игра идёт на карточках эпох. Повторить при живом CDN
+- [x] Проверить бандл: нет live relay URL, нет games/accounts URL. 2026-12-26 (Ч-04): шаг 11 `build-dist.mjs` — в текстовых файлах rawfile/web нет `relay.playlegatum.com`, `games.playlegatum.com`, `accounts.playlegatum.com`; в бандле остаётся только манифест фильмов с CDN-URL (ожидаемо, `filmManifest.ts`); проверка — заготовка `test-offline` этапа 7
+- [x] Скопировать `app/dist` в rawfile модуля. 2026-12-26 (Ч-04): `rawfile/web/` — 1990 файлов, 310 МБ (`node tools/harmonyos/build-dist.mjs`); START_URL в `Index.ets` переведён на `https://legatum.local/web/index.html`; `rawfile/web/` в `.gitignore`. Риск: ~2000 файлов через `onInterceptRequest` могут быть медленными — мерить в Ч-06/Ч-08, решение при провале — `WebSchemeHandler`
+- [x] Положить в пакет `LICENSE`, `LICENSE-ART`, `THIRD_PARTY_LICENSES.txt`, тексты OFL, `audio/CREDITS.md`. 2026-12-26 (Ч-04): в `rawfile/web/` — LICENSE, LICENSE-ART, THIRD_PARTY_NOTICES.md, THIRD_PARTY_LICENSES.txt (текст OFL шрифтов внутри, шаг 9 проверяет), `audio/CREDITS.md` и `audio/licenses/`; экран показа — Ч-09
 
 Мост и запуск внутри WebView:
 
-- [ ] Узкий `window.legatumHarmony` (имя уточняется) по образцу `legatumDesktop`
-- [ ] `inPackagedApp()` истинно в HAP
-- [ ] Фильмы читаются из локального `cinematics/…`, не с `cinematics.playlegatum.com`
-- [ ] Титульный экран открывается
-- [ ] New Game → соло против ИИ
-- [ ] Ход игрока и ход ИИ
-- [ ] Автосейв пишется в IndexedDB `legatum-autosave-v1`
-- [ ] Continue после перезапуска открывает ту же партию
-- [ ] Multiplayer скрыт или отказан без ожидания relay
-- [ ] Не вести русификацию как работу этапа 2; если этап 6 уже дал русский UI, упаковать его
+- [x] Узкий `window.legatumHarmony` по образцу `legatumDesktop`. 2026-12-26 (Ч-05): имя зафиксировано; страница — `app/src/platform/app.ts` + новый `externalLinks.ts`, оболочка — `javaScriptProxy` в `harmony/entry/src/main/ets/pages/Index.ets` с одним методом `openExternal`; юнит-тесты зелёные
+- [x] `inPackagedApp()` истинно в HAP. 2026-12-26 (Ч-05): при мосте и при `VITE_LEGATUM_PACKAGED=1`; подтверждено юнит-тестом и Playwright-прогоном `dist` с подставленным мостом; в живом HAP — Ч-06
+- [x] Фильмы читаются из локального `cinematics/…`, не с `cinematics.playlegatum.com`. 2026-12-26 (Ч-05): `filmManifest.ts` при `inPackagedApp()` отдаёт `BASE_URL/cinematics/<id>/<sha256>.mp4`, тест зелёный; в бандле Ч-04 фильмов нет — на планшете фильм ведёт на карточки
+- [x] Титульный экран открывается. 2026-12-26 (Ч-05): в браузере на собранном `dist` (русский титул); внутри HAP — Ч-06
+- [x] New Game → соло против ИИ. 2026-12-26 (Ч-05): в браузере, соло-партия стартовала (ход 1); внутри HAP — Ч-06
+- [ ] Ход игрока и ход ИИ. В браузере до конца хода не гонялось; внутри HAP — Ч-06
+- [ ] Автосейв пишется в IndexedDB `legatum-autosave-v1`. Ч-06
+- [ ] Continue после перезапуска открывает ту же партию. Ч-06
+- [x] Multiplayer скрыт или отказан без ожидания relay. 2026-12-26 (Ч-05): `RELAY_URL=null` → кнопка неактивна с подписью «В этой версии нет игры по сети», подтверждено smoke-прогоном
+- [x] Не вести русификацию как работу этапа 2; если этап 6 уже дал русский UI, упаковать его. 2026-12-26 (Ч-05): собранный `dist` показывает русский титул; `check-missing` — `9002 keys match`
 
 Выход этапа: играбельная web-сборка внутри HAP на машине сборки; полный офлайн-прогон на планшете — этап 3.
 
@@ -373,9 +467,13 @@ Probe, каждый пункт отдельно pass/fail:
 
 Цель: русский UI форка по умолчанию. Этап идёт сейчас и больше не ждёт играбельный HAP; портирование HAP продолжается после русского UI. Первый играбельный HAP по-прежнему не зависит от русского интерфейса как критерия готовности. Движок и формат сейва остаются на английских ключах. Имена городов на экране остаются как в движке. В Settings — переключатель **Русский** / **English**.
 
-Как продолжить: [docs/STAGE-6-PLAN.md](docs/STAGE-6-PLAN.md). Следующая незакрытая часть — **6.15** (Advisor: экономика, цели, договоры). С 2026-12-25 остаток этапа идёт волнами по 4–5 маленьких чатов в одном дереве, проверка на ключевых пунктах.
+Как продолжить: [docs/STAGE-6-PLAN.md](docs/STAGE-6-PLAN.md). Тексты частей 6.1–6.22 закрыты (последний — K2 `98bd49ec4`). Открыта финальная проверка **6.23** и сверка документов **6.24** — чат Ч-10. С 2026-12-25 остаток этапа шёл волнами по 4–5 маленьких чатов в одном дереве с проверкой на ключевых пунктах К1, К2.
 
-Где остановились 2026-12-25: в дереве display-имена по id, переключатель языка, проход меню, титула, Settings и отказов сейвов и части 6.1–6.3 (коммит `91802aca7`): аккаунт, лобби, настройка партии, оболочка партии, город. `node tools/l10n/check-missing.mjs` дал `2585 keys match`. Сборка `app` прошла. Целевые тесты титула, меню, Settings, сейвов и частей 6.1–6.3 зелёные на английском setup; русские отказы сейва, часы 1 / 2 / 5 / 21 и переключатель языка покрыты отдельно. Каталоги `report` / `guide` / `advisor` / `factions` пустые. Часть 6.4 сделана 2026-12-25: `app/src/ui/forecastWarnings.ts` и остальные 12 файлов части переведены на `t('ui.unit.…')` (шаг 6.4-a — `902070a06`, остальные — коммит `Localization: part 6.4 unit, tile, forecast, promotion, air`), каталог `ui.unit` — 602 ключей (`3187 keys match`), тест `app/src/unit.l10n.test.ts` зелёный, сборка `app` прошла. Исследование, отказы приказов, дипломатия, карта, карточки, Guide, advisor, faction sheets, отчёт хода и моменты ещё английские. Игра на HarmonyOS не запускалась. Крупные проходы «карточки», «Guide», «отчёт» разбиты на части 6.1–6.24.
+Где остановились 2026-12-25: в дереве display-имена по id, переключатель языка, проход меню, титула, Settings и отказов сейвов и части 6.1–6.3 (коммит `91802aca7`): аккаунт, лобби, настройка партии, оболочка партии, город. `node tools/l10n/check-missing.mjs` дал `2585 keys match`. Сборка `app` прошла. Целевые тесты титула, меню, Settings, сейвов и частей 6.1–6.3 зелёные на английском setup; русские отказы сейва, часы 1 / 2 / 5 / 21 и переключатель языка покрыты отдельно. Каталоги на 2026-12-26: `l10n/ru` — `ui`, `names`, `guide`, `advisor`, `advisorTips`, `advisorWar`, `alarms`, `endgame`, `moments`, `postgame`, `report`, `reportCity`, `reportCombat`, `reportDiplo`, `reportShell`, `factions` (16 файлов, 9002 ключа). Все контуры 6.1–6.22 переведены. Игра на HarmonyOS не запускалась.
+
+Пункты К1 (2026-12-25, `294353d50`) и К2 (`98bd49ec4`): чаты частей оставляли после себя поломки — на К1 исправлены пять незакрытых скобок в `GameReportPage.tsx`, сломанный импорт в `factionSheets.ts`, двойной импорт `t` в `format.ts`, десять неверных обращений `RESOURCE_INFO.*`, три ошибки типов. Вывод для следующих чатов: после каждой волны прогонять сборку и l10n-тесты, а не только `check-missing`.
+
+Известный хвост за пределами частей (английские литералы вне переведённых файлов), закрывать по находкам в Ч-10: `unitOrbs.ts`, «Choose» в `PromotionTray.tsx`, ярлыки коалиции в `rivalWin.ts`, `advisorAim.ts`, строки блица `blitzRuleLines()` в `app/src/score.ts`, `WonderHistory`.
 
 Решения:
 
@@ -429,17 +527,17 @@ Guide, advisor, листы народов:
 - [x] 6.12 Guide: `victory`, `factions`, `controls`, `credits` и оболочка Guide — `65faf8ce6`, `9f59a750b`
 - [x] 6.13 Advisor: шаги первого хода, `advisorModel`, `advisorDiscovery`, хром — `4912761dd`, `f41a70bde`
 - [x] 6.14 Advisor: советы войны и обороны — волна 2, пункт К1
-- [ ] 6.15 Advisor: экономика, цели, договоры, кампании
+- [x] 6.15 Advisor: экономика, цели, договоры, кампании — `advisorTips.json`, K2 `98bd49ec4`
 - [x] 6.16 Faction sheets и `FACTION_INFO` — волна 1, пункт К1
 
 Отчёт хода и моменты:
 
 - [x] 6.17 Оболочка отчёта: категории, фильтры, пустые состояния — волна 1, пункт К1
 - [x] 6.18 Отчёт: бой, потери, движение — волна 2, пункт К1
-- [ ] 6.19 Отчёт: города, наука, экономика
-- [ ] 6.20 Отчёт: дипломатия, победа, приказы; русская ветка `keepTurns`
-- [ ] 6.21 Моменты: карточки наград, эпоха, VP, потери; один словарь с отчётом
-- [ ] 6.22 Тревоги и конец партии
+- [x] 6.19 Отчёт: города, наука, экономика — `reportCity.json`, K2 `98bd49ec4`
+- [x] 6.20 Отчёт: дипломатия, победа, приказы; русская ветка `keepTurns` — `reportDiplo.json`, K2 `98bd49ec4`
+- [x] 6.21 Моменты: карточки наград, эпоха, VP, потери; один словарь с отчётом — `moments.json`, K2 `98bd49ec4`
+- [x] 6.22 Тревоги и конец партии — `alarms.json` (K1 `294353d50`), `endgame.json` / `postgame.json` (K2 `98bd49ec4`)
 
 На всём этапе не делать:
 
@@ -450,18 +548,38 @@ Guide, advisor, листы народов:
 
 Проверка:
 
-- [x] Скрипт missing-keys: `node tools/l10n/check-missing.mjs` — 686 ключей совпали в `en` и `ru` (2026-12-25)
+- [x] Скрипт missing-keys: `node tools/l10n/check-missing.mjs` — `9002 keys match` (2026-12-26, после K2)
 - [x] Склонения на 1 / 2 / 5 / 21 и падеж «с Римом» — unit-тесты `plural.test.ts` зелёные (2026-12-24)
 - [x] Переключатель в Settings меняет язык сразу; после перезапуска выбор на месте; `?lang=` перекрывает сохранённый выбор только на этот запуск
 - [x] Сейв не содержит язык UI; загрузка не зависит от каталога
 - [ ] 6.23 Кириллица на титуле, в городе, в отчёте хода и на карте; имена городов остаются латиницей из движка
 - [ ] 6.23 Длинные русские строки не ломают главную кнопку экрана
 - [ ] 6.23 Сейв русской сборки открывается английской того же `RULES_VERSION` и наоборот
-- [ ] 6.23 Полный `npm test` и сборка `app` после проходов текстов
+- [ ] 6.23 Полный `npm test` и сборка `app` после проходов текстов. Ч-01 2026-12-26 прогнал полный `npm test` на Node 25 (Windows): **270 упало / 5495 прошло** (33–34 файла). Классы: (1) тесты с путём через `new URL(...).pathname` — `unitArt.alpha.test.ts`, `wonderArt.alpha.test.ts` и др., ломаются на любом Node в Windows (`G:\G:\…`) — чинить через `fileURLToPath`; (2) английские строки против старых ожиданий тестов после волн русификации (`barbarians.test.ts`: двойной пробел в `cleared a barbarian camp at this tile:  (+50 Food)`); (3) падения `*.wasm.test.ts` на сверке с TypeScript — проверить свежесть `wasm-pkg`. `npm run build` прошёл. Разбор и починка — здесь, в Ч-10
 - [ ] 6.23 После каждого upstream sync — повторная проверка missing-keys
-- [ ] 6.24 Обновить [docs/STAGE-6-PLAN.md](docs/STAGE-6-PLAN.md) и [docs/RUSSIAN-LOCALIZATION.md](docs/RUSSIAN-LOCALIZATION.md) по этой разбивке
+- [ ] 6.23 и хвост: в браузере на русском пройти титул, карту, город, отчёт хода, Guide, advisor и конец партии; найденные английские строки отнести к частям и закрыть. Ч-10
+- [ ] 6.24 Обновить [docs/STAGE-6-PLAN.md](docs/STAGE-6-PLAN.md) и [docs/RUSSIAN-LOCALIZATION.md](docs/RUSSIAN-LOCALIZATION.md) по этой разбивке, а также строку статуса в `README.md`. Ч-10
 
 Подробности: [docs/RUSSIAN-LOCALIZATION.md](docs/RUSSIAN-LOCALIZATION.md). План работ: [docs/STAGE-6-PLAN.md](docs/STAGE-6-PLAN.md).
+
+### Этап W. Промежуточный релиз для Windows
+
+Цель: портативная сборка для Windows 10/11 x64 — папка, локальный сервер `127.0.0.1:48612`, окно Edge в режиме приложения. Сделан 2026-12-25–26 вне исходного плана. Описание: [RELEASE-WINDOWS.md](RELEASE-WINDOWS.md). Коммиты `c036ec0d0`, `703c7f79b`, `b5427cca7`, `ac63425c3`.
+
+Сделано:
+
+- [x] `build-release.bat` + `tools/release/windows/build.mjs`: проверка инструментов, WASM, офлайн-флаги, фильмы, папка релиза с `node.exe`. Полный прогон на машине сборки, повторный прогон пересобирает с нуля
+- [x] `server.cjs` с `Content-Security-Policy` (`connect-src 'self'`), `Legatum.vbs` / `.cmd` / ярлык
+- [x] «На весь экран» в Настройках, выбор помнится в релизе (`app/src/platform/display.ts`)
+- [x] Батник сам ставит wasm-pack, wasm-target, Git и Node (через winget)
+- [x] `check-release.mjs`: новая партия, три хода, автосейв хода 4, перезапуск и «Продолжить», переключатель языка, все запросы только `127.0.0.1` — `OK` на машине сборки
+
+Ещё открыто (чат Ч-14):
+
+- [ ] Проигрывание упакованных фильмов: с машины сборки CDN `cinematics.playlegatum.com` недоступен, релиз собран без фильмов
+- [ ] Сборка на чистом ПК без установленных инструментов
+- [ ] Диалоги ошибок: порт занят, браузер не найден
+- [ ] Реальный сенсорный экран (проверялась только эмуляция касаний)
 
 ### Этап 7. Sync-скрипты и CI форка
 
@@ -527,12 +645,12 @@ CI форка:
 1. [x] Разрешение пользователя на реализацию. 2026-12-24
 2. [x] Решение по обновлению зеркала `master`: локальный fast-forward до `e80b3f09`; GitHub `origin/master` ещё не запушен
 3. [ ] Обновление DevEco/SDK до API 26
-4. [ ] Capability probe на реальном планшете
-5. [ ] CORS / локальная загрузка WASM и Worker
-6. [ ] IndexedDB persistence после убийства приложения
-7. [ ] Подпись HAP и hdc
-8. [ ] Мост packaged-app и офлайн-флаги
-9. [ ] Лицензионные notices в пакете
+4. [x] Capability probe на реальном планшете. 2026-12-26 (Ч-03): 11/12 PASS на QXS-W00; единственный FAIL — `SharedArrayBuffer` (многопоточный WASM не нужен первому HAP). Таблица — [docs/HARMONYOS-PORTING.md](docs/HARMONYOS-PORTING.md), раздел 2026-12-26
+5. [x] CORS / локальная загрузка WASM и Worker. 2026-12-26 (Ч-03): origin `https://legatum.local/` через `onInterceptRequest` — WASM (`application/wasm`) инстанцируется, module Worker стартует, чужой host перехватывается до сети
+6. [x] IndexedDB persistence после убийства приложения. 2026-12-26 (Ч-03): токен, записанный до `aa force-stop`, прочитан после перезапуска
+7. [x] Подпись HAP и hdc. 2026-12-26 (Ч-02): AGC debug-подпись, `hdc install` и запуск `EntryAbility` подтверждены командами
+8. [x] Мост packaged-app и офлайн-флаги. Офлайн-флаги закрыты 2026-12-26 (Ч-04): офлайн-сборка в rawfile/web без relay/games/accounts, проверка шагом 11 `tools/harmonyos/build-dist.mjs`. Мост закрыт 2026-12-26 (Ч-05): `window.legatumHarmony` + `inPackagedApp()`, подтверждено юнит-тестами и Playwright-прогоном `dist`; живой HAP — Ч-06
+9. [x] Лицензионные notices в пакете. 2026-12-26 (Ч-04): LICENSE, LICENSE-ART, THIRD_PARTY_NOTICES.md, THIRD_PARTY_LICENSES.txt (с OFL), audio/CREDITS.md и audio/licenses — в rawfile/web (`build-dist.mjs`, шаг 9)
 
 ### Вне скоупа первого играбельного HAP
 

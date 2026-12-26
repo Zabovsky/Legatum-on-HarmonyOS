@@ -2,7 +2,7 @@
 // Web Speech API (SpeechRecognition / webkitSpeechRecognition). Only finalized text transcripts
 // (stamped with turn, ISO timestamp, and optional UI focus) are kept and uploaded with the game
 // archive; raw audio is never captured or uploaded by Legatum.
-import { inDesktopApp } from './platform/app';
+import { inDesktopApp, inHarmonyApp } from './platform/app';
 
 export const MAX_LIVE_FEEDBACK = 2000;
 export const FEEDBACK_TEXT_MAX = 1000;
@@ -80,9 +80,10 @@ export function getSpeechRecognitionCtor(win: unknown = typeof window !== 'undef
 }
 
 /** Live voice feedback needs a browser speech service. The desktop app's Electron has the API but no service behind
- * it (every attempt fails), so the option is not offered there. */
+ * it (every attempt fails), so the option is not offered there; the HarmonyOS app is in the same boat, and its
+ * speech service would be a network call the packaged app must not make. */
 export function speechRecognitionSupported(): boolean {
-  return !inDesktopApp() && getSpeechRecognitionCtor() !== null;
+  return !inDesktopApp() && !inHarmonyApp() && getSpeechRecognitionCtor() !== null;
 }
 
 export function clipFeedbackFocus(focus?: LiveFeedbackFocus): LiveFeedbackFocus | undefined {

@@ -107,17 +107,17 @@ Method 2 Huawei (`setPathAllowingUniversalAccess()` + `file://`) в том же 
 | `javaScriptAccess(true)` | UI | план; JS по умолчанию разрешён, вызов всё равно явный |
 | `domStorageAccess(true)` | localStorage настроек и запасных сейвов | план; по умолчанию в ArkWeb выключено |
 | `metaViewport(true)` | viewport из `app/index.html` | план; на 2-in-1 UA может не содержать `Mobile` |
-| IndexedDB | автосохранения `legatum-autosave-v1` (`app/src/platform/autosaveStore.ts:48`) | **требует проверки** на устройстве |
-| module Worker | WASM-движок (`app/src/wasmWorkerBridge.ts:90-96`) | **требует проверки** |
-| Canvas 2D | карта (`app/src/map/MapCanvas.tsx:366`) | **требует проверки** |
-| `application/wasm` + instantiate | движок | **требует проверки** |
+| IndexedDB | автосохранения `legatum-autosave-v1` (`app/src/platform/autosaveStore.ts:48`) | подтверждено probe 2026-12-26 — см. раздел ниже |
+| module Worker | WASM-движок (`app/src/wasmWorkerBridge.ts:90-96`) | подтверждено probe 2026-12-26 — см. раздел ниже |
+| Canvas 2D | карта (`app/src/map/MapCanvas.tsx:366`) | подтверждено probe 2026-12-26 — см. раздел ниже |
+| `application/wasm` + instantiate | движок | подтверждено probe 2026-12-26 — см. раздел ниже |
 | gzip/распаковка сейвов | compact autosave (`autosaveStore.ts:8-9`) | **требует проверки** |
 | file input / share | экспорт сейва (`app/src/platform/files.ts`) | **требует проверки** |
 | audio/video | звук и фильмы | **требует проверки** |
 
 Capability probe — отдельный пустой HAP до упаковки всей игры. См. [ROADMAP.md](ROADMAP.md) этап 1.
 
-`databaseAccess` — про Web SQL, не про IndexedDB; после ядра M132 атрибут ни на что не влияет. Форум Huawei утверждает поддержку IndexedDB. Persistence после kill приложения **требует проверки**.
+`databaseAccess` — про Web SQL, не про IndexedDB; после ядра M132 атрибут ни на что не влияет. Форум Huawei утверждает поддержку IndexedDB. Persistence после kill приложения **подтверждена** probe 2026-12-26 (см. ниже).
 
 Ядро ArkWeb: не вызывать `enableAdvancedSecurityMode` с `disableWebAssembly: true`. Не включать Secure Shield как условие запуска. Оставить системный evergreen-ядро M144; откат на M132 не планируется, пока probe не покажет обратное.
 
@@ -254,6 +254,27 @@ hdc install -r path\to\legatum-signed.hap
 Личный некоммерческий HAP с notices допустим по тексту лицензий. Публикация в магазине, раздача третьим лицам как продукт и коммерция требуют отдельного разрешения правообладателя. Форк не является официальным Legatum.
 
 `LICENSE-ART` всё ещё упоминает GPL audio; `THIRD_PARTY_NOTICES.md` говорит, что GPL не shipped. Это расхождение upstream, зафиксированное в [AUDIT.md](AUDIT.md); HAP не должен «исправлять» его молчаливым выкидыванием notices.
+
+## Прогон capability probe на QXS-W00 — 2026-12-26 (Ч-03)
+
+Фактический вывод с устройства, не оценка. HAP `com.zabovsky.legatum` 0.1.0-probe (SDK сборки API 24), планшет HUAWEI MatePad Edge `QXS-W00`, HarmonyOS 7.0.0.130, API 26. Probe-страница `harmony/entry/src/main/resources/rawfile/` (index.html + probe.js + worker.js + probe.wasm), origin `https://legatum.local/` через `onInterceptRequest`. Каждая строка выведена и на экран, и в hilog (`PROBE <имя> PASS|FAIL <детали>`, тег `LegatumProbe`, + консоль ArkWeb).
+
+| # | Пункт | Результат | Фактический вывод |
+| --- | --- | --- | --- |
+| 1 | Страница `https://legatum.local/index.html` из rawfile | PASS | `PROBE page PASS https://legatum.local/index.html`; файлы отдаются перехватчиком, origin стабильный |
+| 2 | JavaScript исполняется | PASS | `PROBE javascript PASS probe.js executed` |
+| 3 | Module Worker стартует | PASS | `PROBE moduleWorker PASS {"ok":true,"worker":"module"}` |
+| 4 | `WebAssembly.instantiate` | PASS | `PROBE webassembly PASS add(2,40)=42 mime=application/wasm; charset=utf-8` |
+| 5 | Canvas 2D | PASS | `PROBE canvas2d PASS filled 32x32` (заливка + чтение пикселя) |
+| 6 | `localStorage` пишет/читает | PASS | `PROBE localStorage PASS ok` (при `domStorageAccess(true)`) |
+| 7 | IndexedDB пишет | PASS | `PROBE indexedDB.write PASS t1798280911382` (БД `legatum-probe-v1`) |
+| 8 | IndexedDB читается после убийства приложения | PASS | `aa force-stop com.zabovsky.legatum` (без `-b`; с `-b` даёт `10104002`), `pidof` пуст, повторный запуск: `PROBE indexedDB.readAfterKill PASS found token t1798280911382` — ровно токен, записанный до убийства |
+| 9 | Чужой host не уходит в сеть | PASS | fetch `https://example.com/` перехвачен (hilog `blocked foreign url`), страница получила отказ (`TypeError: Failed to fetch`), сеть не задействована |
+| 10 | CSS viewport и `devicePixelRatio` | зафиксировано | `innerWidth 1101 × innerHeight 697`, `devicePixelRatio 1.899999976158142` (у рендерера ArkWeb `--virtual-pixel-ratio=1.900000`); ширина ≥700 — desktop-layout получится |
+| 11 | `ohos.permission.INTERNET` нужен? | вывод: НЕ нужен | в `module.json5` нет `requestPermissions`; `bm dump` установленного пакета: `permissions: []`. Всё probe-функциональное работает без него; чужой host перехватывается до сети. Добавить только если позже понадобится реальная сеть (relay и т.п.) |
+| 12 | Ядро ArkWeb и спец-API | зафиксировано | UA: `Mozilla/5.0 (Tablet; OpenHarmony 7.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36 ArkWeb/7.0.0.117` — Chromium M144, как ожидалось. `WebAssembly` — есть (PASS). **`SharedArrayBuffer` — FAIL: `typeof=undefined`**, `crossOriginIsolated=false` (COOP/COEP не выставлены перехватчиком) — многопоточный WASM/pthread на этом пути недоступен; Legatum WASM однопоточный, для первого HAP не блокер. `OffscreenCanvas` — PASS (`typeof=function; 2d drawn`) |
+
+Попутно: `favicon.ico` отсутствует в rawfile (hilog `rawfile miss favicon.ico`, 404) — безвредно, учесть при упаковке `app/dist`. Вход в этап 8 (нативный движок) не открыт: WASM и Worker живы.
 
 ## Что этот план не делает
 

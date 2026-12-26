@@ -7,6 +7,15 @@
   function add(name, status, detail) {
     results.push({ name: name, status: status, detail: detail || '' });
     render();
+    var line = 'PROBE ' + name + ' ' + status.toUpperCase() + (detail ? ' ' + detail : '');
+    console.log(line);
+    try {
+      if (window.legatumProbe && window.legatumProbe.report) {
+        window.legatumProbe.report(line);
+      }
+    } catch (err) {
+      console.error(err);
+    }
   }
 
   function render() {
@@ -149,7 +158,7 @@
       } else {
         add('indexedDB.readAfterKill', 'pending', 'no token yet; kill the app and reopen');
       }
-      var token = previous || ('t' + Date.now());
+      var token = 't' + Date.now();
       await idbPut(db, TOKEN_KEY, token);
       var roundtrip = await idbGet(db, TOKEN_KEY);
       add('indexedDB.write', roundtrip === token ? 'pass' : 'fail', String(roundtrip));
@@ -168,6 +177,43 @@
 
     add('cssViewport', 'pass', window.innerWidth + 'x' + window.innerHeight + ' dpr=' + window.devicePixelRatio);
     add('userAgent', 'pass', navigator.userAgent);
+
+    try {
+      var sab = typeof SharedArrayBuffer;
+      var sabDetail = 'typeof=' + sab;
+      if (sab === 'function') {
+        try {
+          new SharedArrayBuffer(8);
+          sabDetail += '; constructed ok; crossOriginIsolated=' + window.crossOriginIsolated;
+        } catch (errC) {
+          sabDetail += '; construct failed: ' + String(errC);
+        }
+      }
+      add('sharedArrayBuffer', sab === 'function' ? 'pass' : 'fail', sabDetail);
+    } catch (err) {
+      add('sharedArrayBuffer', 'fail', String(err));
+    }
+
+    try {
+      var oc = typeof OffscreenCanvas;
+      var ocDetail = 'typeof=' + oc;
+      if (oc === 'function') {
+        try {
+          var off = new OffscreenCanvas(16, 16);
+          var octx = off.getContext('2d');
+          if (!octx) {
+            throw new Error('offscreen getContext(2d) returned null');
+          }
+          octx.fillRect(0, 0, 16, 16);
+          ocDetail += '; 2d drawn';
+        } catch (errC) {
+          ocDetail += '; use failed: ' + String(errC);
+        }
+      }
+      add('offscreenCanvas', oc === 'function' ? 'pass' : 'fail', ocDetail);
+    } catch (err) {
+      add('offscreenCanvas', 'fail', String(err));
+    }
 
     report();
   }

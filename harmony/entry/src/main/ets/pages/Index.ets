@@ -1,15 +1,51 @@
 import { common } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { webview } from '@kit.ArkWeb';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { Want } from '@kit.AbilityKit';
 
 const DOMAIN = 0x0000;
 const TAG = 'LegatumProbe';
 const ORIGIN_HOST = 'legatum.local';
-const START_URL = 'https://legatum.local/index.html';
+// The game's build lives at rawfile/web/ (tools/harmonyos/build-dist.mjs); the probe files stay at rawfile/.
+const START_URL = 'https://legatum.local/web/index.html';
 
 class ProbeBridge {
   report(payload: string): void {
     hilog.info(DOMAIN, TAG, 'PROBE_RESULT %{public}s', payload);
+  }
+}
+
+/**
+ * The game page's bridge (app/src/platform/app.ts, window.legatumHarmony). One narrow method: hand an outside
+ * http(s) URL to the system browser, so a credits or privacy link never navigates the WebView away from
+ * `https://legatum.local`. Everything else the game plays is already inside the package.
+ */
+class HarmonyBridge {
+  private context: common.UIAbilityContext | null = null;
+
+  init(context: common.UIAbilityContext): void {
+    this.context = context;
+  }
+
+  openExternal(url: string): void {
+    if (url.length > 2048 || !(url.startsWith('http://') || url.startsWith('https://'))) {
+      hilog.warn(DOMAIN, TAG, 'openExternal refused %{public}s', url.substring(0, 128));
+      return;
+    }
+    if (this.context === null) {
+      hilog.warn(DOMAIN, TAG, 'openExternal without context');
+      return;
+    }
+    hilog.info(DOMAIN, TAG, 'openExternal %{public}s', url);
+    const want: Want = {
+      action: 'ohos.want.action.viewData',
+      entities: ['entity.system.browser'],
+      uri: url
+    };
+    this.context.startAbility(want).catch((err: BusinessError) => {
+      hilog.warn(DOMAIN, TAG, 'openExternal failed %{public}s', JSON.stringify(err));
+    });
   }
 }
 
@@ -18,11 +54,17 @@ class ProbeBridge {
 struct Index {
   controller: webview.WebviewController = new webview.WebviewController();
   probeBridge: ProbeBridge = new ProbeBridge();
+  harmonyBridge: HarmonyBridge = new HarmonyBridge();
   private resMgr = (getContext(this) as common.UIAbilityContext).resourceManager;
+
+  aboutToAppear(): void {
+    this.harmonyBridge.init(getContext(this) as common.UIAbilityContext);
+  }
 
   aboutToDisappear(): void {
     try {
       this.controller.deleteJavaScriptRegister('legatumProbe');
+      this.controller.deleteJavaScriptRegister('legatumHarmony');
     } catch (err) {
       hilog.warn(DOMAIN, TAG, 'deleteJavaScriptRegister failed: %{public}s', JSON.stringify(err));
     }
@@ -41,6 +83,12 @@ struct Index {
           object: this.probeBridge,
           name: 'legatumProbe',
           methodList: ['report'],
+          controller: this.controller
+        })
+        .javaScriptProxy({
+          object: this.harmonyBridge,
+          name: 'legatumHarmony',
+          methodList: ['openExternal'],
           controller: this.controller
         })
         .onInterceptRequest((event) => {
