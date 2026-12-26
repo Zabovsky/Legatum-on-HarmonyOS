@@ -208,6 +208,23 @@ hdc install -r path\to\legatum-signed.hap
 
 Понижение версии (`bm install -d`) в обычном обновлении не используется.
 
+## Сборка и установка HAP одной командой
+
+**подтверждено прогоном 2026-12-26 (Ч-Б, QXS-W00).**
+
+Одна команда в корне репозитория собирает и ставит игру на планшет:
+
+```bat
+build-harmony.bat            rem собрать, установить через hdc, запустить
+build-harmony.bat /no-install rem только собрать
+```
+
+Логика — в Node-скрипте `tools/harmonyos/build-hap.mjs`, батник — тонкая обёртка (по образцу `build-release.bat`). Шаги: проверка инструментов (node, cargo, wasm-pack, hdc, hvigorw, `harmony/build-profile.json5`) → `hdc list targets` (без планшета установка честно отказывается) → `node tools/harmonyos/build-dist.mjs` (WASM → офлайн `app/dist` → `rawfile/web`) → `hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-daemon` из `harmony/` c требованием строки `BUILD SUCCESSFUL` (при падении — один повтор на гонку) → `hdc install -r entry/build/default/outputs/default/entry-default-signed.hap` относительным путём из `harmony/` → `hdc shell aa start -b com.zabovsky.legatum -a EntryAbility`. Сообщения на русском, любая ошибка останавливает сборку с причиной.
+
+Подтверждённый полный прогон на этой машине (Node 25.7.0, hvigor 6.24.4, DevEco 6.1.1): **378 с** суммарно, из них офлайн-бандл ~290 с, HAP 37 с; `install bundle successfully`, `start ability successfully`, `OnFirstScreenPaint` 1037 мс. `/no-install` — 344 с. Подпись берётся из локального `harmony/build-profile.json5` (AGC debug-набор, не коммитится), секретов в скриптах нет.
+
+Замечание по вызову: путь `hvigorw.bat` содержит пробелы, поэтому из Node он зовётся одной строкой с кавычками (`spawn(\`"…hvigorw.bat" args\`, { shell: true })`) — разрозненные аргументы Node экранирует так, что cmd их не понимает.
+
 ## Нативный fallback
 
 Условия перехода (любое):
