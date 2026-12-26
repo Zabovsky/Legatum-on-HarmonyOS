@@ -15,6 +15,7 @@ import { cardText } from '../../training';
 import { Icon } from '../../ui/index';
 import { LineIcon } from '../kit/lineIcons';
 import { saveGameToFile } from '../shared';
+import { inHarmonyApp } from '../../platform/app';
 import { t } from '../../l10n';
 import { useLanguage } from '../../l10n/useLanguage';
 
@@ -98,7 +99,7 @@ export function Notices({ children }: { children?: ReactNode }) {
       {autosave && <div className="m-fl m-note plate" role="status" data-testid="save-notice">
         <Icon name="ui-alert" size={16} />
         <span className="m-note-text wrap">{t('ui.game.notices.notSavedShort')}</span>
-        <button type="button" className="m-btn m-note-act" onClick={() => { feel.select(); saveGameToFile(); set({ autosaveNotice: false }); }}>{t('ui.save.saveToFile')}</button>
+        {!inHarmonyApp() && <button type="button" className="m-btn m-note-act" onClick={() => { feel.select(); saveGameToFile(); set({ autosaveNotice: false }); }}>{t('ui.save.saveToFile')}</button>}
         <Close label={t('ui.game.common.dismiss')} onClose={() => set({ autosaveNotice: false })} />
       </div>}
       {pinging && <div className="m-fl m-note" role="status" data-testid="ping-hint">

@@ -192,6 +192,7 @@
   },
   "menu": {
     "saveToFile": "Save to file…",
+    "saveGame": "Save game",
     "saveToFilePhone": "Save to file",
     "loadFromFile": "Load from file…",
     "loadFromFilePhone": "Load from file",
@@ -215,6 +216,8 @@
     "leave": "Leave the game",
     "leaveSub": "Frees your seat",
     "exit": "Exit to title",
+    "exitApp": "Quit Legatum",
+    "exitAppConfirm": "Quit the game? Progress up to this turn is kept in the autosave.",
     "advanced": "Advanced",
     "exportHistory": "Export game history",
     "onlinePlayer": "Online player",

@@ -8,6 +8,7 @@ import { accountRow, keptLine } from '../mobile/sheets/menuRows';
 import { accountsEnabled, getCampaignOwner, useAccount } from '../platform/accounts';
 import { shownSync } from '../platform/accountFlow';
 import { loadFromFile, saveToFile } from '../platform/files';
+import { harmonyBridge, inHarmonyApp } from '../platform/app';
 import { checkSaveText } from '../platform/saveLimits';
 import { hostedRoomId } from '../net/hosting';
 import { listedRoomName } from '../net/roomName';
@@ -108,6 +109,10 @@ export function GameMenu() {
   const liveFeedbackEnabled = useGame((s) => s.liveFeedbackEnabled);
   const setLiveFeedbackEnabled = useGame((s) => s.setLiveFeedbackEnabled);
   const inOnlineGame = useGame((s) => s.client?.kind === 'remote' || s.net !== null);
+  // In the HarmonyOS app a file save is a system download (the shell's Downloads sheet opens over the game); the
+  // game keeps saves in its own storage instead, and the native file bridge is stage 4 (plan.md Ч-09).
+  const harmony = inHarmonyApp();
+  const saveNow = useGame((s) => s.saveNow);
   useActivePlayClock();
   useEffect(() => {
     if (!open) return;
@@ -150,15 +155,21 @@ export function GameMenu() {
         <div className="menu-pop" id="game-menu">
           {kind !== 'remote' && (
             <>
-              <button onClick={() => (saveGameToFile(), setOpen(false))}>{t('ui.menu.saveToFile')}</button>
-              <button
-                onClick={() => {
-                  setOpen(false);
-                  pickSaveFile((save) => loadSave(save, true), (m) => set({ error: currentGameUnchanged(m) }));
-                }}
-              >
-                {t('ui.menu.loadFromFile')}
-              </button>
+              {harmony ? (
+                <button onClick={() => (saveNow(), setOpen(false))}>{t('ui.menu.saveGame')}</button>
+              ) : (
+                <>
+                  <button onClick={() => (saveGameToFile(), setOpen(false))}>{t('ui.menu.saveToFile')}</button>
+                  <button
+                    onClick={() => {
+                      setOpen(false);
+                      pickSaveFile((save) => loadSave(save, true), (m) => set({ error: currentGameUnchanged(m) }));
+                    }}
+                  >
+                    {t('ui.menu.loadFromFile')}
+                  </button>
+                </>
+              )}
               {/* Going back is for games on this screen only: an online game's host would rewind everyone. */}
               {kind === 'wasm' && turn !== undefined && turn > 1 &&
                 <button onClick={() => (setOpen(false), setEarlier(true))}>{t('ui.menu.earlier')}</button>}
@@ -200,7 +211,19 @@ export function GameMenu() {
               <button onClick={() => (leaveOnline(), setOpen(false))}>{t('ui.menu.leaveFree')}</button>
             )
           ) : (
-            <button onClick={() => (goto('title'), setOpen(false))}>{t('ui.menu.exit')}</button>
+            <>
+              <button onClick={() => (saveNow(), goto('title'), setOpen(false))}>{t('ui.menu.exit')}</button>
+              {harmony && (
+                <button onClick={() => {
+                  // The autosave runs every turn and saveNow() runs on the way out, so quitting never loses the game.
+                  saveNow();
+                  if (window.confirm(t('ui.menu.exitAppConfirm'))) {
+                    setOpen(false);
+                    harmonyBridge()?.exit?.();
+                  }
+                }}>{t('ui.menu.exitApp')}</button>
+              )}
+            </>
           )}
           <div className="menu-foot">
             {kind !== 'remote'

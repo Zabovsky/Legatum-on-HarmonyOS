@@ -17,9 +17,10 @@ class ProbeBridge {
 }
 
 /**
- * The game page's bridge (app/src/platform/app.ts, window.legatumHarmony). One narrow method: hand an outside
- * http(s) URL to the system browser, so a credits or privacy link never navigates the WebView away from
- * `https://legatum.local`. Everything else the game plays is already inside the package.
+ * The game page's bridge (app/src/platform/app.ts, window.legatumHarmony). Two narrow methods: hand an outside
+ * http(s) URL to the system browser (a credits or privacy link never navigates the WebView away from
+ * `https://legatum.local`), and close the app when the page's menu asks (the autosave is already in IndexedDB).
+ * Everything else the game plays is already inside the package.
  */
 class HarmonyBridge {
   private context: common.UIAbilityContext | null = null;
@@ -45,6 +46,17 @@ class HarmonyBridge {
     };
     this.context.startAbility(want).catch((err: BusinessError) => {
       hilog.warn(DOMAIN, TAG, 'openExternal failed %{public}s', JSON.stringify(err));
+    });
+  }
+
+  exit(): void {
+    if (this.context === null) {
+      hilog.warn(DOMAIN, TAG, 'exit without context');
+      return;
+    }
+    hilog.info(DOMAIN, TAG, 'exit');
+    this.context.terminateSelf().catch((err: BusinessError) => {
+      hilog.warn(DOMAIN, TAG, 'exit failed %{public}s', JSON.stringify(err));
     });
   }
 }
@@ -77,7 +89,10 @@ struct Index {
         .domStorageAccess(true)
         .metaViewport(true)
         .fileAccess(false)
-        .onlineImageAccess(false)
+        // Raster <img> from the intercepted https origin counts as "online": with false the whole terrain
+        // art never loads and New Game hangs on the LOADING plate forever (Ч-16, 2026-12-26). Foreign hosts
+        // are still refused by onInterceptRequest, so no real network is touched.
+        .onlineImageAccess(true)
         .geolocationAccess(false)
         .javaScriptProxy({
           object: this.probeBridge,
@@ -88,8 +103,16 @@ struct Index {
         .javaScriptProxy({
           object: this.harmonyBridge,
           name: 'legatumHarmony',
-          methodList: ['openExternal'],
+          methodList: ['openExternal', 'exit'],
           controller: this.controller
+        })
+        .onConsole((event: OnConsoleEvent) => {
+          if (!event || !event.message) {
+            return true;
+          }
+          const text: string = event.message.getMessage();
+          hilog.info(DOMAIN, TAG, 'console %{public}s', text.length > 1024 ? text.substring(0, 1024) : text);
+          return false;
         })
         .onInterceptRequest((event) => {
           if (!event) {
@@ -106,6 +129,7 @@ struct Index {
 
   private handleIntercept(requestUrl: string): WebResourceResponse {
     const parsed = this.parseLocalPath(requestUrl);
+    hilog.info(DOMAIN, TAG, 'intercept %{public}s', parsed === null ? requestUrl : parsed);
     if (parsed === null) {
       hilog.info(DOMAIN, TAG, 'blocked foreign url %{public}s', requestUrl);
       return this.notFound('foreign host');

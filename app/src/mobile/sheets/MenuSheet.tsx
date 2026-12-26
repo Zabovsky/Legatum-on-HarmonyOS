@@ -1,7 +1,7 @@
 // The menu: the sheet the menu medallion opens (docs/design/phone-native/02-spec.md, section 13). Your people and the
 // turn at its head, then one 52 px row per place to go. Nothing in it is the next action, so it has no filled button;
 // leaving the game is a quiet row at the end. Rows that open a dialog or page put the sheet away first.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { endTurn } from '../../gameOutcome';
 import { leaderPortraitUrl } from '../../brand/ornaments';
 import { calendarLabel, factionName } from '../../data';
@@ -11,6 +11,7 @@ import { hostedRoomId } from '../../net/hosting';
 import { listedRoomName } from '../../net/roomName';
 import { accountsEnabled, getCampaignOwner, useAccount } from '../../platform/accounts';
 import { shownSync } from '../../platform/accountFlow';
+import { harmonyBridge, inHarmonyApp } from '../../platform/app';
 import { exportRetainedHistories } from '../../platform/archive';
 import { listCampaignTurns } from '../../platform/autosaveStore';
 import { currentCampaign, isReadOnlyObserver, useGame } from '../../store';
@@ -108,6 +109,9 @@ export function MenuSheet({ onClose, onDialog }: { onClose: () => void; onDialog
   const owned = getCampaignOwner(currentCampaign()) === session?.account.id;
   const account = accountRow(signedIn, owned, syncState);
   const moreLabel: Record<MoreRowId, string> = { load: t('ui.menu.loadFromFilePhone'), history: t('ui.menu.exportHistory') };
+  // In the HarmonyOS app a file save is a system download over the game (see GameMenu.tsx): the menu keeps the
+  // autosave instead, and the native file bridge is stage 4 (plan.md Ч-09).
+  const harmony = inHarmonyApp();
 
   const row = (id: MenuRowId): ReactNode => {
     switch (id) {
@@ -120,7 +124,9 @@ export function MenuSheet({ onClose, onDialog }: { onClose: () => void; onDialog
       case 'research': return <Row key={id} icon={<Icon name="milestone-six-techs" size={20} />} label={t('ui.menu.research')} onTap={go(() => s().set({ techOpen: true }))} />;
       case 'cities': return <Row key={id} testid="menu-cities" icon={<Icon name="city" size={20} />} label={t('ui.menu.cities')} sub={t('ui.menu.citiesSub')} value={cities} onTap={go(() => s().set({ citiesOpen: true }))} />;
       case 'earlier': return <Row key={id} testid="menu-earlier" icon={line('earlier')} label={t('ui.menu.earlierPhone')} sub={earliest === undefined ? null : earliest === null ? t('ui.earlier.noneYet') : t('ui.earlier.backAsFar', { turn: earliest })} onTap={dialog('earlier')} />;
-      case 'save': return <Row key={id} testid="menu-save" icon={line('save')} label={t('ui.menu.saveToFilePhone')} onTap={go(saveGameToFile)} />;
+      case 'save': return harmony
+        ? <Row key={id} testid="menu-save" icon={line('save')} label={t('ui.menu.saveGame')} onTap={go(() => s().saveNow())} />
+        : <Row key={id} testid="menu-save" icon={line('save')} label={t('ui.menu.saveToFilePhone')} onTap={go(saveGameToFile)} />;
       case 'saveHosted': return <Row key={id} testid="menu-save" icon={line('save')} label={t('ui.menu.saveToFilePhone')} sub={t('ui.menu.saveHostedSub')} onTap={go(() => void saveHostedGameToFile())} />;
       case 'listed': return <li key={id}><div className="m-row" data-testid="menu-listed">
         <span className="m-row-art m-emblem">{line('listed')}</span>
@@ -129,8 +135,8 @@ export function MenuSheet({ onClose, onDialog }: { onClose: () => void; onDialog
       case 'more': return <li key={id} className="m-menu-more" ref={lastMore}>
         <ul className="m-rows">
           <Row icon={line('more')} className="quiet" testid="menu-more" label={t('ui.menu.more')} expanded={moreOpen}
-            sub={moreOpen || !more.length ? null : more.map((m) => moreLabel[m]).join(', ')} onTap={() => setMoreOpen(!moreOpen)} />
-          {moreOpen && more.map((m) => <Row key={m} icon={line(m)} label={moreLabel[m]} testid={`menu-${m}`}
+            sub={moreOpen || !more.length ? null : more.filter((m) => !(harmony && m === 'load')).map((m) => moreLabel[m]).join(', ')} onTap={() => setMoreOpen(!moreOpen)} />
+          {moreOpen && more.filter((m) => !(harmony && m === 'load')).map((m) => <Row key={m} icon={line(m)} label={moreLabel[m]} testid={`menu-${m}`}
             sub={m === 'load' ? t('ui.menu.replacesGame') : t('ui.menu.historySub')}
             onTap={m === 'load'
               ? go(() => pickSaveFile((save) => s().loadSave(save, true), (msg) => s().set({ error: currentGameUnchanged(msg) })))
@@ -138,7 +144,11 @@ export function MenuSheet({ onClose, onDialog }: { onClose: () => void; onDialog
         </ul>
         {moreOpen && (hash || kind === 'remote') && <p className="m-menu-state">{kind === 'remote' && t('ui.menu.onlineGame')}{kind === 'remote' && hash && ' · '}{hash && <span className="mono">{t('ui.menu.checkCode', { hash: hash.slice(0, 10) })}</span>}</p>}
       </li>;
-      case 'exit': return <Row key={id} testid="menu-exit" className="quiet" icon={line('exit')} label={t('ui.menu.exit')} onTap={go(() => s().goto('title'))} />;
+      case 'exit': return <Fragment key={id}>
+        <Row testid="menu-exit" className="quiet" icon={line('exit')} label={t('ui.menu.exit')} onTap={go(() => { s().saveNow(); s().goto('title'); })} />
+        {harmony && <Row testid="menu-exit-app" className="quiet" icon={line('exit')} label={t('ui.menu.exitApp')}
+          onTap={() => { onClose(); s().saveNow(); if (window.confirm(t('ui.menu.exitAppConfirm'))) harmonyBridge()?.exit?.(); }} />}
+      </Fragment>;
       case 'leave': return <Row key={id} testid="menu-leave" className="quiet" icon={line('exit')} label={t('ui.menu.leave')} sub={t('ui.menu.leaveSub')} onTap={go(() => s().leaveOnline())} />;
       case 'end': return <Row key={id} testid="menu-end" className={`quiet${armed ? ' armed' : ''}`} icon={line('exit')}
         label={armed ? t('ui.menu.tapAgainEnd') : t('ui.menu.endEveryone')}

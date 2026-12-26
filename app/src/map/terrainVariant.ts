@@ -46,7 +46,26 @@ export function terrainSpritesReady(): Promise<void> {
 
 /** Load the terrain art; await it before the first map draw. */
 async function loadTerrainSprites(): Promise<void> {
-  await Promise.all([loadGroundArt(), loadTerrainLibrary(), loadMillPieces(), loadMinePieces(), loadQuarryPieces(), loadPasturePieces(), loadSaltpetrePieces(), loadOilPieces(), loadQuartzPieces()]);
+  const t0 = Date.now();
+  const jobs: Array<[string, Promise<unknown>]> = [
+    ['ground', loadGroundArt()],
+    ['library', loadTerrainLibrary()],
+    ['mill', loadMillPieces()],
+    ['mine', loadMinePieces()],
+    ['quarry', loadQuarryPieces()],
+    ['pasture', loadPasturePieces()],
+    ['saltpetre', loadSaltpetrePieces()],
+    ['oil', loadOilPieces()],
+    ['quartz', loadQuartzPieces()],
+  ];
+  for (const [name, p] of jobs) {
+    p.then(
+      () => console.log(`[CH16] terrain ${name} ok +${Date.now() - t0}ms`),
+      () => console.log(`[CH16] terrain ${name} failed +${Date.now() - t0}ms`),
+    );
+  }
+  await Promise.all(jobs.map(([, p]) => p));
+  console.log(`[CH16] terrain all done +${Date.now() - t0}ms`);
   treesLoaded = treesReady();
 }
 

@@ -425,6 +425,9 @@ export interface State {
   rewinds: Rewind[];
 
   goto(screen: Screen): void;
+  /** Writes the autosave now from the current state, without waiting for the per-turn checkpoint (a manual save
+   * inside an installed app, where file saves are refused; files.ts). */
+  saveNow(): void;
   openSetup(mode: SetupMode): void;
   /** Goes to the title's Multiplayer menu. */
   openMultiplayer(menu: 'multi' | 'host'): void;
@@ -2069,6 +2072,11 @@ export const useGame = create<State>((set, get) => {
       }
       set({ screen, ...(screen !== 'game' ? { introSeats: [] } : {}) });
     },
+    saveNow: () => {
+      const client = get().client;
+      const views = get().views;
+      if (client && views) writeAutosave(client, views);
+    },
     openMultiplayer: (titleMenu) => {
       set({ titleMenu });
       get().goto('title');
@@ -2408,16 +2416,21 @@ export const useGame = create<State>((set, get) => {
       const startedAtPhoneWidth = humanCount === 1 && typeof window !== 'undefined' ? phoneWidth() : undefined;
       const archivePlaytest = isAstraPlaytestPage();
       set({ busy: 'Surveying the map…', error: null });
+      const ch16T0 = Date.now();
+      console.log(`[CH16] startGame begin players=${setup.players.length} mapSeed=${String((setup as unknown as { seed?: string }).seed ?? '')}`);
       const tStart = perfNow();
       markGameStart();
       try {
         const client = await createClient();
+        console.log(`[CH16] client ready +${Date.now() - ch16T0}ms worker=${client.usesWorker}`);
         const tMap = perfNow();
         await client.newGame(setup);
         const tMapDone = perfNow();
+        console.log(`[CH16] newGame done +${Date.now() - ch16T0}ms`);
         try { performance.mark('legatum:newgame-done'); } catch { /* no User Timing */ }
         if (archivePlaytest) archivePlaytests.add(client);
         afterLoad(client, startedAtPhoneWidth);
+        console.log(`[CH16] afterLoad done +${Date.now() - ch16T0}ms`);
         const tReady = perfNow();
         // After afterLoad, which starts this game's perf summary from zero.
         if (tMap !== null && tMapDone !== null) recordNewGameMs(tMapDone - tMap);
@@ -2438,6 +2451,7 @@ export const useGame = create<State>((set, get) => {
         campaign = newCampaignId();
         claimNewCampaignIfSignedIn(campaign);
         if (views) writeAutosave(client, views);
+        console.log(`[CH16] autosave write started +${Date.now() - ch16T0}ms`);
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
         markGameStartEnded();

@@ -132,9 +132,12 @@ export function loadWasmPackage(): Promise<WasmModule> {
     const loader = Object.values(pkg)[0];
     if (!loader) throw new Error('Auto-explore needs the WASM package. Run scripts/build-wasm.sh.');
     const t0 = perfNow();
+    console.log('[CH16] wasm package fetch begin');
     const mod = await loader();
+    console.log(`[CH16] wasm package module fetched +${perfNow() !== null && t0 !== null ? Math.round(perfNow()! - t0) : '?'}ms`);
     if (typeof mod.default === 'function') await mod.default();
     const t1 = perfNow();
+    console.log(`[CH16] wasm instantiated +${t1 !== null && t0 !== null ? Math.round(t1 - t0) : '?'}ms`);
     if (t0 !== null && t1 !== null) recordWasmLoadMs(t1 - t0);
     recordWasmResource();
     try { performance.mark('legatum:wasm-ready'); } catch { /* no User Timing */ }
@@ -152,7 +155,8 @@ export async function createWasmClient(): Promise<GameClient> {
   const mod = await loadWasmModule();
   // The native engine answers in milliseconds on the main thread; the Worker runs WebAssembly only.
   const bridge = typeof Worker !== 'undefined' && !nativeEngineAvailable() ? new WasmWorkerBridge() : null;
-  bridge?.ensureStarted();
+  const wOk = bridge?.ensureStarted();
+  console.log(`[CH16] createWasmClient: worker=${bridge ? (wOk ? 'started' : 'failed') : 'none'}`);
   return timedClient(new WasmClient(mod.Game, bridge));
 }
 

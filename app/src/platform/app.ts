@@ -24,6 +24,8 @@ export function inDesktopApp(): boolean {
 export interface HarmonyBridge {
   /** The shell hands an outside http(s) URL to the system browser; the WebView itself never navigates there. */
   openExternal?(url: string): void;
+  /** The shell closes the app (UIAbilityContext.terminateSelf); the autosave is already in IndexedDB when this runs. */
+  exit?(): void;
 }
 
 /** The HarmonyOS app's bridge; absent in every browser and in the other packaged shells. */

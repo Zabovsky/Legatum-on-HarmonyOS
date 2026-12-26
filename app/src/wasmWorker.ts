@@ -166,10 +166,15 @@ const workerSelf = globalThis as unknown as {
 if (typeof workerSelf.document === 'undefined' && typeof workerSelf.postMessage === 'function') {
   // Begin fetching and instantiating WASM immediately on Worker startup so it runs in parallel with main-thread setup.
   let eagerMod: Promise<WorkerWasmModule> | null = (async () => {
+    const t0 = Date.now();
+    console.log('[CH16] worker wasm fetch begin');
     const mod = (await import('./wasm-pkg/legatum.js')) as unknown as WorkerWasmModule;
+    console.log(`[CH16] worker wasm module fetched +${Date.now() - t0}ms`);
     if (typeof mod.default === 'function') await mod.default();
+    console.log(`[CH16] worker wasm instantiated +${Date.now() - t0}ms`);
     return mod;
   })().catch((err) => {
+    console.log(`[CH16] worker wasm failed: ${err instanceof Error ? err.message : String(err)}`);
     eagerMod = null;
     throw err;
   });

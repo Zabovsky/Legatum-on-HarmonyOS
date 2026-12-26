@@ -73,7 +73,11 @@ export function App() {
     // Both are optional: a failed download here must never reach the crash screen; the route's own import retries when it is needed.
     const ignore = () => undefined;
     void terrainSpritesReady().then(() => {
-      (phone ? import('./mobile/pregame/SoloSetup') : import('./screens/LobbyScreen')).catch(ignore);
+      console.log('[CH16] title: terrain ready, prefetching setup screen');
+      (phone ? import('./mobile/pregame/SoloSetup') : import('./screens/LobbyScreen')).then(
+        () => console.log('[CH16] setup screen chunk loaded'),
+        ignore,
+      );
       import('./artWarm').then((m) => m.warmSetupArt()).catch(ignore);
     });
   }, [booted, screen, phone]);
