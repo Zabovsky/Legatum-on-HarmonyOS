@@ -33,6 +33,15 @@ describe('remembered full screen', () => {
     useDisplay.setState({ fullscreen: false });
   });
 
+  it('offers no browser full screen in the HarmonyOS app, whose shell owns the display (Ч-Р2)', async () => {
+    vi.resetModules();
+    const { fullscreenSupported } = await import('./display');
+    vi.stubGlobal('window', { legatumHarmony: {} });
+    expect(fullscreenSupported()).toBe(false);
+    vi.stubGlobal('window', {});
+    vi.resetModules();
+  });
+
   it('setFullscreen keeps the choice for the next launch', async () => {
     await setFullscreen(true);
     expect(localStorage.getItem('legatum.display.fullscreen.v1')).toBe('on');

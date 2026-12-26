@@ -26,6 +26,40 @@ export interface HarmonyBridge {
   openExternal?(url: string): void;
   /** The shell closes the app (UIAbilityContext.terminateSelf); the autosave is already in IndexedDB when this runs. */
   exit?(): void;
+  /** A one-shot JSON blob of device facts (deviceInfo + the primary display), collected by the shell at start. */
+  device?(): string;
+}
+
+/** The device facts the HarmonyOS shell reports through `legatumHarmony.device()`, or null outside the HarmonyOS app. */
+export interface HarmonyDeviceInfo {
+  productModel: string;
+  marketName: string;
+  deviceType: string;
+  sdkApiVersion: number;
+  screenWidth: number;
+  screenHeight: number;
+  densityDPI: number;
+}
+
+let harmonyDeviceCache: HarmonyDeviceInfo | null | undefined;
+
+/** The device the HarmonyOS app runs on (QXS-W00 and friends); null in every browser and the other shells. */
+export function harmonyDevice(): HarmonyDeviceInfo | null {
+  if (harmonyDeviceCache === undefined) {
+    harmonyDeviceCache = null;
+    try {
+      const raw = harmonyBridge()?.device?.();
+      if (raw) {
+        const parsed = JSON.parse(raw) as HarmonyDeviceInfo;
+        if (typeof parsed.productModel === 'string' && typeof parsed.deviceType === 'string') {
+          harmonyDeviceCache = parsed;
+        }
+      }
+    } catch {
+      // Not the HarmonyOS shell, or a shape we don't know: stay null, no adaptation.
+    }
+  }
+  return harmonyDeviceCache;
 }
 
 /** The HarmonyOS app's bridge; absent in every browser and in the other packaged shells. */

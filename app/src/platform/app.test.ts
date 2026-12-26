@@ -47,3 +47,29 @@ it('offers no voice feedback in the HarmonyOS app, whose speech would be a netwo
   vi.stubGlobal('window', { webkitSpeechRecognition: Ctor, legatumHarmony: {} });
   expect(speechRecognitionSupported()).toBe(false);
 });
+
+it('reads the device facts the HarmonyOS shell reports, and stays with them (Ч-Р2)', async () => {
+  vi.resetModules();
+  const { harmonyDevice } = await import('./app');
+  vi.stubGlobal('window', {
+    legatumHarmony: {
+      device: () => JSON.stringify({
+        productModel: 'QXS-W00', marketName: 'HUAWEI MatePad Edge', deviceType: 'tablet',
+        sdkApiVersion: 26, screenWidth: 3120, screenHeight: 2080, densityDPI: 480
+      })
+    }
+  });
+  expect(harmonyDevice()?.deviceType).toBe('tablet');
+  expect(harmonyDevice()?.productModel).toBe('QXS-W00');
+});
+
+it('has no device facts outside the HarmonyOS shell, and survives a broken blob', async () => {
+  vi.resetModules();
+  const { harmonyDevice } = await import('./app');
+  vi.stubGlobal('window', {});
+  expect(harmonyDevice()).toBe(null);
+  vi.stubGlobal('window', { legatumHarmony: { device: () => 'not json' } });
+  expect(harmonyDevice()).toBe(null);
+  vi.stubGlobal('window', { legatumHarmony: {} });
+  expect(harmonyDevice()).toBe(null);
+});

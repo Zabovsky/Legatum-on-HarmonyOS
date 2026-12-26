@@ -1,8 +1,10 @@
 import { common } from '@kit.AbilityKit';
+import { deviceInfo } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { webview } from '@kit.ArkWeb';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { Want } from '@kit.AbilityKit';
+import { display } from '@kit.ArkUI';
 
 const DOMAIN = 0x0000;
 const TAG = 'LegatumProbe';
@@ -24,9 +26,32 @@ class ProbeBridge {
  */
 class HarmonyBridge {
   private context: common.UIAbilityContext | null = null;
+  private deviceJson: string = '{}';
 
   init(context: common.UIAbilityContext): void {
     this.context = context;
+    try {
+      const d = display.getDefaultDisplaySync();
+      // One JSON blob, read once by the page (app/src/platform/app.ts, harmonyDevice()) so the UI can
+      // adapt to this tablet without hardcoding anything outside the HarmonyOS app.
+      const info: Record<string, string | number> = {
+        'productModel': deviceInfo.productModel,
+        'marketName': deviceInfo.marketName,
+        'deviceType': deviceInfo.deviceType,
+        'sdkApiVersion': deviceInfo.sdkApiVersion,
+        'screenWidth': d.width,
+        'screenHeight': d.height,
+        'densityDPI': d.densityDPI
+      };
+      this.deviceJson = JSON.stringify(info);
+    } catch (err) {
+      hilog.warn(DOMAIN, TAG, 'device() collect failed: %{public}s', JSON.stringify(err));
+    }
+    hilog.info(DOMAIN, TAG, 'device %{public}s', this.deviceJson);
+  }
+
+  device(): string {
+    return this.deviceJson;
   }
 
   openExternal(url: string): void {
@@ -103,7 +128,7 @@ struct Index {
         .javaScriptProxy({
           object: this.harmonyBridge,
           name: 'legatumHarmony',
-          methodList: ['openExternal', 'exit'],
+          methodList: ['openExternal', 'exit', 'device'],
           controller: this.controller
         })
         .onConsole((event: OnConsoleEvent) => {

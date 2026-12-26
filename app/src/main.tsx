@@ -21,6 +21,7 @@ import { terrainSpritesReady } from './map/terrainVariant';
 import { loadWasmModule, wasmAvailable } from './wasmClient';
 import { CrashCard, RootErrorBoundary, installGlobalErrorHandlers } from './ui/CrashScreen';
 import { installPhoneClass } from './platform/phone';
+import { inHarmonyApp } from './platform/app';
 import { installExternalLinks } from './platform/externalLinks';
 import './mobile/pregame/beforeMap.css';
 
@@ -30,6 +31,17 @@ initLanguage();
 installPhoneClass();
 // In the HarmonyOS app, clicks on outside links go to the system browser, never the WebView (externalLinks.ts).
 installExternalLinks();
+// The HarmonyOS shell reports the device (Ч-Р2, harmonyDevice()): mark <html class="legatum-harmony"> so point CSS
+// can target the tablet-in-HAP path without touching the website or the other shells, and log the actual CSS
+// viewport and devicePixelRatio at start and on every resize (the console reaches hilog through the shell).
+if (inHarmonyApp()) {
+  document.documentElement.classList.add('legatum-harmony');
+  const logViewport = () => {
+    console.log(`[CH-R2] viewport ${window.innerWidth}x${window.innerHeight} dpr ${window.devicePixelRatio}`);
+  };
+  logViewport();
+  window.addEventListener('resize', logViewport);
+}
 // First, so an error anywhere below is logged and a fatal one reaches the crash card, not a blank page.
 installGlobalErrorHandlers();
 // Counts the previous visit if it closed while still loading, for the next uploaded game (loadTelemetry.ts).

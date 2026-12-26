@@ -7,7 +7,7 @@
 // Install uses the browser's own prompt (`beforeinstallprompt`), which fires once at load on browsers that
 // can install the site from its manifest (public/manifest.webmanifest); it is kept here until Settings asks.
 import { create } from 'zustand';
-import { inPackagedApp } from './app';
+import { inHarmonyApp, inPackagedApp } from './app';
 import { safeGetItem, safeSetItem } from './storage';
 
 interface InstallPromptEvent extends Event { prompt(): Promise<unknown>; userChoice?: Promise<{ outcome: 'accepted' | 'dismissed' }> }
@@ -17,6 +17,9 @@ const keyboard = (): KeyboardLock | undefined => (typeof navigator === 'undefine
 
 /** True where full screen can be offered: the page may go full screen and Esc can be kept for the game. */
 export function fullscreenSupported(): boolean {
+  // The HarmonyOS shell already runs the game full screen (Ч-Р2, immersive window). ArkWeb's browser
+  // Fullscreen API does not fill the display there and blanks the game, so the Settings row never shows.
+  if (inHarmonyApp()) return false;
   return typeof document !== 'undefined' && document.fullscreenEnabled === true && typeof keyboard()?.lock === 'function';
 }
 
