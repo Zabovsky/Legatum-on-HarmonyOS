@@ -27,6 +27,7 @@ import { OpenGamesList } from '../ui/OpenGamesList';
 import { MIN_SEATS } from '../lobby';
 import { MAX_PLAYERS } from '../gameSetup';
 import { touchHaptic } from '../feel/haptics';
+import { harmonyBridge, inHarmonyApp } from '../platform/app';
 import { slowEngineNotice, useEngineRunsSlow } from '../platform/slowEngine';
 import { formatDateTime } from '../l10n/numbers';
 import { t } from '../l10n';
@@ -379,6 +380,13 @@ function MainMenu({ phone, onMultiplayer, onHostSave }: { phone: boolean; onMult
         </button>
         <button className="btn big quiet" onClick={openGuide}>{t('ui.title.howToPlay')}</button>
         {!phone && <Settings />}
+        {/* The HarmonyOS app has no window close control, so the title offers the same quit the in-game menu does
+          (ui/GameMenu.tsx): confirm first, then the shell closes (platform/app.ts). Nowhere else. */}
+        {!phone && inHarmonyApp() && (
+          <button className="btn big quiet" data-testid="title-quit" onClick={() => {
+            if (window.confirm(t('ui.menu.exitAppConfirm'))) harmonyBridge()?.exit?.();
+          }}>{t('ui.menu.exitApp')}</button>
+        )}
       </div>
       {uploadsGames() && !isAstraPlaytestPage() && (
         <p className="title-hosted-note title-upload-note">

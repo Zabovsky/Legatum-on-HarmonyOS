@@ -12,6 +12,7 @@ import { loadFromFile } from '../platform/files';
 import { listAutosaves, resetAutosaveStoreForTests, writeAutosave } from '../platform/autosaveStore';
 import { resetAccountStateForTest, setAccountsUrlForTest } from '../platform/accounts';
 import * as gameUpload from '../platform/gameUpload';
+import type { HarmonyBridge } from '../platform/app';
 
 vi.mock('./TitleArt', () => ({ TitleArt: () => null }));
 vi.mock('../platform/files', async (orig) => ({ ...(await orig<typeof import('../platform/files')>()), loadFromFile: vi.fn() }));
@@ -338,4 +339,27 @@ it.each([
     setAccountsUrlForTest(null);
     resetAccountStateForTest();
   }
+});
+
+// The HarmonyOS app has no window control to close it, so the title offers the same quit the in-game menu does;
+// everywhere else there is already a way out, so the button is HAP-only (plan.md Ч-Р5).
+it('offers Quit on the title in the HarmonyOS app and closes through the bridge, but never outside it', async () => {
+  const exit = vi.fn();
+  const harmony: HarmonyBridge = { exit };
+  vi.stubGlobal('legatumHarmony', harmony);
+  vi.stubGlobal('confirm', vi.fn(() => true));
+  await show(<TitleScreen />);
+  const quit = () => host.querySelector('[data-testid="title-quit"]') as HTMLButtonElement | null;
+  expect(quit()).not.toBeNull();
+  await press(quit()!);
+  expect(exit).toHaveBeenCalledTimes(1);
+  // Declining the question changes nothing.
+  vi.mocked(confirm).mockReturnValue(false);
+  await press(quit()!);
+  expect(exit).toHaveBeenCalledTimes(1);
+});
+
+it('shows no Quit button on the title outside the HarmonyOS app', async () => {
+  await show(<TitleScreen />);
+  expect(host.querySelector('[data-testid="title-quit"]')).toBeNull();
 });
