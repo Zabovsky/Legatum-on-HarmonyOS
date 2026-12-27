@@ -47,6 +47,17 @@
 | Ч-13 | Этап 7, CI форка | «Читай plan.md. Делай пункт Ч-13: CI форка — WASM, web-тесты, офлайн-флаги, missing-keys. Секреты подписи не класть.» | после Ч-12 |
 | Ч-Б | Один батник: собрать HAP и поставить на планшет | «Читай plan.md. Делай пункт Ч-Б: `build-harmony.bat` — WASM → офлайн dist → rawfile → HAP → hdc install → запуск, с русской диагностикой.» | закрыто 2026-12-26: `build-harmony.bat` + `tools/harmonyos/build-hap.mjs` (логика в Node, батник — обёртка, ключ `/no-install`); полный прогон на QXS-W00 — 378 с: BUILD SUCCESSFUL (37 с), `install bundle successfully`, `start ability successfully`, `OnFirstScreenPaint` 1037 мс, процесс жив (`pidof` 59242); раздел в docs/HARMONYOS-PORTING.md «Сборка и установка HAP одной командой»; закрывает `build-hap`+`install-hdc` из этапа 7 |
 | Ч-O | README и описание репозитория на двух языках | «Читай plan.md. Делай пункт Ч-O: README на английском основном, `README.ru.md` на русском, переключатель вверху; честный статус форка; блок поддержки с местом под кошелёк.» | закрыто 2026-12-26: `README.md` переписан на английский, `README.ru.md` — русский, переключатель, лицензия, блок поддержки с заглушкой кошелька; устаревший статус в `docs/README.md` убран; коммита нет |
+| Ч-С | Слияние upstream 2026-12-26 (a7a3dae0c) | «Читай plan.md. Делай пункт Ч-С: слияние upstream `a7a3dae0c` (348 коммитов, RULES_VERSION 169) в кандидата `harmonyos-sync/a7a3dae0c` по плану «План слияния upstream от 2026-12-26» в разделе «Обновления upstream»: развязка 125 конфликтных файлов по группам (структура от master, строки из l10n/ru), врата движка и web. Шаги 5–6 (HAP и локализация) — отдельно, не в этом чате.» | кандидат `harmonyos-sync/a7a3dae0c` в worktree `G:\Prodjekt\legatum-sync-a7a3dae0c`: merge `feddcd9dd`, i18n-контракт `3c6b0d263`, Windows-фиксы `ad6074d14`/`92b8f333a`/`446288fb2`/`77e7a99cb`, перенос перевода чатов Ч-Л1…Ч-Л10 `a60ad6641` (113 файлов, +129 ключей, l10n 9134 ключей match); HAP собран, установлен и запущен на QXS-W00 (97 фильмов, RULES_VERSION 169); tsc 0, fmt/clippy OK; vitest 53 теста красные (l10n-тесты все зелёные; остаток — контентные расхождения/фикстуры/Playwright/dist); в `harmonyos` не слит, не запушено |
+| Ч-Л1 | Перенос перевода: ядро (format, empires, diplomacyTerms, dealDraft, cityProgress, offerStatus, peaceScope) | «Читай plan.md. Делай пункт Ч-Л1: перенос русской локализации (t()) в 7 файлов ядра кандидата `harmonyos-sync/a7a3dae0c` по промпту чата Ч-Л1.» | чат создан 2026-12-26 (Flash low), worktree `G:\Prodjekt\legatum-sync-a7a3dae0c` |
+| Ч-Л2 | Перенос перевода: ядро 2 (buyCity, factionSheets, goalActionModel, lobbyFlow, postgame, quickTrade, raceView, razeLosses, research, rivalWin, settlement, whereToBuild, wonderRace, earlierTurns) | «Читай plan.md. Делай пункт Ч-Л2: перенос русской локализации (t()) в 15 файлов ядра кандидата `harmonyos-sync/a7a3dae0c` по промпту чата Ч-Л2.» | чат создан 2026-12-26 (Flash low) |
+| Ч-Л3 | Перенос перевода: platform, net, celebrate, map (13 файлов) | «Читай plan.md. Делай пункт Ч-Л3: перенос русской локализации (t()) в 13 файлов platform/net/celebrate/map кандидата `harmonyos-sync/a7a3dae0c` по промпту чата Ч-Л3.» | чат создан 2026-12-26 (Flash low) |
+| Ч-Л4 | Перенос перевода: screens и mobile shell (10 файлов) | «Читай plan.md. Делай пункт Ч-Л4: перенос русской локализации (t()) в 10 файлов screens и mobile shell кандидата `harmonyos-sync/a7a3dae0c` по промпту чата Ч-Л4.» | чат создан 2026-12-26 (Flash low) |
+| Ч-Л5 | Перенос перевода: mobile pages, pregame, sheets (17 файлов) | «Читай plan.md. Делай пункт Ч-Л5: перенос русской локализации (t()) в 17 файлов mobile pages/pregame/sheets кандидата `harmonyos-sync/a7a3dae0c` по промпту чата Ч-Л5.» | чат создан 2026-12-26 (Flash low) |
+| Ч-Л6 | Перенос перевода: mobile trays (6 файлов) | «Читай plan.md. Делай пункт Ч-Л6: перенос русской локализации (t()) в 6 файлов mobile/trays кандидата `harmonyos-sync/a7a3dae0c` по промпту чата Ч-Л6.» | чат создан 2026-12-26 (Flash low) |
+| Ч-Л7 | Перенос перевода: ui A–G (14 файлов) | «Читай plan.md. Делай пункт Ч-Л7: перенос русской локализации (t()) в 14 файлов app/src/ui (A–G) кандидата `harmonyos-sync/a7a3dae0c` по промпту чата Ч-Л7.» | чат создан 2026-12-26 (Flash low) |
+| Ч-Л8 | Перенос перевода: ui O–S (11 файлов) | «Читай plan.md. Делай пункт Ч-Л8: перенос русской локализации (t()) в 11 файлов app/src/ui (O–S) кандидата `harmonyos-sync/a7a3dae0c` по промпту чата Ч-Л8.» | чат создан 2026-12-26 (Flash low) |
+| Ч-Л9 | Перенос перевода: ui T–W и advisor/dealQuotes (16 файлов) | «Читай plan.md. Делай пункт Ч-Л9: перенос русской локализации (t()) в 16 файлов app/src/ui (T–W и *.ts) кандидата `harmonyos-sync/a7a3dae0c` по промпту чата Ч-Л9.» | чат создан 2026-12-26 (Flash low) |
+| Ч-Л10 | Перенос перевода: GameMenu, MenuSheet, TitleScreen, store (HarmonyOS-правки) | «Читай plan.md. Делай пункт Ч-Л10: перенос русской локализации (t()) в 4 файла с HarmonyOS-правками кандидата `harmonyos-sync/a7a3dae0c`, сохранив мост/«Выход из игры»/saveNow, по промпту чата Ч-Л10.» | чат создан 2026-12-26 (Flash low) |
 | Ч-14 | Этап W, хвост Windows-релиза | «Читай plan.md. Делай пункт Ч-14: непроверенное из RELEASE-WINDOWS.md — фильмы из CDN, сборка на чистом ПК, диалоги ошибок.» | по желанию |
 | Ч-15 | Этап 8, нативный движок | «Читай plan.md. Делай пункт Ч-15: нативный движок ARM64.» | только при провале WASM |
 
@@ -263,6 +274,36 @@ Node 22: не требуется для этапов 1–2. Сборка `app` �
 - Автослияние в стабильную ветку запрещено.
 
 GitHub Actions форка: проверять web/WASM/l10n/offline flags. Полная сборка HAP на hosted runner не обещается: нужен HarmonyOS SDK и подпись, обычно локальный Windows + DevEco. Подробности: [docs/UPSTREAM-SYNC.md](docs/UPSTREAM-SYNC.md).
+
+### План слияния upstream от 2026-12-26 (a7a3dae0c, 348 коммитов)
+
+Факты (подтверждено fetch + пробным слиянием 2026-12-26):
+
+- `master` fast-forward с `e80b3f09` на `a7a3dae0c` (upstream), запушен в `origin/master`. Своих коммитов на `master` нет.
+- Пробное слияние `master` → `harmonyos`: **125 конфликтующих файлов**, почти все `app/src` — апстрим переписал тот же UI, где лежит русификация.
+- `RULES_VERSION` поднялся 166 → **169**: сейв текущего HAP новая сборка не откроет; бэкап сейвов перед обновлением обязателен.
+-Каталог `l10n/ru` (118 файлов, ~25 тыс. строк) и апстримовские строки разошлись массово — локализацию придётся переносить поверх новой структуры, а не мержить построчно.
+- Свои деревья без конфликтов: `harmony/`, `tools/harmonyos/`, docs форка (38 файлов) — апстрим их не трогает.
+
+Порядок работ (кандидат `harmonyos-sync/a7a3dae0c`, в `harmonyos` только после всех врат):
+
+**Состояние Ч-С на 2026-12-26 (кандидат в отдельном worktree `G:\Prodjekt\legatum-sync-a7a3dae0c`, ветка `harmonyos-sync/a7a3dae0c`, не запушен, в `harmonyos` не слит):** merge-коммит `feddcd9dd` + `3c6b0d263` (восстановление i18n-контракта). 125 конфликтов развязаны: `harmony/`, `tools/harmonyos/`, `l10n/`, README и docs форка — наши; 110 конфликтных файлов app/src взяты по структуре master (их перевод потерян — шаг 6); вручную восстановлен наш i18n-API в `data.ts`, `plural.ts`, `resources.ts`, `deals.ts`, `onlineSeats.ts`, `advisorModel.ts`, `goalCities.ts`, `connectionWords.ts`; перенесены HarmonyOS-правки (`store.ts::saveNow`, `GameMenu`/`MenuSheet`/`TitleScreen`, мост `legatumHarmony`/`inPackagedApp` пережил слияние); Windows-фиксы Rust-примеров/тестов и JS-тестов. Врата на момент записи: `cargo fmt --check` — OK, `cargo clippy -D warnings` — OK, `tsc --noEmit` — 0 ошибок; `cargo test --release` и `npm test` идут. Перенос русификации в 113 файлов разбит на чаты **Ч-Л1…Ч-Л10** (см. «Очередь чатов»), работают в том же worktree.
+
+
+1. **Подготовка.** Ветка `harmonyos-sync/a7a3dae0c` от `harmonyos`; слить `master` в неё (`git merge master`), конфликты не разрешать сразу — сначала снять полную карту: список 125 файлов по группам (l10n-строки / рефакторинг модалок `useModalDialog` / PhoneShell-разбивка / advisor / прочее).
+2. **Развязка по группам, файл за файлом.** Для каждого файла брать сторону `master` как базу структуры и переносить на неё русские строки из каталога `l10n/ru` (каталог — источник строк, поэтому `l10n/` целиком наша сторона; конфликт только если апстрим переименовал ключи — сверять по `.claude/skills/legatum-rules` и новой структуре UI). `harmony/`, `tools/harmonyos/`, docs форка — всегда `ours`.
+3. **Врата движка.** `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace --release`; сверить, что офлайн-флаги и `app/src/platform/app.ts` (мост `legatumHarmony`, `inPackagedApp`) пережили апстримский рефакторинг `app/src/net`/desktop.
+4. **Врата web.** `(cd app && npm ci && npm test && npm run build)` + `tools/harmonyos/build-dist.mjs` без ручных фильмов (проверить, что копирование из `release/films` и пропуск CDN-пробы работают на новой структуре бандла).
+5. **Врата HAP.** `build-harmony.bat` → установка на QXS-W00: титул, новая партия, ход, сейв/загрузка **нового** сейва (RULES_VERSION 169), выход, immersive, иконка. Сейвы от сборки 166 — ожидаемо отказ, не баг.
+6. **Врата локализации.** Прогон по всем 24 частям этапа 6/каталогу: новые апстримовские строки UI собрать и перевести (отдельный чек-лист из diff строк, которых нет в `l10n/ru`), русский фолбэк не должен показать английский в основных экранах.
+7. **Интеграция.** После врат 3–6: fast-forward/merge `harmonyos-sync/a7a3dae0c` → `harmonyos`, пуш, обновление этого плана и `docs/UPSTREAM-SYNC.md`/`UPSTREAM-COMPARISON.md` под SHA `a7a3dae0c`.
+
+Риски и решения:
+
+- Апстримский рефакторинг state machine (PR #3250–#3266) двигал экраны между файлами — построчный мерж невозможен, только «структура от master + строки от нас». Это главная трудоёмкость, не сами конфликты.
+- Ч-07…Ч-13 из очереди: Ч-07 (офлайн-прогон) и замечания игрока можно вести на текущей сборке до слияния; новые UI-работы на `harmonyos` после 2026-12-26 лучше не начинать, чтобы не плодить вторые конфликты.
+- Сейвы: перед любым обновлением HAP — экспорт сохранений; обратной совместимости 166→169 нет.
+- Мержить по частям (движок отдельно, UI отдельно) нельзя — `master` монолитен; развязка только на кандидате одним мержом, но коммитами по группам из шага 2.
 
 ## Установка и обновление HAP
 
